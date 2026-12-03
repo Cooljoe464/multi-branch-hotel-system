@@ -331,3 +331,283 @@ New ADRs: ADR-009 availability model; ADR-010 payment connections; ADR-011 e-inv
 | Finance and tax adviser |  |  |  |
 | Security lead |  |  |  |
 | Legal and privacy |  |  |  |
+
+## 15. Roles, features and module entitlements (extends v1.0 §2.2, §3 and §7.3)
+
+This section lists every role, the features each role holds, and the paid modules those features depend on. It is part of baseline v1.1, so the completion statement in §14 applies to it. Acceptance criteria are AC-057 to AC-081 in §15.4.
+
+### 15.1 Principles
+
+1. Access to a feature requires a role permission, property membership, a valid resource relationship, an effective entitlement, and an approval where a policy demands one (v1.0 §4.3 and §7.3). The backend checks all of them at every command. The Vue app may hide controls but is never the authority.
+2. Roles are default bundles of fine-grained permissions, for example `folios.refund.approve`, `guest.identity.read_full` and `wifi.nas.configure`. Tenants may create custom roles, but a role can never carry a permission that its creator does not hold.
+3. Platform roles and tenant roles are separate. Platform roles have no standing access to tenant guest data; support access follows v1.0 §7.4.
+4. Buying a module grants a capability to the tenant, never a permission to a user. Holding a permission never overrides a missing module.
+5. Seats are not a pricing unit (v1.0 §4.1). Pricing is by plan, rooms, properties, modules and metered usage.
+6. Security, audit trails, backups, tenant isolation, financial correctness, minimum export and record retention, and NRS e-invoicing cannot be disabled by plan. E-invoicing is included in every plan; the provider’s per-invoice cost is passed through as metered usage.
+7. When a feature is not entitled, the UI shows an upgrade prompt, the API returns 403 with code `entitlement_required` and the missing key, and queued offline commands are rejected on sync with a visible reason (AC-042).
+8. When a module ends or a tenant is restricted, data stays readable and exportable, and guests already in house keep their keys and Wi-Fi (OD-12, AC-056).
+9. Room limits are billing limits, not inventory blocks. Exceeding `limits.rooms.max` triggers a warning, a grace period and an upgrade prompt, and never blocks a booking or a check-in (Default, changeable by ADR).
+
+### 15.2 Entitlement catalog
+
+Legend: **I** = included in the plan; **A** = paid add-on; **C** = by contract; **-** = needs a higher plan. Plan composition follows the illustrative tiers in v1.0 §4.2 and is a commercial decision to ratify. Keys marked *(new)* are added by v1.1.
+
+**Core and operations**
+
+| Key | Covers | Starter | Growth | Pro | Enterprise |
+| --- | --- | --- | --- | --- | --- |
+| `pms.reservations` | Rooms, rates, availability, reservations, check-in and check-out | I | I | I | I |
+| `pms.group_booking` | Room blocks, rooming lists | - | I | I | I |
+| `rates.promotions` | Promotions, seasonal and length-of-stay rules, blackout dates | - | I | I | I |
+| `finance.folios` | Folios, receipts, payments, ledger, night audit, tax engine | I | I | I | I |
+| `einvoice.mbs` *(new)* | NRS e-invoicing through the accredited partner | I | I | I | I |
+| `finance.advanced_reports` | Tax and revenue analytics, scheduled exports | - | - | I | I |
+| `finance.corporate_credit` *(new)* | Corporate credit ledger, statements, collections | - | - | I | I |
+| `finance.accounting_export` *(new)* | General ledger export and accounting connectors | - | - | I | I |
+| `corporate.contracts` *(new)* | Corporate accounts, negotiated rates, consolidated folios | - | - | I | I |
+| `operations.housekeeping_advanced` | Inspections, assignment rules, performance views (basic housekeeping needs no key) | - | I | I | I |
+| `operations.maintenance` *(new)* | Work orders, SLAs, assets, vendor costs | - | I | I | I |
+| `operations.utilities` *(new)* | Generator, diesel and meter tracking | - | I | I | I |
+| `operations.expenses` | Expense categories, approvals, attachments | - | I | I | I |
+| `offline.workflows` *(new)* | Offline task queue and provisional check-in (§6) | - | I | I | I |
+| `security.incidents` *(new)* | Incident log | - | I | I | I |
+| `reporting.portfolio` | Multi-property consolidated reporting | - | - | A | I |
+| `inventory.procurement` | Stock, purchase orders, receiving, wastage | - | - | I | I |
+| `iam.sso` *(new)* | Enterprise SSO and SCIM | - | - | - | C |
+
+**Add-on modules**
+
+| Key | Covers | Starter | Growth | Pro | Enterprise |
+| --- | --- | --- | --- | --- | --- |
+| `pos.sales` | Restaurant and bar sales, tenders, room charges | A | A | A | C |
+| `events.bookings` | Event spaces, quotes, deposits, event folios | A | A | A | C |
+| `channels.sync` | Channel inventory and reservation sync through the partner | A | A | A | C |
+| `channels.provider.booking_com` | Booking.com via the channel partner | A | A | A | C |
+| `locks.issue` | Credential issue, duplicate, extension, revocation request | A | A | A | C |
+| `locks.offline_encoder` | Local encoder bridge | A | A | A | C |
+| `locks.cloud_vendor` | Cloud lock adapters | A | A | A | C |
+| `locks.provider.<family>` *(new)* | One key per certified lock family: ttlock, douwin, datacomm, zkteco, hyphen (§9) | A | A | A | C |
+| `wifi.vouchers` | Voucher issue and management | A | A | A | C |
+| `wifi.radius` | Cloud RADIUS and accounting | A | A | A | C |
+| `wifi.coa` | Disconnect and policy change | A | A | A | C |
+| `wifi.analytics` | Usage and session analytics | A | A | A | C |
+| `wifi.tier_upsell` | Guests buy faster or longer Wi-Fi | A | A | A | C |
+| `wifi.local_edge` | Hotel edge node and outage survival, quoted separately | - | A | A | C |
+| `crm.loyalty` | Guest CRM, loyalty, targeted promotions | A | A | I | I |
+| `guest.portal` | Guest self-service and online check-in | - | A | I | I |
+| `api.public` *(new)* | Public developer API, keys, webhooks, sandbox | - | A | I | I |
+
+**Limits** (values live in `plan_versions`, never in code)
+
+| Key | Scope and rule |
+| --- | --- |
+| `limits.rooms.max` | Tenant. Illustrative guideline: 15, 50 and 100 rooms for Starter, Growth and Pro. Soft limit per §15.1 rule 9 |
+| `limits.properties.max` | Tenant. One property on Starter to Pro; negotiated on Enterprise |
+| `limits.wifi.nas.max` | Registered NAS devices per property |
+| `limits.wifi.concurrent_sessions.max` | Simultaneous active sessions per property |
+| `limits.channels.connections.max` | Channel connections per property |
+| `limits.api.daily_calls` | Public API calls per day per tenant |
+| `limits.api.keys.max` *(new)* | Active API keys per property |
+| `limits.webhooks.endpoints.max` *(new)* | Webhook endpoints per property |
+
+**Metered usage** (idempotent `recordUsage` events): `usage.sms`, `usage.whatsapp`, `usage.einvoice.invoices`, `usage.api.calls`, and managed-edge support hours where sold.
+
+**Deferred:** keys for the integrated and external payment modes are not defined here because that decision is still open. They are added when it is made.
+
+### 15.3 Role catalog
+
+Each role lists its scope, features, guardrails and the modules it needs. Permission keys are representative; engineering derives the complete permission list from these features and verifies it against the acceptance criteria in §15.4.
+
+#### R-01 Platform admin (platform side)
+
+**Scope:** the SaaS control plane only. **Paid modules:** none.
+
+- **Catalog:** manage plans, plan versions, prices, modules, features, add-ons, coupons and credits. Changes are versioned and never rewrite existing agreements.
+- **Tenants:** create, suspend, restrict, reactivate and cancel tenants; start export windows; view tenant configuration and health, not guest data.
+- **Subscriptions and billing:** quote and apply changes with proration, generate SaaS invoices, reconcile SaaS payments, apply credits, review usage aggregates and disputed usage.
+- **Entitlements:** grant signed, time-limited overrides with a reason. Each override appears in the tenant’s audit trail.
+- **Integration health:** gateways, e-invoice provider, channel partner, messaging providers, edge fleet versions and rollout rings, webhook delivery failures.
+- **Releases:** feature flags, rollout rings and compatibility matrix status.
+- **Platform tax:** maintain the platform company’s own `tax_rule_versions` and its e-invoicing.
+- **Guardrails:** MFA with step-up for overrides, price changes and tenant restriction; a second approver for overrides (Default); no access to guest identity or guest financial data; every action in an immutable audit log.
+
+#### R-02 Platform support agent (platform side)
+
+**Paid modules:** none.
+
+- Work support cases and request time-bound tenant access, which needs a case, tenant consent, a scope, an expiry and a break-glass reason.
+- View masked configuration, subscription, usage, integration and edge health.
+- Replay failed webhooks and re-run diagnostics inside the granted scope.
+- Impersonate a user only with explicit consent, a time limit and full logging.
+- **Guardrails:** no guest IDs or financial data by default; access expires automatically; every action is audited and visible to the tenant owner.
+
+#### R-03 Tenant or group owner
+
+**Scope:** the tenant and all its properties. **Paid modules:** `reporting.portfolio`, `finance.advanced_reports`, `iam.sso` (Enterprise).
+
+- **Company setup:** legal entity, TIN and VAT status with evidence (TR-2), properties, timezone and business day, tax settings and the service-charge setting.
+- **People:** invite users, assign roles per property, build custom roles, enforce MFA, revoke devices and sessions.
+- **Subscription:** view plan and usage, quote and change plan, buy or cancel add-ons, view SaaS invoices, pay by card or transfer, see metered usage.
+- **Oversight:** consolidated multi-property dashboards and reports, the tenant audit log, the approvals queue (pricing overrides, refunds, write-offs, privileged exports, master-key approvals), and data export.
+- **Integrations:** view gateway, e-invoice, channel, lock and Wi-Fi status; manage payment connection settings (§7).
+- **Developer access:** create developer users for the public API.
+- **Guardrails:** an owner cannot approve their own request; destructive actions need MFA; no view of platform internals.
+
+#### R-04 Property manager
+
+**Scope:** assigned properties. **Paid modules:** `pms.group_booking`, `rates.promotions`, `channels.sync`, `wifi.*`, `locks.*`, `events.bookings`, `crm.loyalty`.
+
+- **Inventory and rates:** room types, rooms, amenities, out-of-order periods and blocks; rate plans, seasonal and weekend rates, length-of-stay rules, blackout dates and promotions; approve manual rate overrides; set the overbooking allowance (`inventory.overbook.manage`, MFA).
+- **Reservations:** oversee all reservations, group blocks, rooming lists, corporate contracts, deposit rules and cancellation penalties; resolve offline conflicts and relocations (§5.1, §6.4).
+- **Operations:** staff assignments and shifts, checklists, incident logs, housekeeping and maintenance SLA views, utility and diesel variance.
+- **Finance approvals:** refunds, write-offs, cash discrepancies and privileged exports; review night-audit exceptions and sign the run.
+- **Distribution:** channel mappings, sync status, dead-letter queue and discrepancy resolution.
+- **Wi-Fi and locks:** approve Wi-Fi exceptions and staff or master credential issuance. A manager never issues master keys alone.
+- **Reporting:** occupancy, ADR, RevPAR, arrivals and departures, cancellations and no-shows, source mix, staff performance and property comparisons.
+- **Communication:** message templates, consent settings and quiet hours.
+- **Guardrails:** cannot edit posted ledger entries; every approval records requester and approver; property-scoped.
+
+#### R-05 Receptionist
+
+**Scope:** assigned property front desk. **Paid modules:** `wifi.vouchers`, `locks.issue` plus a provider key, `guest.portal`, `corporate.contracts`, `offline.workflows`.
+
+- **Search and quote:** availability for arrival and departure dates with price, tax, fees, inclusions and cancellation rules.
+- **Reservations:** create, modify and cancel phone, walk-in, group-member and corporate bookings; holds; deposits; arrival reminders; record the source.
+- **Guest records:** create and update profiles, resolve duplicate candidates, record consent and communication preferences, capture ID metadata (masked by default), additional occupants and incident notes.
+- **Stay lifecycle:** check-in against a valid reservation or approved walk-in, room assignment, early check-in, late checkout, extension, room swap, stay transfer and check-out with balance review.
+- **Folio and payments:** post charges, split bills, record cash, transfer or POS payments with verification status, issue receipts, request refunds, and print fiscal invoices (B2C reference-pending, B2B held until cleared).
+- **Wi-Fi and keys:** issue and disable vouchers; issue, duplicate and replace guest key cards with room and stay checked. Staff and master cards are not allowed.
+- **Self check-in:** review online check-in requests.
+- **Own shift:** open and close a cashier shift with float and tender count.
+- **Offline:** provisional walk-in check-in, provisional check-out and pending charges under §6.
+- **Guardrails:** cannot override rates, approve refunds or read full ID (`guest.identity.read_full` is denied by default); every ID view is audited.
+
+#### R-06 Accountant
+
+**Scope:** financial data for assigned properties. **Paid modules:** `finance.advanced_reports`, `finance.corporate_credit`, `finance.accounting_export`, `operations.expenses`.
+
+- **Ledger and folios:** read folios and the append-only journal; post adjustments and reversals, with approval above a threshold; review night-audit runs and exception reports.
+- **Payments and reconciliation:** reconcile gateway payments, bank transfers and virtual-account receipts; manage deposits and refunds; reconcile cash shifts, floats and discrepancies.
+- **Tax:** output VAT workpapers per property and period; input VAT capture on supplier invoices with apportionment; consumption-tax lines and remittance reports; tax rule version history.
+- **E-invoicing:** status board (cleared, rejected, retry waiting), resubmission, and credit and debit notes that reference the original invoice.
+- **Corporate credit:** statements, ageing, due dates, collections, credit limits and consolidated corporate folios.
+- **Expenses:** approval routing, attachments and recurring costs.
+- **Reporting and export:** revenue, receivables, cash and tax reports; CSV, XLSX and PDF exports with redaction; accounting connectors where certified.
+- **Guardrails:** cannot edit or delete posted entries; privileged exports need approval; no room, key or Wi-Fi operations; cannot approve own entries.
+
+#### R-07 Housekeeper (with a supervisor bundle)
+
+**Scope:** room operations. **Paid modules:** `operations.housekeeping_advanced` for inspections, assignment rules and performance; `inventory.procurement` for linen tracking.
+
+- **My tasks:** assigned rooms and tasks, available offline; start, pause and finish with timestamps; notes.
+- **Room status:** update cleaning state (dirty, in progress, ready for inspection).
+- **Exceptions:** report damage or missing items, raise a maintenance request with photos, flag guest requests and do-not-disturb.
+- **Consumption:** log linen and amenity use where inventory is entitled.
+- **Supervisor bundle:** assign and reassign tasks, approve or reject inspections, view completion times and inspection pass rates.
+- **Guardrails:** sees room number, occupancy state and flagged requests only; never folios, ID or contact details.
+
+#### R-08 Maintenance staff
+
+**Scope:** assigned property. **Paid modules:** `operations.maintenance`, `operations.utilities`, `operations.expenses`.
+
+- **Work orders:** create, accept, update, escalate and resolve with urgency, SLA timers, room or asset link, photos and notes; a manager approves resolution.
+- **Assets:** equipment register, service history and preventive schedules.
+- **Costs:** vendor and parts costs on each order; expense requests.
+- **Utilities:** generator diesel purchases and runtime hours, fuel stock, power source, meter readings and variance alerts.
+- **Rooms:** request out-of-order blocks, which take effect on manager approval.
+- **Guardrails:** sees room and asset data only; cannot approve own costs or unblock rooms.
+
+#### R-09 POS cashier
+
+**Scope:** assigned outlet and shift. **Paid modules:** `pos.sales`, `inventory.procurement`.
+
+- **Shift:** open with float, close with tender count, record cash drops; discrepancies need manager approval.
+- **Sales:** menus and price lists, orders, discounts within a limit, bill splitting, tenders (cash, card, transfer) and receipts.
+- **Room charge:** post to an active stay with an authorized amount and an idempotency key. Retries never double-post or double-decrement stock.
+- **Voids and refunds:** request with a reason; approval required above the limit.
+- **Stock (with inventory):** receive deliveries, count stock, record wastage and adjustments, raise purchase requests.
+- **Guardrails:** sees only the guest name and room needed for a room charge; no folio or ID access; reports limited to own shift.
+
+#### R-10 Security personnel
+
+**Scope:** assigned property, least privilege. **Paid modules:** `security.incidents`; `locks.issue` plus a provider key for lock audit.
+
+- Incident log: create, read and attach evidence.
+- In-house and key event logs; credential issuance history per room and stay with operator, terminal and device result.
+- Lock audit trail where the vendor exposes it; tamper-resistant security events; emergency contact lists.
+- **Guardrails:** read-only on locks and cannot issue or revoke keys; no financials or ID copies; sees guest names and rooms only as policy allows.
+
+#### R-11 Network technician
+
+**Scope:** Wi-Fi administration for assigned properties. **Paid modules:** `wifi.radius`, `wifi.vouchers`, `wifi.coa`, `wifi.analytics`, `wifi.local_edge`, `limits.wifi.nas.max`.
+
+- **NAS:** register MikroTik devices; secrets are written once and never shown again; CoA settings; compatibility test results (Certified, Compatible, Unsupported).
+- **Policies:** bandwidth profiles, quotas (per stay, per purchase, daily), concurrent device limits and session timeouts.
+- **Operations:** voucher pool health, active sessions, disconnect and policy change, accounting ingestion lag, authentication diagnostics and outage-mode status.
+- **Edge:** edge node health, version, last sync and outage log. The platform performs updates.
+- **Migration:** run the RADIUS shadow-migration tool.
+- **Guardrails:** no guest finance or ID; sees guests only as room, voucher and session.
+
+#### R-12 Guest
+
+**Scope:** own data at one tenant and property. **Paid modules (the hotel pays):** `guest.portal`, `wifi.tier_upsell`, `crm.loyalty`, metered messaging.
+
+- View booking; modify or cancel per policy; pay a deposit through hosted checkout.
+- Online check-in request with ID pre-capture and terms acceptance.
+- Receipts and fiscal invoices; service requests (housekeeping, maintenance, late checkout).
+- Wi-Fi voucher and status; buy a Wi-Fi upgrade.
+- Loyalty history; consent and preference management; data access and deletion requests under the NDPA.
+- **Guardrails:** access by signed token or one-time code; a wrong token reveals nothing about whether a booking exists.
+
+#### R-13 Corporate client
+
+**Scope:** its own company under a contract. **Paid modules:** `corporate.contracts`, `finance.corporate_credit`, `guest.portal`.
+
+- Book within negotiated rates and allocations; manage rooming lists; view and cancel its own company’s bookings.
+- Statements and ageing; invoices with TIN and fiscal references; credit limit and available credit; request changes.
+- **Guardrails:** sees only its own company; no other company’s rates and no hotel internals.
+
+#### R-14 Hotel developer (new in v1.1)
+
+**Scope:** assigned properties. **Paid modules:** `api.public`, `limits.api.daily_calls`, `limits.api.keys.max`, `limits.webhooks.endpoints.max`.
+
+- Create, rotate and revoke publishable and secret keys per property and environment; set CORS origins and IP allowlists.
+- Manage webhook endpoints, rotate secrets, view delivery logs and replay deliveries.
+- Use the sandbox with synthetic data; view usage against limits; use the OpenAPI documentation, SDK and changelog.
+- **Guardrails:** no staff API access; guest data only through token-authorised responses; key actions are audited.
+
+### 15.4 Acceptance criteria (AC-057 to AC-081)
+
+| ID | Scenario | Acceptance criterion |
+| --- | --- | --- |
+| AC-057 | Feature called without its entitlement | API returns 403 `entitlement_required` with the missing key; UI hides the control; a direct call still fails |
+| AC-058 | Module bought, user lacks the permission | Feature stays unavailable to that user |
+| AC-059 | User holds the permission, tenant lacks the module | Denied and logged |
+| AC-060 | Entitlement resolution order | Restricted tenant beats add-on; safety policy beats commercial override (matrix test) |
+| AC-061 | Add-on cancelled mid-period | Access ends at the effective date; data kept; export allowed |
+| AC-062 | Downgrade below current usage (rooms, NAS, API keys) | Warning and grace period; no data deleted; no booking or check-in blocked |
+| AC-063 | Role at property A acts on property B | Denied; tenant and property switching is authorised server-side |
+| AC-064 | Receptionist opens a guest ID | Masked by default; full view needs `guest.identity.read_full`; every view audited |
+| AC-065 | User approves own refund, rate override, expense or export | Blocked |
+| AC-066 | Refund above threshold | Needs manager approval; requester and approver recorded |
+| AC-067 | Housekeeper API responses | Contain no folio, ID or contact fields |
+| AC-068 | POS room charge without an active stay, then a retried valid charge | First rejected; retry never double-posts or double-decrements stock |
+| AC-069 | Cashier closes shift with a discrepancy | Needs manager approval |
+| AC-070 | Security role attempts to issue or revoke a key | Denied; lock events shown only where the provider exposes them |
+| AC-071 | Network technician access | No guest finance; NAS secrets never returned after save |
+| AC-072 | Support access | Needs case, tenant consent, scope and expiry; expires automatically; visible to the tenant owner |
+| AC-073 | Platform entitlement override | Needs reason, expiry and a second approver; appears in the tenant audit trail |
+| AC-074 | Guest portal with a wrong token or code | Reveals nothing; no booking enumeration |
+| AC-075 | Corporate client login | Sees only its own company’s bookings and statements |
+| AC-076 | Developer keys | Bound to one property; a publishable key cannot call secret endpoints |
+| AC-077 | Wi-Fi module absent or ended | Voucher actions hidden and return 403; in-house guests’ existing vouchers continue until expiry |
+| AC-078 | Guest opted out of messaging | No SMS or WhatsApp sent; usage events idempotent; cost visible |
+| AC-079 | Starter tenant issues e-invoices | Allowed; usage metered, never gated |
+| AC-080 | Custom role creation | Cannot exceed the creator’s permissions |
+| AC-081 | Permission or entitlement change | Effective within 60 seconds (cache invalidation); revoked tokens fail on the next request |
+
+### 15.5 Dependencies and open items
+
+- Plan composition (the I, A and C marks in §15.2) and all prices are commercial decisions to ratify; they are illustrative until then.
+- Payment-mode entitlement keys wait for the integrated versus external gateway decision.
+- The 60-second propagation target in AC-081 and the second-approver rule in R-01 are Defaults, changeable by ADR.

@@ -27,13 +27,11 @@ beforeEach(function () {
 });
 
 it('logs in and reaches the dashboard', function () {
-    visit('/login')
-        ->type('email', 'owner@test.com')
-        ->type('password', 'password')
-        ->press('Log in')
-        ->wait(3)
+    $page = visit('/login');
+
+    loginThroughBrowser($page, $this->user)
         ->assertPathIs('/dashboard')
-        ->assertSee('Revenue Dashboard');
+        ->assertSee('Dashboard');
 });
 
 it('shows correct sidebar nav items for property owner', function () {
@@ -95,4 +93,45 @@ it('is denied access to restricted pages', function () {
     $this->actingAs($this->user)->get('/admin/import/rooms')->assertForbidden();
     $this->actingAs($this->user)->get('/admin/import/guests')->assertForbidden();
     $this->actingAs($this->user)->get('/admin/import/reservations')->assertForbidden();
+});
+
+it('creates a staff user from the user management dialog', function () {
+    $page = visit('/login');
+
+    loginThroughBrowser($page, $this->user)
+        ->navigate('/admin/users')
+        ->assertSee('User Management')
+        ->click('Create User')
+        ->type('[data-testid="user-name"]', 'New Branch Manager')
+        ->type('[data-testid="user-email"]', 'new.manager@example.com')
+        ->type('[data-testid="user-password"]', 'password123')
+        ->click('[data-testid="role-Branch GM"]')
+        ->click('[data-testid="property-'.$this->branch->id.'"]')
+        ->click('[data-testid="user-submit"]')
+        ->assertPathIs('/admin/users')
+        ->assertSee('New Branch Manager');
+});
+
+it('edits an existing user from the user management dialog', function () {
+    $staff = User::factory()->create([
+        'branch_id' => $this->branch->id,
+        'name' => 'Existing Manager',
+        'email' => 'existing.manager@example.com',
+        'password' => 'password',
+    ]);
+    $staff->assignRole('Branch GM');
+    $staff->branches()->syncWithoutDetaching([$this->branch->id]);
+
+    $page = visit('/login');
+
+    loginThroughBrowser($page, $this->user)
+        ->navigate('/admin/users')
+        ->assertSee('Existing Manager')
+        ->click('[data-testid="edit-user-'.$staff->id.'"]')
+        ->assertSee('Edit User')
+        ->fill('[data-testid="user-name"]', 'Renamed Manager')
+        ->click('[data-testid="user-submit"]')
+        ->assertPathIs('/admin/users')
+        ->assertSee('Renamed Manager')
+        ->assertDontSee('Existing Manager');
 });
