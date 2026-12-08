@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -42,13 +42,21 @@ const props = defineProps<{
 const resolvingId = ref<number | null>(null);
 const resolutionNote = ref('');
 
+const resolveForm = useForm({
+    room_id: null as number | null,
+    resolution_note: '',
+});
+const discardForm = useForm();
+
 const resolve = (conflict: Conflict) => {
     resolvingId.value = conflict.id;
-
-    router.post(`/api/v1/conflicts/${conflict.id}/resolve`, {
-        room_id: conflict.room_id,
-        resolution_note: resolutionNote.value || undefined,
-    }, {
+    resolveForm.room_id = conflict.room_id;
+    resolveForm.resolution_note = resolutionNote.value;
+    resolveForm.transform((data) => ({
+        room_id: data.room_id,
+        resolution_note: data.resolution_note || undefined,
+    }));
+    resolveForm.post(`/api/v1/conflicts/${conflict.id}/resolve`, {
         preserveScroll: true,
         onSuccess: () => {
             resolvingId.value = null;
@@ -62,7 +70,8 @@ const resolve = (conflict: Conflict) => {
 };
 
 const discard = (conflict: Conflict) => {
-    router.post(`/api/v1/conflicts/${conflict.id}/discard`, {}, {
+    resolvingId.value = conflict.id;
+    discardForm.post(`/api/v1/conflicts/${conflict.id}/discard`, {
         preserveScroll: true,
         onSuccess: () => {
             resolvingId.value = null;
@@ -75,17 +84,27 @@ const discard = (conflict: Conflict) => {
 <template>
     <Head title="Offline conflicts" />
 
-    <div class="flex h-full flex-1 flex-col gap-6 overflow-x-auto rounded-xl p-4">
+    <div
+        class="flex h-full flex-1 flex-col gap-6 overflow-x-auto rounded-xl p-4"
+    >
         <div>
-            <h1 class="text-foreground text-2xl font-bold">Offline conflicts</h1>
+            <h1 class="text-foreground text-2xl font-bold">
+                Offline conflicts
+            </h1>
             <p class="text-muted-foreground text-sm">
-                Supervisor queue for room assignments rejected while a device was offline at {{ branch.name }}.
+                Supervisor queue for room assignments rejected while a device
+                was offline at {{ branch.name }}.
             </p>
         </div>
 
-        <div v-if="conflicts.length === 0" class="border-border rounded-lg border p-6 text-center">
+        <div
+            v-if="conflicts.length === 0"
+            class="border-border rounded-lg border p-6 text-center"
+        >
             <Inbox class="text-muted-foreground mx-auto mb-2 h-8 w-8" />
-            <p class="text-muted-foreground text-sm">No pending offline conflicts.</p>
+            <p class="text-muted-foreground text-sm">
+                No pending offline conflicts.
+            </p>
         </div>
 
         <div v-else class="border-border space-y-3 rounded-lg border">
@@ -96,10 +115,16 @@ const discard = (conflict: Conflict) => {
             >
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
-                        <Badge variant="destructive">{{ conflict.status }}</Badge>
-                        <span class="font-medium">{{ conflict.guest_name }}</span>
+                        <Badge variant="destructive">{{
+                            conflict.status
+                        }}</Badge>
+                        <span class="font-medium">{{
+                            conflict.guest_name
+                        }}</span>
                         <span class="text-muted-foreground text-sm">
-                            Room {{ conflict.room_id }} · {{ conflict.check_in_date }} → {{ conflict.check_out_date }}
+                            Room {{ conflict.room_id }} ·
+                            {{ conflict.check_in_date }} →
+                            {{ conflict.check_out_date }}
                         </span>
                     </div>
                     <span class="text-muted-foreground text-xs">
@@ -107,7 +132,9 @@ const discard = (conflict: Conflict) => {
                     </span>
                 </div>
 
-                <p v-if="conflict.reason" class="text-muted-foreground text-sm">{{ conflict.reason }}</p>
+                <p v-if="conflict.reason" class="text-muted-foreground text-sm">
+                    {{ conflict.reason }}
+                </p>
 
                 <div class="flex flex-wrap items-end gap-2">
                     <div class="flex-1 space-y-1">

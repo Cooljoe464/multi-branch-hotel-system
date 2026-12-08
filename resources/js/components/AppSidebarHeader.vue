@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { usePage } from '@inertiajs/vue3';
 import { PanelLeft } from '@lucide/vue';
+import { computed } from 'vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import PropertySwitcher from '@/components/PropertySwitcher.vue';
 import { useCan } from '@/composables/useCan';
@@ -15,8 +17,23 @@ withDefaults(
     },
 );
 
+const page = usePage();
 const { toggleSidebar, openMobileSidebar } = useSidebar();
 const { hasRole } = useCan();
+
+const showPropertySwitcher = computed(() => {
+    const branch = page.props.branchContext ?? page.props.branch;
+
+    if (!branch?.current) {
+        return false;
+    }
+
+    return (
+        hasRole('Property Owner') ||
+        hasRole('Branch GM') ||
+        branch.can_switch
+    );
+});
 </script>
 
 <template>
@@ -43,9 +60,7 @@ const { hasRole } = useCan();
             <Breadcrumbs :breadcrumbs="breadcrumbs" />
         </template>
         <div class="ms-auto flex items-center gap-2">
-            <PropertySwitcher
-                v-if="hasRole('Global Admin') || hasRole('Property Owner')"
-            />
+            <PropertySwitcher v-if="showPropertySwitcher" />
         </div>
     </header>
 </template>

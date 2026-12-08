@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, reactive, computed } from 'vue';
-import { Head, router } from '@inertiajs/vue3';
+import { ref, computed } from 'vue';
+import { Head, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -106,7 +106,6 @@ const CURRENCIES = [
 const BED_TYPES = ['single', 'queen', 'king', 'twin', 'sofa'];
 
 const step = ref(1);
-const isSubmitting = ref(false);
 
 interface RoomTypeForm {
     name: string;
@@ -117,7 +116,7 @@ interface RoomTypeForm {
     bed_type: string;
 }
 
-const form = reactive({
+const form = useForm({
     name: '',
     code: '',
     address: '',
@@ -264,12 +263,7 @@ const goToStep = (s: number) => {
 
 // --- Submit ---
 const submitBranch = () => {
-    isSubmitting.value = true;
-    router.post('/admin/branches', form, {
-        onFinish: () => {
-            isSubmitting.value = false;
-        },
-    });
+    form.post('/admin/branches');
 };
 </script>
 
@@ -1121,16 +1115,16 @@ const submitBranch = () => {
             <!-- Submit -->
             <div class="flex justify-end">
                 <Button
-                    :disabled="isSubmitting"
+                    :disabled="form.processing"
                     size="lg"
                     class="min-w-[160px]"
                     @click="submitBranch"
                 >
                     <Loader2
-                        v-if="isSubmitting"
+                        v-if="form.processing"
                         class="mr-2 h-4 w-4 animate-spin"
                     />
-                    {{ isSubmitting ? 'Creating...' : 'Create Branch' }}
+                    {{ form.processing ? 'Creating...' : 'Create Branch' }}
                 </Button>
             </div>
         </div>

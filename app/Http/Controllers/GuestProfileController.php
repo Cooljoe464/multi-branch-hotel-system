@@ -13,8 +13,12 @@ use Inertia\Response;
 
 class GuestProfileController extends Controller
 {
+    use Concerns\EnsuresBranchAccess;
+
     public function show(Guest $guest): Response|RedirectResponse
     {
+        $this->ensureGuestAccess($guest);
+
         // Retired profiles redirect to the survivor forever.
         if ($guest->master_guest_id !== null) {
             return redirect()->route('guests.profile', ['guest' => $guest->master_guest_id]);

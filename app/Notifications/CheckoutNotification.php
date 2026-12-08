@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Reservation;
+use App\Services\GuestPortalLink;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -40,7 +41,7 @@ class CheckoutNotification extends Notification implements ShouldQueue
             ->line("**Confirmation:** {$this->reservation->confirmation_number}")
             ->line("**Total Amount:** {$branch->currency_code} {$total}")
             ->line('Your folio is ready for review.')
-            ->action('View Your Folio', route('guest.folio', $this->reservation->confirmation_number))
+            ->action('View Your Folio', app(GuestPortalLink::class)->folio($this->reservation))
             ->line('We would love to hear about your experience. Your feedback helps us improve.')
             ->line("We look forward to welcoming you back to {$branch->name} soon!")
             ->salutation('Warm regards,');

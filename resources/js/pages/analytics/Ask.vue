@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { Head, router } from '@inertiajs/vue3';
+import { onUnmounted, ref } from 'vue';
+import { Head, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -51,12 +51,21 @@ const saveName = ref('');
 const saveShared = ref(false);
 let pollTimer: ReturnType<typeof setInterval> | null = null;
 
+const stopPolling = (): void => {
+    if (pollTimer !== null) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+    }
+};
+
+onUnmounted(stopPolling);
+
 const ask = async (q?: string) => {
     const text = q ?? question.value;
     if (text.trim() === '') return;
     asking.value = true;
     error.value = '';
-    if (pollTimer) clearInterval(pollTimer);
+    stopPolling();
 
     try {
         const response = await fetch(
@@ -98,19 +107,25 @@ const poll = async () => {
     if (!response.ok) return;
     const data = await response.json();
     answer.value = data.data;
-    if (answer.value && answer.value.status !== 'pending' && pollTimer) {
-        clearInterval(pollTimer);
+    if (answer.value && answer.value.status !== 'pending') {
+        stopPolling();
     }
 };
 
+const saveQueryForm = useForm({
+    name: '',
+    nl: '',
+    sql: '',
+    shared: false,
+});
+
 const save = () => {
     if (!answer.value || saveName.value.trim() === '') return;
-    router.post(`/branches/${props.branch.id}/reports/queries`, {
-        name: saveName.value,
-        nl: question.value,
-        sql: answer.value.sql,
-        shared: saveShared.value,
-    });
+    saveQueryForm.name = saveName.value;
+    saveQueryForm.nl = question.value;
+    saveQueryForm.sql = answer.value.sql;
+    saveQueryForm.shared = saveShared.value;
+    saveQueryForm.post(`/branches/${props.branch.id}/reports/queries`);
 };
 
 const maxCell = () => {
@@ -239,7 +254,13 @@ const maxCell = () => {
                     ><input v-model="saveShared" type="checkbox" />
                     Shared</label
                 >
-                <Button size="sm" variant="outline" @click="save">Save</Button>
+                <Button
+                    size="sm"
+                    variant="outline"
+                    :disabled="saveQueryForm.processing"
+                    @click="save"
+                    >Save</Button
+                >
                 <a
                     :href="`/branches/${branch.id}/reports/ask/${answer.key}/export`"
                     class="text-primary text-sm hover:underline"

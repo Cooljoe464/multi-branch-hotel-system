@@ -219,7 +219,7 @@ class ConciergeService
      */
     private function conciergeEntitled(Branch $branch): bool
     {
-        return $this->entitlements->allows($branch->tenant_id, self::ENTITLEMENT_KEY);
+        return $this->entitlements->allowsForBranch($branch, self::ENTITLEMENT_KEY);
     }
 
     /**
@@ -278,6 +278,7 @@ class ConciergeService
         }
 
         $guest = Guest::query()
+            ->forTenant($thread->branch->tenant_id)
             ->where('phone', 'like', '%'.$suffix.'%')
             ->first();
 

@@ -35,6 +35,8 @@ class MenuItemSeeder extends Seeder
                 MenuItem::create(array_merge($item, [
                     'branch_id' => $branch->id,
                     'description' => fake()->sentence(),
+                    'quantity' => 50,
+                    'low_stock_threshold' => 5,
                 ]));
             }
         }

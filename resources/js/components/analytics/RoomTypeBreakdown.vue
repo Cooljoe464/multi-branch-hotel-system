@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { usePage } from '@inertiajs/vue3';
+import type { ApexFormatterOpts } from 'apexcharts';
 import VueApexCharts from 'vue3-apexcharts';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import ChartCard from '@/components/analytics/ChartCard.vue';
 import { useAppearance } from '@/composables/useAppearance';
+import { getCommandCenterPalette } from '@/lib/brand-colors';
 import { formatCurrency } from '@/lib/format';
 
 const props = defineProps<{
@@ -16,8 +19,16 @@ const props = defineProps<{
     currencySymbol?: string;
 }>();
 
+const page = usePage();
 const { resolvedAppearance } = useAppearance();
 const chartKey = ref(0);
+
+const palette = computed(() =>
+    getCommandCenterPalette(
+        page.props.branding?.primary_color,
+        resolvedAppearance.value === 'dark',
+    ),
+);
 
 const chartOptions = computed(() => {
     const isDark = resolvedAppearance.value === 'dark';
@@ -32,12 +43,13 @@ const chartOptions = computed(() => {
             toolbar: { show: false },
             background: 'transparent',
         },
-        colors: ['#6366f1', '#a78bfa'],
+        colors: [palette.value.primary, palette.value.muted],
         dataLabels: { enabled: false },
         plotOptions: {
             bar: {
                 borderRadius: 6,
-                columnWidth: '55%',
+                borderRadiusApplication: 'end' as const,
+                columnWidth: '52%',
             },
         },
         grid: {
@@ -72,8 +84,8 @@ const chartOptions = computed(() => {
         tooltip: {
             theme: (isDark ? 'dark' : 'light') as 'dark' | 'light',
             y: {
-                formatter: (val: number, opts: any) => {
-                    if (opts.seriesIndex === 1) {
+                formatter: (val: number, opts?: ApexFormatterOpts) => {
+                    if (opts?.seriesIndex === 1) {
                         return val.toLocaleString();
                     }
                     return formatCurrency(val, props.currencySymbol ?? '₦');
@@ -99,7 +111,7 @@ const series = computed(() => [
 ]);
 
 watch(
-    () => props.data,
+    () => [props.data, palette.value.primary],
     () => {
         chartKey.value++;
     },
@@ -110,20 +122,16 @@ watch(resolvedAppearance, () => {
 </script>
 
 <template>
-    <Card class="border-border shadow-xs">
-        <CardHeader class="pb-2">
-            <CardTitle class="text-foreground text-base font-semibold"
-                >Room Type Performance</CardTitle
-            >
-        </CardHeader>
-        <CardContent class="pt-0">
-            <VueApexCharts
-                :key="chartKey"
-                type="bar"
-                :height="height || 350"
-                :options="chartOptions"
-                :series="series"
-            />
-        </CardContent>
-    </Card>
+    <ChartCard
+        title="Room Type Performance"
+        subtitle="Revenue and rooms sold by category"
+    >
+        <VueApexCharts
+            :key="chartKey"
+            type="bar"
+            :height="height || 350"
+            :options="chartOptions"
+            :series="series"
+        />
+    </ChartCard>
 </template>

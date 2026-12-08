@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\MenuItem;
+use App\Services\MenuItemStockService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -19,9 +20,14 @@ class MenuItemController extends Controller
 
         $branchId = (int) $user->branch_id;
 
+        $request->validate([
+            'category' => 'nullable|string|in:food,drink,laundry,service',
+            'stock_status' => 'nullable|string|in:available,almost_empty,out_of_stock',
+        ]);
+
         $menuItems = MenuItem::forBranch($branchId)
             ->when($request->filled('category'), fn ($q) => $q->forCategory($request->string('category')->value()))
-            ->when($request->filled('available'), fn ($q) => $q->where('is_available', $request->boolean('available')))
+            ->when($request->filled('stock_status'), fn ($q) => $q->forStockStatus($request->string('stock_status')->value()))
             ->orderBy('category')
             ->orderBy('sort_order')
             ->paginate(25)
@@ -29,7 +35,7 @@ class MenuItemController extends Controller
 
         return Inertia::render('menu-items/Index', [
             'menuItems' => $menuItems,
-            'filters' => $request->only(['category', 'available']),
+            'filters' => $request->only(['category', 'stock_status']),
         ]);
     }
 
@@ -40,6 +46,8 @@ class MenuItemController extends Controller
             'name' => 'required|string|max:255',
             'description' => 'nullable|string|max:1000',
             'price' => 'required|integer|min:0',
+            'quantity' => 'required|integer|min:0',
+            'low_stock_threshold' => 'integer|min:0',
             'dietary_flags' => 'nullable|array',
             'sort_order' => 'integer|min:0',
         ]);
@@ -50,6 +58,8 @@ class MenuItemController extends Controller
         $currentBranch = $user->currentBranch;
         abort_unless($currentBranch !== null, 422, 'No active property.');
 
+        $quantity = $request->integer('quantity');
+
         MenuItem::create([
             'branch_id' => $user->branch_id,
             'currency_code' => $currentBranch->currency_code,
@@ -59,7 +69,9 @@ class MenuItemController extends Controller
             'price' => $request->integer('price'),
             'dietary_flags' => $request->input('dietary_flags'),
             'sort_order' => $request->integer('sort_order', 0),
-            'is_available' => true,
+            'quantity' => $quantity,
+            'low_stock_threshold' => $request->integer('low_stock_threshold', 5),
+            'is_available' => $quantity > 0,
             'is_active' => true,
         ]);
 
@@ -76,6 +88,8 @@ class MenuItemController extends Controller
             'name' => 'sometimes|string|max:255',
             'description' => 'nullable|string|max:1000',
             'price' => 'sometimes|integer|min:0',
+            'quantity' => 'sometimes|integer|min:0',
+            'low_stock_threshold' => 'sometimes|integer|min:0',
             'is_available' => 'boolean',
             'is_active' => 'boolean',
             'dietary_flags' => 'nullable|array',
@@ -92,6 +106,12 @@ class MenuItemController extends Controller
         if ($request->has('price')) {
             $data['price'] = $request->integer('price');
         }
+        if ($request->has('quantity')) {
+            $data['quantity'] = $request->integer('quantity');
+        }
+        if ($request->has('low_stock_threshold')) {
+            $data['low_stock_threshold'] = $request->integer('low_stock_threshold');
+        }
         if ($request->has('is_available')) {
             $data['is_available'] = $request->boolean('is_available');
         }
@@ -106,6 +126,13 @@ class MenuItemController extends Controller
         }
 
         $menuItem->update($data);
+
+        if ($request->has('quantity')) {
+            $menuItem = (new MenuItemStockService)->setQuantity(
+                $menuItem->fresh() ?? $menuItem,
+                (int) $data['quantity'],
+            );
+        }
 
         return $this->flashSuccess('Menu item updated.');
     }

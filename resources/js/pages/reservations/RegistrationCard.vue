@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { router } from '@inertiajs/vue3';
+import { useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from '@lucide/vue';
 import { Input } from '@/components/ui/input';
@@ -41,7 +41,7 @@ defineOptions({
     },
 });
 
-const form = ref({
+const form = useForm({
     guest_name:
         props.registrationCard?.guest_name || props.reservation.guest_name,
     id_type: props.registrationCard?.id_type || 'passport',
@@ -80,16 +80,15 @@ const clearSignature = () => {
             signatureCanvas.value.width,
             signatureCanvas.value.height,
         );
-    form.value.signature_image_url = '';
+    form.signature_image_url = '';
 };
 
 const submit = () => {
     if (signatureCanvas.value) {
-        form.value.signature_image_url = signatureCanvas.value.toDataURL();
+        form.signature_image_url = signatureCanvas.value.toDataURL();
     }
-    router.post(
+    form.post(
         `/reservations/${props.reservation.id}/registration-card`,
-        form.value,
     );
 };
 
@@ -161,7 +160,12 @@ const goBack = () => {
                     >Clear Signature</Button
                 >
             </div>
-            <Button type="submit" class="w-full">Save Registration Card</Button>
+            <Button
+                type="submit"
+                class="w-full"
+                :disabled="form.processing"
+                >Save Registration Card</Button
+            >
         </form>
     </div>
 </template>

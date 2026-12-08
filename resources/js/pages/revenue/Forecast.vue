@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
@@ -43,16 +43,20 @@ defineOptions({
     },
 });
 
+const approveForm = useForm();
+const rejectForm = useForm();
+const applyForm = useForm();
+
 const approve = (id: number) =>
-    router.post(
+    approveForm.post(
         `/branches/${props.branch.id}/price-recommendations/${id}/approve`,
     );
 const reject = (id: number) =>
-    router.post(
+    rejectForm.post(
         `/branches/${props.branch.id}/price-recommendations/${id}/reject`,
     );
 const apply = (id: number) =>
-    router.post(
+    applyForm.post(
         `/branches/${props.branch.id}/price-recommendations/${id}/apply`,
     );
 
@@ -222,12 +226,14 @@ const money = (minor: number) =>
                                 <Button
                                     size="sm"
                                     variant="outline"
+                                    :disabled="approveForm.processing"
                                     @click="approve(p.id)"
                                     >Approve</Button
                                 >
                                 <Button
                                     size="sm"
                                     variant="outline"
+                                    :disabled="rejectForm.processing"
                                     @click="reject(p.id)"
                                     >Reject</Button
                                 >
@@ -236,7 +242,10 @@ const money = (minor: number) =>
                                 v-else-if="p.status === 'approved'"
                                 class="flex justify-end"
                             >
-                                <Button size="sm" @click="apply(p.id)"
+                                <Button
+                                    size="sm"
+                                    :disabled="applyForm.processing"
+                                    @click="apply(p.id)"
                                     >Apply</Button
                                 >
                             </div>

@@ -3,7 +3,8 @@ import LokiJSAdapter from '@nozbe/watermelondb/adapters/lokijs';
 import { appSchema, tableSchema } from '@nozbe/watermelondb/Schema';
 import { addColumns, schemaMigrations } from '@nozbe/watermelondb/Schema/migrations';
 
-const databaseName = 'hospitality-os-offline-v2';
+export const offlineDatabaseName = 'hospitality-os-offline-v2';
+const databaseName = offlineDatabaseName;
 
 const offlineSchema = appSchema({
     version: 2,
@@ -88,6 +89,10 @@ export function getOfflineDatabase(): Promise<Database> {
     }
 
     return databasePromise;
+}
+
+export function resetOfflineDatabaseConnection(): void {
+    databasePromise = undefined;
 }
 
 export function offlineColumn<T extends string | number>(record: Model, column: string): T {

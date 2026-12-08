@@ -10,6 +10,9 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             BrandingSeeder::class,
+            MarketingSettingSeeder::class,
+            PlanSeeder::class,
+            AddonSeeder::class,
             RoleSeeder::class,
             AdminSeeder::class,
             RoomTypeSeeder::class,
@@ -41,5 +44,9 @@ class DatabaseSeeder extends Seeder
             AuditFlagSeeder::class,
             HotspotTierSeeder::class,
         ]);
+
+        if (app()->environment(['local', 'testing'])) {
+            $this->call(DevTestAccountsSeeder::class);
+        }
     }
 }

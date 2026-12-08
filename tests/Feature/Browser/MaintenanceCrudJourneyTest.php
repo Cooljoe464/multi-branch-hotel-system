@@ -44,14 +44,10 @@ beforeEach(function () {
 });
 
 it('loads the maintenance page via browser', function () {
-    visit('/login')
-        ->type('email', 'globaladmin@test.com')
-        ->type('password', 'password')
-        ->press('Log in')
-        ->wait(3);
+    $page = visit('/login');
 
-    visit('/maintenance')
-        ->wait(2)
+    loginThroughBrowser($page, $this->admin)
+        ->navigate('/maintenance')
         ->assertSee('Maintenance');
 });
 

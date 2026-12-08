@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -33,6 +34,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property bool $is_smoking
  * @property bool $is_active
  * @property string|null $notes
+ * @property string|null $ical_export_token
  * @property array<string, mixed>|null $metadata
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -57,6 +59,7 @@ use Spatie\Activitylog\Support\LogOptions;
     'notes',
     'metadata',
     'version',
+    'ical_export_token',
 ])]
 class Room extends Model
 {
@@ -88,6 +91,12 @@ class Room extends Model
 
     protected static function booted(): void
     {
+        static::creating(function (Room $room) {
+            if (empty($room->ical_export_token)) {
+                $room->ical_export_token = hash('sha256', (string) Str::random(64));
+            }
+        });
+
         static::updated(function (Room $room) {
             if ($room->isDirty('status')) {
                 broadcast(new RoomStatusUpdated($room));
@@ -128,10 +137,49 @@ class Room extends Model
         return $this->hasMany(Task::class);
     }
 
+    /** @return HasMany<IcalFeed, $this> */
+    public function icalFeeds(): HasMany
+    {
+        return $this->hasMany(IcalFeed::class);
+    }
+
+    /** @return HasMany<IcalBlock, $this> */
+    public function icalBlocks(): HasMany
+    {
+        return $this->hasMany(IcalBlock::class);
+    }
+
     /** @return HasMany<MaintenanceTicket, $this> */
     public function maintenanceTickets(): HasMany
     {
         return $this->hasMany(MaintenanceTicket::class);
+    }
+
+    /**
+     * Rotate the secret token used to authorize the room's public iCal export URL.
+     */
+    public function regenerateIcalExportToken(): void
+    {
+        $this->forceFill(['ical_export_token' => hash('sha256', (string) Str::random(64))]);
+        $this->save();
+    }
+
+    /**
+     * Public export URL for the room (used by admins to share with OTAs).
+     */
+    public function icalExportUrl(): string
+    {
+        return route('ical.feed', ['room' => $this->id, 'token' => (string) $this->ical_export_token]);
+    }
+
+    /**
+     * Per-channel export URL: blocks imported from this feed are left out,
+     * so a channel is never sent its own bookings back.
+     */
+    public function icalExportUrlForChannel(IcalFeed $feed): string
+    {
+        return route('ical.feed', ['room' => $this->id, 'token' => (string) $this->ical_export_token])
+            .'?channel='.rawurlencode($feed->id);
     }
 
     /**

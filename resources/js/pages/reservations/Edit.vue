@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue';
-import { Head, router, Link, usePage } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from '@lucide/vue';
 import DatePicker from '@/components/ui/date-picker/DatePicker.vue';
@@ -78,7 +78,7 @@ function extractTitle(name: string): { title: string; fullName: string } {
 const extracted = extractTitle(props.reservation.guest_name);
 const guestTitle = ref(extracted.title);
 
-const form = reactive({
+const form = useForm({
     room_type_id: props.reservation.room_type_id,
     room_id: props.reservation.room_id || '',
     guest_name: extracted.fullName,
@@ -100,11 +100,13 @@ const filteredRooms = computed(() => {
 });
 
 const submit = () => {
-    const data = { ...form };
-    data.guest_name = guestTitle.value
-        ? `${guestTitle.value} ${data.guest_name}`.trim()
-        : data.guest_name;
-    router.put(`/reservations/${props.reservation.id}`, data);
+    form.transform((data) => ({
+        ...data,
+        guest_name: guestTitle.value
+            ? `${guestTitle.value} ${data.guest_name}`.trim()
+            : data.guest_name,
+    }));
+    form.put(`/reservations/${props.reservation.id}`);
 };
 
 const page = usePage();
@@ -285,7 +287,9 @@ const goBack = () => {
                 <Link :href="`/reservations/${reservation.id}`">
                     <Button variant="outline">Cancel</Button>
                 </Link>
-                <Button type="submit"> Save Changes </Button>
+                <Button type="submit" :disabled="form.processing">
+                    Save Changes
+                </Button>
             </div>
         </form>
 

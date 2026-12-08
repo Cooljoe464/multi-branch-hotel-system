@@ -56,6 +56,11 @@ Route::post('/webhooks/channels/{channelProvider}', [ChannelWebhookController::c
     ->middleware('throttle:inbound-webhook')
     ->name('api.webhooks.channels');
 
+Route::post('/webhooks/channels/direct/{driver}/{channelProvider}', [ChannelWebhookController::class, 'storeDirect'])
+    ->whereIn('driver', ['booking_com', 'expedia', 'airbnb'])
+    ->middleware('throttle:inbound-webhook')
+    ->name('api.webhooks.channels.direct');
+
 Route::get('/v1/reports/revenue', [RevenueReportController::class, 'api'])
     ->middleware([SetSanctumActorContext::class, 'auth:sanctum', SetBranchContext::class, 'permission:analytics.view'])
     ->name('api.v1.reports.revenue');

@@ -86,6 +86,15 @@ class GenerateApiDocs extends Command
                     ['name' => 'to', 'in' => 'query', 'required' => true, 'schema' => ['type' => 'string', 'format' => 'date']],
                 ],
             ],
+            'api.v1.reports.revenue' => [
+                'summary' => 'Revenue KPIs (ADR/RevPAR/pace/budgets) for a date range.',
+                'abilities' => ['analytics.view'],
+                'parameters' => [
+                    $branchHeader,
+                    ['name' => 'from', 'in' => 'query', 'required' => true, 'schema' => ['type' => 'string', 'format' => 'date']],
+                    ['name' => 'to', 'in' => 'query', 'required' => true, 'schema' => ['type' => 'string', 'format' => 'date']],
+                ],
+            ],
             'api.v1.reports.concierge' => [
                 'summary' => 'Concierge ROI report: deflection rate, revenue impact and sentiment trends.',
                 'abilities' => ['analytics.view'],
@@ -160,6 +169,12 @@ class GenerateApiDocs extends Command
                 'security' => [['publicApiKey' => []]],
                 'parameters' => [['name' => 'propertyId', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'integer']]],
             ],
+            'public.v1.properties.branding' => [
+                'summary' => 'Return public property branding, theme and enabled modules for the property bound to this API key.',
+                'security' => [['publicApiKey' => []]],
+                'abilities' => ['availability.view'],
+                'parameters' => [['name' => 'propertyId', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'integer']]],
+            ],
             'public.v1.room-types.index' => [
                 'summary' => 'List active room types and public descriptive details for this property.',
                 'security' => [['publicApiKey' => []]],
@@ -230,11 +245,26 @@ class GenerateApiDocs extends Command
                     ],
                 ],
             ],
+            'public.v1.payments.intents.show' => [
+                'summary' => 'Fetch the hosted checkout status of a payment intent for this property.',
+                'security' => [['publicApiKey' => []]],
+                'abilities' => ['payments.create'],
+                'parameters' => [['name' => 'intentId', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'integer']]],
+            ],
             'public.v1.reservations.store' => [
                 'summary' => 'Confirm a verified payment intent into a confirmed public booking.',
                 'security' => [['publicApiKey' => []]],
                 'abilities' => ['reservations.create'],
-                'parameters' => [$idempotencyHeader],
+                'parameters' => [
+                    [
+                        'name' => 'X-Booking-Token',
+                        'in' => 'header',
+                        'required' => true,
+                        'description' => 'The booking access token issued when the payment intent was created. Required even though the intent id is supplied.',
+                        'schema' => ['type' => 'string'],
+                    ],
+                    $idempotencyHeader,
+                ],
                 'requestBody' => [
                     'required' => true,
                     'content' => [
@@ -265,6 +295,108 @@ class GenerateApiDocs extends Command
                     ['name' => 'confirmationNumber', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string']],
                     ['name' => 'X-Booking-Token', 'in' => 'header', 'required' => true, 'schema' => ['type' => 'string']],
                     $idempotencyHeader,
+                ],
+            ],
+            'public.v1.guest.folio' => [
+                'summary' => 'Fetch the folio and live transactions for a guest booking by confirmation number.',
+                'security' => [['publicApiKey' => []]],
+                'abilities' => ['reservations.view'],
+                'parameters' => [
+                    ['name' => 'confirmationNumber', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string']],
+                    ['name' => 'X-Booking-Token', 'in' => 'header', 'required' => true, 'schema' => ['type' => 'string']],
+                ],
+            ],
+            'public.v1.guest.self-checkout' => [
+                'summary' => 'Check out a checked-in guest booking once its folio is settled.',
+                'security' => [['publicApiKey' => []]],
+                'abilities' => ['reservations.create'],
+                'parameters' => [
+                    ['name' => 'confirmationNumber', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string']],
+                    ['name' => 'X-Booking-Token', 'in' => 'header', 'required' => true, 'schema' => ['type' => 'string']],
+                    $idempotencyHeader,
+                ],
+            ],
+            'public.v1.spa.services' => [
+                'summary' => 'List the spa services offered at the property bound to this API key.',
+                'security' => [['publicApiKey' => []]],
+                'abilities' => ['availability.view'],
+                'parameters' => [],
+            ],
+            'public.v1.spa.appointments.index' => [
+                'summary' => 'List spa appointments for a guest booking by confirmation number.',
+                'security' => [['publicApiKey' => []]],
+                'abilities' => ['reservations.view'],
+                'parameters' => [
+                    ['name' => 'confirmationNumber', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string']],
+                    ['name' => 'X-Booking-Token', 'in' => 'header', 'required' => true, 'schema' => ['type' => 'string']],
+                ],
+            ],
+            'public.v1.spa.appointments.store' => [
+                'summary' => 'Book a spa appointment for a guest booking.',
+                'security' => [['publicApiKey' => []]],
+                'abilities' => ['reservations.create'],
+                'parameters' => [
+                    ['name' => 'confirmationNumber', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string']],
+                    $idempotencyHeader,
+                ],
+                'requestBody' => [
+                    'required' => true,
+                    'content' => [
+                        'application/json' => [
+                            'schema' => [
+                                'type' => 'object',
+                                'required' => ['spa_service_id', 'scheduled_at'],
+                                'properties' => [
+                                    'spa_service_id' => ['type' => 'integer'],
+                                    'scheduled_at' => ['type' => 'string', 'format' => 'date-time'],
+                                    'spa_therapist_id' => ['type' => 'integer'],
+                                    'notes' => ['type' => 'string', 'maxLength' => 500],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            'public.v1.spa.appointments.cancel' => [
+                'summary' => 'Cancel a spa appointment for a guest booking.',
+                'security' => [['publicApiKey' => []]],
+                'abilities' => ['reservations.cancel'],
+                'parameters' => [
+                    ['name' => 'confirmationNumber', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string']],
+                    ['name' => 'appointmentId', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'integer']],
+                    $idempotencyHeader,
+                ],
+            ],
+            'public.v1.guest.upsells.index' => [
+                'summary' => 'List upsell offers for a guest booking by confirmation number.',
+                'security' => [['publicApiKey' => []]],
+                'abilities' => ['reservations.view'],
+                'parameters' => [
+                    ['name' => 'confirmationNumber', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string']],
+                    ['name' => 'X-Booking-Token', 'in' => 'header', 'required' => true, 'schema' => ['type' => 'string']],
+                ],
+            ],
+            'public.v1.guest.upsells.accept' => [
+                'summary' => 'Accept an upsell offer for a guest booking.',
+                'security' => [['publicApiKey' => []]],
+                'abilities' => ['reservations.create'],
+                'parameters' => [
+                    ['name' => 'confirmationNumber', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string']],
+                    $idempotencyHeader,
+                ],
+                'requestBody' => [
+                    'required' => true,
+                    'content' => [
+                        'application/json' => [
+                            'schema' => [
+                                'type' => 'object',
+                                'required' => ['upsell_offer_id'],
+                                'properties' => [
+                                    'upsell_offer_id' => ['type' => 'integer'],
+                                ],
+                            ],
+                        ],
+                    ],
                 ],
             ],
             'api.v1.conflicts.index' => [

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
@@ -28,8 +28,11 @@ const providerLabel: Record<string, string> = {
     expedia: 'Expedia',
     agoda: 'Agoda',
 };
-const sync = (id: number) => router.post(`/channels/${id}/sync`);
-const pull = (id: number) => router.post(`/channels/${id}/pull`);
+const syncForm = useForm();
+const pullForm = useForm();
+
+const sync = (id: number) => syncForm.post(`/channels/${id}/sync`);
+const pull = (id: number) => pullForm.post(`/channels/${id}/pull`);
 </script>
 
 <template>
@@ -76,12 +79,14 @@ const pull = (id: number) => router.post(`/channels/${id}/pull`);
                         variant="outline"
                         size="sm"
                         class="flex-1"
+                        :disabled="syncForm.processing"
                         @click="sync(provider.id)"
                         >Sync Rates</Button
                     ><Button
                         variant="outline"
                         size="sm"
                         class="flex-1"
+                        :disabled="pullForm.processing"
                         @click="pull(provider.id)"
                         >Pull Bookings</Button
                     >

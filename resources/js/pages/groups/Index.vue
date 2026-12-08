@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
+const removeSpaceForm = useForm();
+
 interface Block {
     id: number;
     name: string;
@@ -232,8 +234,9 @@ function submit() {
                                 <Button
                                     variant="outline"
                                     size="sm"
+                                    :disabled="removeSpaceForm.processing"
                                     @click="
-                                        router.delete(
+                                        removeSpaceForm.delete(
                                             `/branches/${props.branch.id}/function-spaces/${s.id}`,
                                         )
                                     "

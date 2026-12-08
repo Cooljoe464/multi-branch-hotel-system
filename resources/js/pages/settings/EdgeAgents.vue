@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Head, router, usePage } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { Head, useForm, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -35,29 +35,22 @@ const flashToken = computed(
     () => (page.props.flash as Record<string, unknown> | undefined)?.token as string | undefined,
 );
 
-const name = ref('');
-const errors = ref<Record<string, string>>({});
-const saving = ref(false);
+const issueForm = useForm({ name: '' });
+const revokeForm = useForm();
 
 const issue = () => {
-    saving.value = true;
-    router.post('/settings/edge-agents', { name: name.value }, {
+    issueForm.post('/settings/edge-agents', {
         preserveScroll: true,
         onSuccess: () => {
-            name.value = '';
-            errors.value = {};
-        },
-        onError: (e) => {
-            errors.value = e;
-        },
-        onFinish: () => {
-            saving.value = false;
+            issueForm.reset();
         },
     });
 };
 
 const revoke = (id: number) => {
-    router.post(`/settings/edge-agents/${id}/revoke`, {}, { preserveScroll: true });
+    revokeForm.post(`/settings/edge-agents/${id}/revoke`, {
+        preserveScroll: true,
+    });
 };
 </script>
 
@@ -120,6 +113,7 @@ const revoke = (id: number) => {
                     v-if="agent.status === 'active'"
                     size="sm"
                     variant="destructive"
+                    :disabled="revokeForm.processing"
                     @click="revoke(agent.id)"
                 >
                     Revoke
@@ -130,11 +124,11 @@ const revoke = (id: number) => {
         <form class="border-border flex flex-wrap items-end gap-3 rounded-lg border p-4" @submit.prevent="issue">
             <div class="min-w-64 flex-1">
                 <Label for="edge-name">Agent name</Label>
-                <Input id="edge-name" v-model="name" placeholder="Front office server" />
-                <p v-if="errors.name" class="text-destructive mt-1 text-xs">{{ errors.name }}</p>
+                <Input id="edge-name" v-model="issueForm.name" placeholder="Front office server" />
+                <p v-if="issueForm.errors.name" class="text-destructive mt-1 text-xs">{{ issueForm.errors.name }}</p>
             </div>
-            <Button type="submit" :disabled="saving">
-                {{ saving ? 'Issuing…' : 'Issue token' }}
+            <Button type="submit" :disabled="issueForm.processing">
+                {{ issueForm.processing ? 'Issuing…' : 'Issue token' }}
             </Button>
         </form>
     </div>

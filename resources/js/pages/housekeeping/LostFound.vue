@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -31,6 +31,8 @@ const form = useForm({
     description: '',
 });
 const claimForm = useForm({ collected_by: '' });
+
+const disposeForm = useForm();
 
 const base = `/branches/${props.branch.id}/housekeeping/lost-found`;
 </script>
@@ -103,16 +105,18 @@ const base = `/branches/${props.branch.id}/housekeeping/lost-found`;
                                             `${base}/${item.id}/claim`,
                                         )
                                     "
+                                    :disabled="claimForm.processing"
                                     >Claim</Button
                                 >
                                 <Button
                                     variant="outline"
                                     size="sm"
                                     @click="
-                                        router.post(
+                                        disposeForm.post(
                                             `${base}/${item.id}/dispose`,
                                         )
                                     "
+                                    :disabled="disposeForm.processing"
                                     >Dispose</Button
                                 >
                             </div>

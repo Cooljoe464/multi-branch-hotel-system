@@ -161,7 +161,9 @@ return [
     */
 
     'features' => [
-        Features::registration(),
+        // Registration is invite-only: the public /register flow now lives in
+        // App\Http\Controllers\AccessRequestController and is gated behind a
+        // valid, unexpired invite token.
         Features::resetPasswords(),
         Features::emailVerification(),
         Features::twoFactorAuthentication([

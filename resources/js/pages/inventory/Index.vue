@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Head, router, usePage } from '@inertiajs/vue3';
+import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -78,7 +78,7 @@ const clearFilters = () => {
 const showModal = ref(false);
 const showRestockModal = ref(false);
 const selectedItem = ref<InventoryItem | null>(null);
-const form = ref({
+const form = useForm({
     name: '',
     category: 'food',
     unit: 'kg',
@@ -87,7 +87,8 @@ const form = ref({
     cost_per_unit: '1000',
     supplier: '',
 });
-const restockForm = ref({ quantity: '', notes: '' });
+const restockForm = useForm({ quantity: '', notes: '' });
+const deleteForm = useForm();
 
 const categoryBadge: Record<string, string> = {
     food: 'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-300',
@@ -101,7 +102,7 @@ const categoryBadge: Record<string, string> = {
 import { formatCurrency, getCurrencySymbol } from '@/lib/format';
 const page = usePage();
 const branchSymbol = computed(
-    () => (page.props.branch?.current as any)?.currency_symbol || '$',
+    () => page.props.branch?.current?.currency_symbol || '$',
 );
 const resolveSymbol = (code?: string) =>
     getCurrencySymbol(code || 'NGN') || branchSymbol.value;
@@ -109,56 +110,44 @@ const formatMoney = (cents: number, currencyCode?: string) =>
     formatCurrency(cents, resolveSymbol(currencyCode));
 
 const submit = () => {
-    router.post(
-        '/inventory',
-        {
-            ...form.value,
-            current_quantity: parseFloat(form.value.current_quantity) || 0,
-            reorder_point: parseFloat(form.value.reorder_point) || 0,
-            cost_per_unit: parseInt(form.value.cost_per_unit) || 0,
-        },
-        {
+    form
+        .transform((data) => ({
+            ...data,
+            current_quantity: parseFloat(data.current_quantity) || 0,
+            reorder_point: parseFloat(data.reorder_point) || 0,
+            cost_per_unit: parseInt(data.cost_per_unit) || 0,
+        }))
+        .post('/inventory', {
             onSuccess: () => {
                 showModal.value = false;
-                form.value = {
-                    name: '',
-                    category: 'food',
-                    unit: 'kg',
-                    current_quantity: '0',
-                    reorder_point: '10',
-                    cost_per_unit: '1000',
-                    supplier: '',
-                };
+                form.reset();
             },
-        },
-    );
+        });
 };
 
 const openRestock = (item: InventoryItem) => {
     selectedItem.value = item;
-    restockForm.value = { quantity: '', notes: '' };
+    restockForm.reset();
     showRestockModal.value = true;
 };
 
 const submitRestock = () => {
     if (!selectedItem.value) return;
-    router.post(
-        `/inventory/${selectedItem.value.id}/restock`,
-        {
-            quantity: parseFloat(restockForm.value.quantity) || 0,
-            notes: restockForm.value.notes,
-        },
-        {
+    restockForm
+        .transform((data) => ({
+            ...data,
+            quantity: parseFloat(data.quantity) || 0,
+        }))
+        .post(`/inventory/${selectedItem.value.id}/restock`, {
             onSuccess: () => {
                 showRestockModal.value = false;
                 selectedItem.value = null;
             },
-        },
-    );
+        });
 };
 
 const deleteItem = (item: InventoryItem) => {
-    if (confirm(`Delete ${item.name}?`)) router.delete(`/inventory/${item.id}`);
+    if (confirm(`Delete ${item.name}?`)) deleteForm.delete(`/inventory/${item.id}`);
 };
 const goToPage = (page: number) =>
     router.get('/inventory', { page }, { preserveState: true, replace: true });
@@ -280,6 +269,7 @@ const goToPage = (page: number) =>
                                 ><Button
                                     variant="destructive"
                                     size="sm"
+                                    :disabled="deleteForm.processing"
                                     @click="deleteItem(item)"
                                     >×</Button
                                 >
@@ -388,7 +378,11 @@ const goToPage = (page: number) =>
                                 type="button"
                                 @click="showModal = false"
                                 >Cancel</Button
-                            ><Button type="submit">Create</Button>
+                            ><Button
+                                type="submit"
+                                :disabled="form.processing"
+                                >Create</Button
+                            >
                         </div></DialogFooter
                     >
                 </form>
@@ -427,7 +421,11 @@ const goToPage = (page: number) =>
                                 type="button"
                                 @click="showRestockModal = false"
                                 >Cancel</Button
-                            ><Button type="submit">Restock</Button>
+                            ><Button
+                                type="submit"
+                                :disabled="restockForm.processing"
+                                >Restock</Button
+                            >
                         </div></DialogFooter
                     >
                 </form>

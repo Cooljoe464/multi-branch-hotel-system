@@ -43,16 +43,13 @@ beforeEach(function () {
 });
 
 it('views folio list with data', function () {
-    visit('/login')
-        ->type('email', 'frontdesk@test.com')
-        ->type('password', 'password')
-        ->press('Log in')
-        ->wait(3)
-        ->assertPathIs('/dashboard')
-        ->click('[data-testid="nav-group-finance"]')
-        ->wait(1)
+    $page = visit('/login');
+
+    loginThroughBrowser($page, $this->user)
+        ->assertPathIs('/front-desk')
+        ->click('[data-testid="nav-group-billing"]')
         ->click('[data-testid="nav-link-folios"]')
-        ->wait(2)
+        ->assertPathIs('/folios')
         ->assertSee('Folios')
         ->assertSee($this->folio->folio_number)
         ->assertSee('Folio Test Guest')
@@ -60,14 +57,10 @@ it('views folio list with data', function () {
 });
 
 it('views folio detail with transactions', function () {
-    visit('/login')
-        ->type('email', 'frontdesk@test.com')
-        ->type('password', 'password')
-        ->press('Log in')
-        ->wait(3);
+    $page = visit('/login');
 
-    visit("/folios/{$this->folio->id}")
-        ->wait(3)
+    loginThroughBrowser($page, $this->user)
+        ->navigate("/folios/{$this->folio->id}")
         ->assertSee($this->folio->folio_number)
         ->assertSee('Post Charge')
         ->assertSee('Record Payment')

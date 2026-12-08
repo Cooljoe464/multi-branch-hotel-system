@@ -15,6 +15,7 @@ use Illuminate\Support\Carbon;
  *
  * @property int $id
  * @property int $tenant_id
+ * @property int|null $branch_id
  * @property string $entitlement_key
  * @property string $value_type
  * @property string $value
@@ -25,7 +26,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property-read Tenant $tenant
  */
-#[Fillable(['tenant_id', 'entitlement_key', 'value_type', 'value', 'reason', 'created_by', 'expires_at'])]
+#[Fillable(['tenant_id', 'branch_id', 'entitlement_key', 'value_type', 'value', 'reason', 'created_by', 'expires_at'])]
 class TenantEntitlementOverride extends Model
 {
     /** @use HasFactory<TenantEntitlementOverrideFactory> */
@@ -50,5 +51,11 @@ class TenantEntitlementOverride extends Model
     public function tenant(): BelongsTo
     {
         return $this->belongsTo(Tenant::class);
+    }
+
+    /** @return BelongsTo<Branch, $this> */
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
     }
 }

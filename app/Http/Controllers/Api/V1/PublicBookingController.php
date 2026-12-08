@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\ApiKey;
 use App\Models\Branch;
+use App\Models\Guest;
 use App\Models\PublicApiQuote;
 use App\Models\PublicPaymentIntent;
 use App\Models\RatePlan;
@@ -47,15 +48,30 @@ class PublicBookingController extends Controller
     public function roomTypes(Request $request): JsonResponse
     {
         $branch = $this->branch($request);
-        $roomTypes = RoomType::query()->forBranch($branch->id)->active()->orderBy('id')->get()
+        $roomTypes = RoomType::query()
+            ->forBranch($branch->id)
+            ->active()
+            ->publiclyVisible()
+            ->orderBy('id')
+            ->get()
             ->map(fn (RoomType $roomType): array => [
                 'id' => $roomType->id,
                 'name' => $roomType->name,
                 'code' => $roomType->code,
+                'slug' => $roomType->slug,
+                'url' => route('booking.room-type', [
+                    'branch' => $branch->slug,
+                    'room_type' => (string) $roomType->slug,
+                ]),
                 'description' => $roomType->description,
                 'max_occupancy' => $roomType->max_occupancy,
+                'max_adults' => $roomType->max_adults ?? $roomType->max_occupancy,
+                'max_children' => $roomType->max_children ?? 0,
+                'max_infants' => $roomType->max_infants ?? 0,
                 'bed_count' => $roomType->bed_count,
                 'bed_type' => $roomType->bed_type,
+                'size_sqm' => $roomType->size_sqm,
+                'view_type' => $roomType->view_type,
                 'amenities' => $roomType->amenities ?? [],
                 'base_rate_minor' => $roomType->base_rate,
                 'currency_code' => $branch->currency_code,
@@ -96,6 +112,8 @@ class PublicBookingController extends Controller
             'rate_plan_id' => ['nullable', 'integer'],
             'check_in' => ['required', 'date_format:Y-m-d'],
             'check_out' => ['required', 'date_format:Y-m-d', 'after:check_in'],
+            'promo_code' => ['nullable', 'string', 'max:32'],
+            'loyalty_member_number' => ['nullable', 'string', 'max:64'],
         ]);
 
         $checkIn = $request->string('check_in')->value();
@@ -128,6 +146,14 @@ class PublicBookingController extends Controller
         abort_if($ratePlan === null, 422, 'No active rate plan covers the requested stay dates.');
 
         $rateQuote = $rates->price($branch, $ratePlan, $roomType, $checkIn, $checkOut);
+        $discountBps = $this->resolveDirectDiscountBps(
+            $branch,
+            $request->string('promo_code')->value(),
+            $request->string('loyalty_member_number')->value(),
+        );
+        $discountMinor = $discountBps > 0 ? intdiv($rateQuote['total_minor'] * $discountBps, 10000) : 0;
+        $discountedSubtotal = max(0, $rateQuote['total_minor'] - $discountMinor);
+
         /** @var ApiKey $apiKey */
         $apiKey = $request->attributes->get('public_api_key');
         $quoteToken = Str::random(64);
@@ -137,10 +163,13 @@ class PublicBookingController extends Controller
         $totalMinor = 0;
 
         foreach ($rateQuote['nights'] as $night) {
+            $nightBase = $discountBps > 0
+                ? max(0, $night['total_minor'] - intdiv($night['total_minor'] * $discountBps, 10000))
+                : $night['total_minor'];
             $profile = $taxes->profileForDate($branch->id, $night['date']);
             $tax = $profile === null
-                ? ['gross_minor' => $night['total_minor'], 'total_minor' => 0, 'lines' => [], 'snapshot' => []]
-                : $taxes->compute($night['total_minor'], $profile, 'room_rate', effectiveDate: $night['date']);
+                ? ['gross_minor' => $nightBase, 'total_minor' => 0, 'lines' => [], 'snapshot' => []]
+                : $taxes->compute($nightBase, $profile, 'room_rate', effectiveDate: $night['date']);
 
             $totalMinor += $tax['gross_minor'];
             $totalTaxMinor += $tax['total_minor'];
@@ -148,7 +177,7 @@ class PublicBookingController extends Controller
                 'date' => $night['date'],
                 'profile_id' => $profile?->id,
                 'snapshot' => $tax['snapshot'],
-                'base_minor' => $night['total_minor'],
+                'base_minor' => $nightBase,
                 'gross_minor' => $tax['gross_minor'],
                 'tax_minor' => $tax['total_minor'],
                 'lines' => $tax['lines'],
@@ -165,7 +194,7 @@ class PublicBookingController extends Controller
             'check_in' => $checkIn,
             'check_out' => $checkOut,
             'currency_code' => $branch->currency_code,
-            'subtotal_minor' => $rateQuote['total_minor'],
+            'subtotal_minor' => $discountedSubtotal,
             'tax_total_minor' => $totalTaxMinor,
             'total_minor' => $totalMinor,
             'rate_snapshot' => $rateQuote,
@@ -182,7 +211,8 @@ class PublicBookingController extends Controller
             'check_in' => $checkIn,
             'check_out' => $checkOut,
             'currency_code' => $branch->currency_code,
-            'rate_subtotal_minor' => $rateQuote['total_minor'],
+            'rate_subtotal_minor' => $discountedSubtotal,
+            'discount_minor' => $discountMinor,
             'tax_total_minor' => $totalTaxMinor,
             'total_minor' => $totalMinor,
             'nights' => $rateQuote['nights'],
@@ -220,11 +250,41 @@ class PublicBookingController extends Controller
             'id' => $intent->id,
             'status' => $intent->status,
             'checkout_url' => $intent->checkout_url,
+            'hosted_checkout_url' => route('public.checkout.show', [
+                'intent' => $intent->id,
+                'token' => $created['access_token'],
+            ]),
             'amount_minor' => $intent->amount_minor,
             'currency_code' => $intent->currency_code,
             'expires_at' => $intent->expires_at->toIso8601String(),
             'booking_access_token' => $created['access_token'],
         ]], 201);
+    }
+
+    public function paymentIntentStatus(Request $request, int $intentId): JsonResponse
+    {
+        $branch = $this->branch($request);
+        /** @var ApiKey $apiKey */
+        $apiKey = $request->attributes->get('public_api_key');
+
+        $intent = PublicPaymentIntent::query()
+            ->where('branch_id', $branch->id)
+            ->where('api_key_id', $apiKey->id)
+            ->whereKey($intentId)
+            ->with('reservation:id,confirmation_number,status')
+            ->firstOrFail();
+
+        return response()->json(['data' => [
+            'id' => $intent->id,
+            'status' => $intent->status,
+            'amount_minor' => $intent->amount_minor,
+            'currency_code' => $intent->currency_code,
+            'gateway_reference' => $intent->gateway_reference,
+            'checkout_url' => $intent->checkout_url,
+            'expires_at' => $intent->expires_at->toIso8601String(),
+            'reservation_id' => $intent->reservation_id,
+            'confirmation_number' => $intent->reservation?->confirmation_number,
+        ]]);
     }
 
     public function store(Request $request): JsonResponse
@@ -238,8 +298,11 @@ class PublicBookingController extends Controller
 
         $intent = PublicPaymentIntent::query()
             ->where('branch_id', $branch->id)
+            ->where('api_key_id', $apiKey->id)
             ->whereKey($request->integer('payment_intent_id'))
             ->firstOrFail();
+
+        $this->authorizeIntentBookingToken($request, $intent);
 
         if ($intent->status !== 'paid') {
             if ($intent->reservation_id !== null) {
@@ -253,7 +316,7 @@ class PublicBookingController extends Controller
             ? app(PublicPaymentIntentService::class)->confirm($intent)
             : Reservation::query()->whereKey($intent->reservation_id)->firstOrFail();
 
-        return response()->json(['data' => $this->reservationPayload($reservation)]);
+        return response()->json(['data' => $this->confirmationPayload($reservation)]);
     }
 
     public function reservation(Request $request, string $confirmationNumber): JsonResponse
@@ -329,6 +392,9 @@ class PublicBookingController extends Controller
             ->firstOrFail();
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     private function reservationPayload(Reservation $reservation): array
     {
         return [
@@ -356,5 +422,59 @@ class PublicBookingController extends Controller
             ->where('reservation_id', $reservation->id)
             ->first();
         abort_unless($intent instanceof PublicPaymentIntent && hash_equals($intent->access_token_hash, hash('sha256', $token)), 404);
+    }
+
+    private function authorizeIntentBookingToken(Request $request, PublicPaymentIntent $intent): void
+    {
+        $token = $request->header('X-Booking-Token');
+        abort_unless(is_string($token) && $token !== '', 404, 'A booking access token is required.');
+        abort_unless(hash_equals($intent->access_token_hash, hash('sha256', $token)), 404);
+    }
+
+    /**
+     * Non-PII confirmation payload returned when a reservation is created.
+     *
+     * @return array<string, mixed>
+     */
+    private function confirmationPayload(Reservation $reservation): array
+    {
+        return [
+            'confirmation_number' => $reservation->confirmation_number,
+            'status' => $reservation->status,
+            'payment_status' => $reservation->payment_status,
+            'room_type_id' => $reservation->room_type_id,
+            'check_in' => $reservation->check_in_date->toDateString(),
+            'check_out' => $reservation->check_out_date->toDateString(),
+            'total_minor' => $reservation->total_amount,
+            'currency_code' => $reservation->currency_code,
+        ];
+    }
+
+    private function resolveDirectDiscountBps(Branch $branch, string $promoCode, string $loyaltyMemberNumber): int
+    {
+        $bps = 0;
+        $settings = is_array($branch->settings) ? $branch->settings : [];
+
+        if ($promoCode !== '' && is_array($settings['promo_codes'] ?? null)) {
+            $codeKey = strtoupper(trim($promoCode));
+            $promoBps = $settings['promo_codes'][$codeKey] ?? 0;
+            if (is_int($promoBps) && $promoBps > 0) {
+                $bps = max($bps, min(5000, $promoBps));
+            }
+        }
+
+        if ($loyaltyMemberNumber !== '') {
+            $loyaltyBps = is_int($settings['loyalty_discount_bps'] ?? null) ? $settings['loyalty_discount_bps'] : 500;
+            $guestExists = Guest::query()
+                ->where('tenant_id', $branch->tenant_id)
+                ->where('loyalty_number', trim($loyaltyMemberNumber))
+                ->exists();
+
+            if ($guestExists && $loyaltyBps > 0) {
+                $bps = max($bps, min(5000, $loyaltyBps));
+            }
+        }
+
+        return $bps;
     }
 }

@@ -20,7 +20,8 @@ class DatabaseController extends Controller
 
         return Inertia::render('admin/Database', [
             'replica' => [
-                'host' => config('database.connections.replica.host'),
+                'configured' => is_string(config('database.connections.replica.host'))
+                    && config('database.connections.replica.host') !== '',
                 'lag_seconds' => ReadRouter::lagSeconds(),
                 'stale_threshold' => ReadRouter::LAG_ALERT_SECONDS,
             ],

@@ -114,4 +114,29 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Local / Testing Security Bypass for Seeded Test Accounts
+    |--------------------------------------------------------------------------
+    |
+    | Strictly locked to local and testing environments by App\Support\DevBypass.
+    | Never takes effect in production or staging even if enabled in env.
+    |
+    */
+
+    'dev_bypass' => [
+        'enabled' => (bool) env('DEV_SECURITY_BYPASS', false),
+        'emails' => [
+            'test.platform@hotel.com',
+            'test.catalog@hotel.com',
+            'test.owner@hotel.com',
+            'test.gm@hotel.com',
+            'test.cashier@hotel.com',
+            'test.frontdesk@hotel.com',
+            'test.auditor@hotel.com',
+            'test.housekeeper@hotel.com',
+            'test.kitchen@hotel.com',
+        ],
+    ],
+
 ];

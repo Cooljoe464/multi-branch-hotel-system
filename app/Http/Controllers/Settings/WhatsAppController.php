@@ -24,7 +24,10 @@ class WhatsAppController extends Controller
                 'enabled' => ($whatsapp['enabled'] ?? false) === true,
                 'phone_number_id' => $whatsapp['phone_number_id'] ?? '',
                 'waba_id' => $whatsapp['waba_id'] ?? '',
-                'verify_token' => $whatsapp['verify_token'] ?? '',
+                // The verify token is a shared secret used to authenticate
+                // Meta's subscription handshake; never return it to the page.
+                'verify_token_set' => is_string($whatsapp['verify_token'] ?? null) && $whatsapp['verify_token'] !== '',
+                'verify_token_hint' => $this->verifyTokenHint($whatsapp['verify_token'] ?? null),
                 'has_access_token' => $service->accessToken($branch) !== null,
                 'has_app_secret' => $service->appSecret($branch) !== null,
             ],
@@ -53,7 +56,13 @@ class WhatsAppController extends Controller
         $whatsapp['enabled'] = $request->boolean('enabled');
         $whatsapp['phone_number_id'] = $request->string('phone_number_id')->trim()->value() ?: null;
         $whatsapp['waba_id'] = $request->string('waba_id')->trim()->value() ?: null;
-        $whatsapp['verify_token'] = $request->string('verify_token')->trim()->value() ?: null;
+        $submittedVerifyToken = $request->string('verify_token')->trim()->value();
+
+        // Only replace the stored verify token when a new one is supplied, so
+        // saving the form without re-entering the secret keeps it intact.
+        if ($submittedVerifyToken !== '') {
+            $whatsapp['verify_token'] = $submittedVerifyToken;
+        }
 
         $settings['whatsapp'] = $whatsapp;
         $branch->update(['settings' => $settings]);
@@ -75,6 +84,15 @@ class WhatsAppController extends Controller
         }
 
         return back()->with('toast', ['type' => 'success', 'message' => 'WhatsApp Cloud API settings saved.']);
+    }
+
+    private function verifyTokenHint(mixed $token): ?string
+    {
+        if (! is_string($token) || $token === '') {
+            return null;
+        }
+
+        return str_repeat('•', max(0, strlen($token) - 4)).substr($token, -4);
     }
 
     private function branch(Request $request): Branch

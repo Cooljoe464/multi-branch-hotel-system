@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -51,29 +51,29 @@ const groups = computed(() => {
 });
 
 const showModal = ref(false);
-const form = ref({ surviving_guest_id: '', retired_guest_id: '' });
+const mergeForm = useForm({
+    surviving_guest_id: '' as string,
+    retired_guest_id: '' as string,
+});
+
+mergeForm.transform((data) => ({
+    ...data,
+    surviving_guest_id: parseInt(data.surviving_guest_id),
+    retired_guest_id: parseInt(data.retired_guest_id),
+}));
 
 const openMerge = (survivor: number, retired: number) => {
-    form.value = {
-        surviving_guest_id: String(survivor),
-        retired_guest_id: String(retired),
-    };
+    mergeForm.surviving_guest_id = String(survivor);
+    mergeForm.retired_guest_id = String(retired);
     showModal.value = true;
 };
 
 const submit = () => {
-    router.post(
-        '/guests/merges',
-        {
-            surviving_guest_id: parseInt(form.value.surviving_guest_id),
-            retired_guest_id: parseInt(form.value.retired_guest_id),
+    mergeForm.post('/guests/merges', {
+        onSuccess: () => {
+            showModal.value = false;
         },
-        {
-            onSuccess: () => {
-                showModal.value = false;
-            },
-        },
-    );
+    });
 };
 </script>
 
@@ -179,7 +179,7 @@ const submit = () => {
                     <div class="grid gap-2">
                         <Label>Surviving guest ID</Label
                         ><Input
-                            v-model="form.surviving_guest_id"
+                            v-model="mergeForm.surviving_guest_id"
                             inputmode="numeric"
                             required
                         />
@@ -187,7 +187,7 @@ const submit = () => {
                     <div class="grid gap-2">
                         <Label>Retired guest ID</Label
                         ><Input
-                            v-model="form.retired_guest_id"
+                            v-model="mergeForm.retired_guest_id"
                             inputmode="numeric"
                             required
                         />

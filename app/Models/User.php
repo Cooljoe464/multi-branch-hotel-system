@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\RoleScope;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -105,6 +107,47 @@ class User extends Authenticatable implements PasskeyUser
     {
         return $this->belongsToMany(Outlet::class, 'outlet_user')
             ->withTimestamps();
+    }
+
+    /** @return HasMany<UserRoleAssignment, $this> */
+    public function roleAssignments(): HasMany
+    {
+        return $this->hasMany(UserRoleAssignment::class);
+    }
+
+    /**
+     * Resolve effective Spatie roles for the active tenant and branch context.
+     * Falls back to global model_has_roles when no scoped assignments exist.
+     */
+    public function applyScopedRoles(?int $tenantId, ?int $branchId): void
+    {
+        $assignments = $this->roleAssignments()
+            ->with('role.permissions')
+            ->get();
+
+        if ($assignments->isEmpty()) {
+            return;
+        }
+
+        $scopedRoles = $assignments
+            ->filter(function (UserRoleAssignment $assignment) use ($tenantId, $branchId): bool {
+                if ($assignment->scope_type === RoleScope::Global) {
+                    return true;
+                }
+
+                if ($assignment->scope_type === RoleScope::Tenant) {
+                    return $tenantId !== null && $assignment->tenant_id === $tenantId;
+                }
+
+                return $branchId !== null && $assignment->branch_id === $branchId;
+            })
+            ->map(fn (UserRoleAssignment $assignment) => $assignment->role)
+            ->filter()
+            ->unique('id')
+            ->values();
+
+        $this->setRelation('roles', $scopedRoles);
+        $this->unsetRelation('permissions');
     }
 
     public function hasPosAccessToOutlet(Outlet $outlet): bool

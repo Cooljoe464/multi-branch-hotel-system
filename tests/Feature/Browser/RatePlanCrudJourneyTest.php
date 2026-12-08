@@ -34,14 +34,10 @@ beforeEach(function () {
 });
 
 it('loads the rate plans page via browser', function () {
-    visit('/login')
-        ->type('email', 'globaladmin@test.com')
-        ->type('password', 'password')
-        ->press('Log in')
-        ->wait(3);
+    $page = visit('/login');
 
-    visit('/rate-plans')
-        ->wait(2)
+    loginThroughBrowser($page, $this->admin)
+        ->navigate('/rate-plans')
         ->assertSee('Rate Plans')
         ->assertSee('Add Rate Plan');
 });

@@ -8,6 +8,7 @@ use App\Models\DoNotRent;
 use App\Services\GuestDedupService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -37,7 +38,7 @@ class DoNotRentController extends Controller
         abort_unless($user !== null, 401);
 
         $request->validate([
-            'guest_id' => 'nullable|exists:guests,id',
+            'guest_id' => ['nullable', Rule::exists('guests', 'id')->where('tenant_id', $branch->tenant_id)],
             'email' => 'nullable|email|max:255',
             'reason' => 'required|string|max:256',
             'scope' => 'nullable|string|in:branch,global',

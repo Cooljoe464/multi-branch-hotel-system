@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { Form, Head, router } from '@inertiajs/vue3';
+import { Form, Head, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import TextLink from '@/components/TextLink.vue';
 import { logout } from '@/routes';
 import { send } from '@/routes/verification';
-import { purgeOfflineData } from '@/lib/offlineSync';
 import { toast } from 'vue-sonner';
 
 defineOptions({
@@ -20,15 +19,18 @@ defineProps<{
     status?: string;
 }>();
 
+const logoutForm = useForm();
+
 async function handleLogout(event: MouseEvent): Promise<void> {
     event.preventDefault();
     try {
+        const { purgeOfflineData } = await import('@/lib/offlineSync');
         await purgeOfflineData('logout');
     } catch {
         toast.error('Could not clear offline data. You were not logged out.');
         return;
     }
-    router.post(logout());
+    logoutForm.post(logout().url);
 }
 </script>
 

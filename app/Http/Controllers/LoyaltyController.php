@@ -14,17 +14,22 @@ use App\Services\LoyaltyService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class LoyaltyController extends Controller
 {
+    use Concerns\EnsuresBranchAccess;
+
     public function index(Request $request, Branch $branch): Response
     {
         $user = $request->user();
         abort_unless($user !== null, 401);
 
-        $tierMix = LoyaltyAccount::whereHas('guest.reservations', fn ($q) => $q->where('branch_id', $branch->id))
+        $this->ensureBranchAccess($branch);
+
+        $tierMix = LoyaltyAccount::where('tenant_id', $branch->tenant_id)->whereHas('guest.reservations', fn ($q) => $q->where('branch_id', $branch->id))
             ->selectRaw('tier, COUNT(*) as accounts, SUM(points) as points')
             ->groupBy('tier')
             ->get();
@@ -45,7 +50,8 @@ class LoyaltyController extends Controller
             'canManageTiers' => $user->is_global_admin === true,
             'tierMix' => $tierMix,
             'consentCoverage' => ['guests' => $guestCount, 'consented' => $consentCoverage],
-            'recent' => LoyaltyAccount::with('guest')
+            'recent' => LoyaltyAccount::where('tenant_id', $branch->tenant_id)
+                ->with('guest')
                 ->orderByDesc('updated_at')
                 ->limit(25)
                 ->get(),
@@ -89,8 +95,10 @@ class LoyaltyController extends Controller
         $user = $request->user();
         abort_unless($user !== null, 401);
 
+        $this->ensureBranchAccess($branch);
+
         $request->validate([
-            'guest_id' => 'required|exists:guests,id',
+            'guest_id' => ['required', Rule::exists('guests', 'id')->where('tenant_id', $branch->tenant_id)],
         ]);
 
         $guest = Guest::findOrFail($request->integer('guest_id'));
@@ -105,13 +113,17 @@ class LoyaltyController extends Controller
         $user = $request->user();
         abort_unless($user !== null, 401);
 
+        $this->ensureBranchAccess($branch);
+
         $request->validate([
-            'guest_id' => 'required|exists:guests,id',
+            'guest_id' => ['required', Rule::exists('guests', 'id')->where('tenant_id', $branch->tenant_id)],
             'folio_id' => 'required|exists:folios,id',
             'points' => 'required|integer|min:1',
         ]);
 
-        $account = LoyaltyAccount::where('guest_id', $request->integer('guest_id'))->firstOrFail();
+        $account = LoyaltyAccount::where('tenant_id', $branch->tenant_id)
+            ->where('guest_id', $request->integer('guest_id'))
+            ->firstOrFail();
         $folio = Folio::findOrFail($request->integer('folio_id'));
         abort_unless($folio->branch_id === $branch->id, 403);
 

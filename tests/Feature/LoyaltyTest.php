@@ -15,6 +15,7 @@ use App\Models\Reservation;
 use App\Models\Room;
 use App\Models\RoomType;
 use App\Services\FolioService;
+use App\Services\GuestPortalLink;
 use App\Services\LoyaltyService;
 use Carbon\Carbon;
 use Database\Seeders\ChartSeeder;
@@ -138,14 +139,16 @@ it('excludes no-consent guests from campaign audiences', function () {
 it('updates surveys in place with fresh sentiment', function () {
     $stay = loyalStay(2);
 
-    $this->post(route('surveys.store', $stay), ['nps' => 9, 'answers' => ['liked' => 'The wonderful pool was amazing']])
+    $surveyUrl = app(GuestPortalLink::class)->survey($stay);
+
+    $this->post($surveyUrl, ['nps' => 9, 'answers' => ['liked' => 'The wonderful pool was amazing']])
         ->assertRedirect();
 
     $first = PostStaySurvey::where('reservation_id', $stay->id)->firstOrFail();
 
     expect($first->sentiment)->toBeGreaterThan(0.5);
 
-    $this->post(route('surveys.store', $stay), ['nps' => 2, 'answers' => ['improve' => 'Terrible dirty nightmare, refund now']])
+    $this->post($surveyUrl, ['nps' => 2, 'answers' => ['improve' => 'Terrible dirty nightmare, refund now']])
         ->assertRedirect();
 
     expect(PostStaySurvey::where('reservation_id', $stay->id)->count())->toBe(1);

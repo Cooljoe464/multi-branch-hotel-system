@@ -181,6 +181,7 @@ class PricingService
 
         $allRoomTypes = RoomType::forBranch($branchId)
             ->active()
+            ->publiclyVisible()
             ->where('max_occupancy', '>=', $adults)
             ->withCount([
                 'rooms as available_count' => function ($q) use ($checkIn, $checkOut) {
@@ -222,11 +223,19 @@ class PricingService
                 'room_type_id' => $rt->id,
                 'name' => $rt->name,
                 'code' => $rt->code,
+                'slug' => $rt->slug,
+                'public_url' => $rt->public_url,
                 'description' => $rt->description,
                 'max_occupancy' => $rt->max_occupancy,
+                'max_adults' => $rt->max_adults ?? $rt->max_occupancy,
+                'max_children' => $rt->max_children ?? 0,
+                'max_infants' => $rt->max_infants ?? 0,
                 'bed_count' => $rt->bed_count,
                 'bed_type' => $rt->bed_type,
+                'size_sqm' => $rt->size_sqm,
+                'view_type' => $rt->view_type,
                 'amenities' => $rt->amenities,
+                'images' => $rt->image_urls,
                 'available_count' => $rt->available_count,
                 'base_rate' => $rt->base_rate,
                 'effective_rate' => $perNight[0]['rate'] ?? $rt->base_rate,

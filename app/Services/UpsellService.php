@@ -61,7 +61,7 @@ class UpsellService
     public function accept(
         Reservation $reservation,
         UpsellOffer $offer,
-        User $by,
+        ?User $by,
         string $idempotencyKey,
         bool $free = false,
         ?string $expiresAt = null,
@@ -112,7 +112,7 @@ class UpsellService
                     $this->categoryFor($lockedOffer->kind),
                     $this->descriptionFor($lockedOffer, $lockedReservation, $free),
                     $fee,
-                    $by->id,
+                    $by?->id,
                     windowCode: 'room',
                     metadata: ['upsell_offer_id' => $lockedOffer->id],
                 );
@@ -205,7 +205,7 @@ class UpsellService
         throw new AvailabilityException('UPSELL_KIND', "Unknown upsell kind {$offer->kind}.");
     }
 
-    private function applyKind(Branch $branch, UpsellOffer $offer, Reservation $reservation, User $by): void
+    private function applyKind(Branch $branch, UpsellOffer $offer, Reservation $reservation, ?User $by): void
     {
         if ($offer->kind === UpsellOffer::KIND_LATE_CHECKOUT) {
             $this->reissueKey($branch, $reservation);
@@ -224,9 +224,14 @@ class UpsellService
                 throw new AvailabilityException('UPGRADE_SOLD_OUT', 'No upgrade room free for the remaining nights.');
             }
 
+            $actor = $by ?? User::query()->where('branch_id', $branch->id)->first();
+            if (! $actor instanceof User) {
+                throw new AvailabilityException('UPSELL_ACTOR_REQUIRED', 'No property staff actor available to complete room upgrade.');
+            }
+
             // The move reissues the key itself; its gateway failure
             // rolls the whole acceptance back (no paid-but-unmoved).
-            (new RoomMoveService)->move($reservation, $room, $by, null, ['reason' => "Upgrade via offer #{$offer->id}"]);
+            (new RoomMoveService)->move($reservation, $room, $actor, null, ['reason' => "Upgrade via offer #{$offer->id}"]);
         }
     }
 

@@ -57,14 +57,10 @@ beforeEach(function () {
 });
 
 it('loads the POS page via browser', function () {
-    visit('/login')
-        ->type('email', 'globaladmin@test.com')
-        ->type('password', 'password')
-        ->press('Log in')
-        ->wait(3);
+    $page = visit('/login');
 
-    visit('/pos')
-        ->wait(2)
+    loginThroughBrowser($page, $this->admin)
+        ->navigate('/pos')
         ->assertSee('POS');
 });
 

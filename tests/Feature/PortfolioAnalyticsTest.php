@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\PortfolioAnalyticsService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
 
@@ -67,7 +68,7 @@ test('rolls up branch level kpis into blended tenant totals', function () {
     $admin = User::factory()->create(['is_global_admin' => true]);
     $admin->assignRole('Global Admin');
 
-    $response = $this->actingAs($admin)->getJson('/analytics/portfolio?tenant_id='.$tenant->id);
+    $response = $this->actingAs($admin)->getJson('/analytics/portfolio/data?tenant_id='.$tenant->id);
 
     $response->assertOk();
 
@@ -126,7 +127,7 @@ test('aggregates consented tenants into a blended portfolio roll-up', function (
         'revpar' => 3750,
     ]);
 
-    $response = $this->actingAs($admin)->getJson('/analytics/portfolio');
+    $response = $this->actingAs($admin)->getJson('/analytics/portfolio/data');
 
     $response->assertOk();
 
@@ -152,5 +153,65 @@ test('requires cross tenant portfolio consent for tenant scoped roll-ups', funct
 
     $this->actingAs($propertyOwner)
         ->getJson('/analytics/portfolio?tenant_id='.$targetOptedOut->id)
+        ->assertForbidden();
+});
+
+test('renders the portfolio analytics inertia page for a tenant scoped owner', function () {
+    $tenant = portfolioTenant('Own Property');
+    $branch = portfolioBranch($tenant, 2);
+
+    $propertyOwner = User::factory()->create(['branch_id' => $branch->id]);
+    $propertyOwner->assignRole('Property Owner');
+
+    $response = $this->actingAs($propertyOwner)->get('/analytics/portfolio');
+
+    $response->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('analytics/Portfolio')
+            ->where('summary.scope', 'tenant')
+            ->where('days', 30)
+            ->has('summary.branches', 1));
+
+    $this->actingAs($propertyOwner)
+        ->getJson('/analytics/portfolio/data?tenant_id='.$tenant->id)
+        ->assertOk();
+});
+
+test('renders the portfolio analytics inertia page for a consented global admin roll-up', function () {
+    $tenant = portfolioTenant('Rollup Holdings');
+    $branch = portfolioBranch($tenant, 2);
+
+    Reservation::factory()->count(1)->create([
+        'branch_id' => $branch->id,
+        'status' => 'checked_in',
+        'check_in_date' => Carbon::now()->toDateString(),
+        'check_out_date' => Carbon::now()->addDays(2)->toDateString(),
+    ]);
+    portfolioLedger($branch, 1, 5000);
+
+    $admin = User::factory()->create(['is_global_admin' => true]);
+    $admin->assignRole('Global Admin');
+
+    $response = $this->actingAs($admin)->get('/analytics/portfolio');
+
+    $response->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('analytics/Portfolio')
+            ->where('summary.scope', 'portfolio')
+            ->has('summary.totals'));
+});
+
+test('requires cross tenant portfolio consent for the data endpoint', function () {
+    $ownTenant = portfolioTenant('Own Property');
+    $ownBranch = portfolioBranch($ownTenant, 2);
+
+    $targetOptedOut = Tenant::factory()->create(['name' => 'Opted Out Property', 'portfolio_analytics_consent' => false]);
+    $targetBranch = portfolioBranch($targetOptedOut, 2);
+
+    $propertyOwner = User::factory()->create(['branch_id' => $ownBranch->id]);
+    $propertyOwner->assignRole('Property Owner');
+
+    $this->actingAs($propertyOwner)
+        ->getJson('/analytics/portfolio/data?tenant_id='.$targetOptedOut->id)
         ->assertForbidden();
 });

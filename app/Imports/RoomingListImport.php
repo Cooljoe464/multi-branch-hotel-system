@@ -76,8 +76,9 @@ class RoomingListImport implements ToModel, WithBatchInserts, WithHeadingRow, Wi
             return null;
         }
 
-        $guest = Guest::firstOrCreate(
-            ['email' => $email],
+        $guest = Guest::firstOrCreateForTenant(
+            $this->block->branch->tenant_id,
+            $email,
             [
                 'first_name' => is_string($row['guest_name'] ?? null) ? (string) $row['guest_name'] : 'Group Guest',
                 'last_name' => '',

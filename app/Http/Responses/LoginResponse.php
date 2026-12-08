@@ -3,6 +3,7 @@
 namespace App\Http\Responses;
 
 use App\Models\User;
+use App\Services\Navigation\NavigationBuilder;
 use Illuminate\Http\Request;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Laravel\Fortify\Fortify;
@@ -24,9 +25,9 @@ class LoginResponse implements LoginResponseContract
     }
 
     /**
-     * Platform owners are cross-tenant accounts with no branch of their own,
-     * so they land on the commercial control plane instead of the branch
-     * dashboard, which requires a current branch.
+     * Each role lands on its own workspace home: platform owners without a
+     * branch on the platform console, front desk on the front desk board,
+     * housekeepers on housekeeping, and so on.
      *
      * @param  Request  $request
      */
@@ -34,8 +35,8 @@ class LoginResponse implements LoginResponseContract
     {
         $user = $request->user();
 
-        if ($user instanceof User && $user->is_global_admin && $user->branch_id === null) {
-            return route('platform.subscriptions.index', absolute: false);
+        if ($user instanceof User) {
+            return app(NavigationBuilder::class)->homeFor($user);
         }
 
         return Fortify::redirects('login');

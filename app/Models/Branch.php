@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Database\Factories\BranchFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
@@ -39,6 +41,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property bool $is_active
  * @property bool $is_primary
  * @property array<string, mixed>|null $settings
+ * @property array<string, mixed>|null $theme
  * @property array<string, mixed>|null $metadata
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -77,8 +80,10 @@ use Spatie\Activitylog\Support\LogOptions;
     'is_active',
     'is_primary',
     'settings',
+    'theme',
     'metadata',
 ])]
+#[Hidden(['cdr_secret'])]
 class Branch extends Model
 {
     /** @use HasFactory<BranchFactory> */
@@ -91,6 +96,7 @@ class Branch extends Model
     {
         return [
             'settings' => 'array',
+            'theme' => 'array',
             'metadata' => 'array',
             'is_active' => 'boolean',
             'is_primary' => 'boolean',
@@ -167,6 +173,12 @@ class Branch extends Model
     public function businessDates(): HasMany
     {
         return $this->hasMany(BusinessDate::class);
+    }
+
+    /** @return HasOne<Subscription, $this> */
+    public function subscription(): HasOne
+    {
+        return $this->hasOne(Subscription::class);
     }
 
     /** @return HasMany<PosCharge, $this> */

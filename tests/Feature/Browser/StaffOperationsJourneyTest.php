@@ -18,7 +18,7 @@ it('loads the login page', function () {
         ->assertPathIs('/login');
 });
 
-it('logs in as staff and reaches the dashboard', function () {
+it('logs in as front desk staff and reaches the front desk dashboard', function () {
     $user = User::factory()->create([
         'branch_id' => $this->branch->id,
         'email' => 'frontdesk@test.com',
@@ -27,13 +27,11 @@ it('logs in as staff and reaches the dashboard', function () {
     $user->assignRole('Front Desk');
     $user->branches()->syncWithoutDetaching([$this->branch->id]);
 
-    visit('/login')
-        ->type('email', 'frontdesk@test.com')
-        ->type('password', 'password')
-        ->press('Log in')
-        ->wait(3)
-        ->assertPathIs('/dashboard')
-        ->assertSee('Dashboard');
+    $page = visit('/login');
+
+    loginThroughBrowser($page, $user)
+        ->assertPathIs('/front-desk')
+        ->assertSee('Front Desk Dashboard');
 });
 
 it('shows validation errors on invalid login', function () {
@@ -41,7 +39,7 @@ it('shows validation errors on invalid login', function () {
         ->type('email', 'nonexistent@example.com')
         ->type('password', 'wrongpassword')
         ->press('Log in')
-        ->wait(2)
+        ->assertSee('These credentials do not match our records.')
         ->assertPathIs('/login');
 });
 
@@ -78,19 +76,14 @@ it('AC-041 logs out and purges the offline session boundary', function () {
     $user->assignRole('Front Desk');
     $user->branches()->syncWithoutDetaching([$this->branch->id]);
 
-    $page = visit('/login')
-        ->type('email', 'logout@test.com')
-        ->type('password', 'password')
-        ->press('Log in')
-        ->wait(3)
-        ->assertPathIs('/dashboard');
+    $page = visit('/login');
+
+    $page = loginThroughBrowser($page, $user);
 
     $page->script("localStorage.setItem('pos_offline_1', JSON.stringify([{offline_nonce: 'queued-1'}]))");
     $page->assertScript("localStorage.getItem('pos_offline_1') !== null");
     $page->click('[aria-haspopup="menu"]')
-        ->wait(1)
         ->click('[data-test="logout-button"]')
-        ->wait(2)
         ->assertDontSee('Dashboard')
         ->assertSee('Log in');
 

@@ -49,8 +49,16 @@ class TabletSessionController extends Controller
             'reservation_id' => 'required|exists:reservations,id',
         ]);
 
-        $room = Room::findOrFail($request->integer('room_id'));
+        $room = Room::with('branch')->findOrFail($request->integer('room_id'));
         $reservation = Reservation::findOrFail($request->integer('reservation_id'));
+
+        $this->ensureBranchAccess($room->branch);
+
+        abort_unless(
+            $reservation->branch_id === $room->branch_id,
+            422,
+            'The room and reservation belong to different properties.',
+        );
 
         (new TabletService)->pair($room, $reservation);
 
@@ -63,7 +71,9 @@ class TabletSessionController extends Controller
             'room_id' => 'required|exists:rooms,id',
         ]);
 
-        $room = Room::findOrFail($request->integer('room_id'));
+        $room = Room::with('branch')->findOrFail($request->integer('room_id'));
+
+        $this->ensureBranchAccess($room->branch);
 
         (new TabletService)->unpair($room);
 
@@ -76,7 +86,10 @@ class TabletSessionController extends Controller
             'tablet_session_id' => 'required|exists:tablet_sessions,id',
         ]);
 
-        $session = TabletSession::findOrFail($request->integer('tablet_session_id'));
+        $session = TabletSession::with('branch')->findOrFail($request->integer('tablet_session_id'));
+
+        $this->ensureBranchAccess($session->branch);
+
         (new TabletService)->wipeSession($session);
 
         return $this->flashSuccess('Tablet session wiped.');

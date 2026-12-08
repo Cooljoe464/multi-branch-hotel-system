@@ -65,6 +65,8 @@ const grnForm = useForm({
         },
     ],
 });
+const sendForm = useForm();
+const cancelForm = useForm();
 
 const base = `/branches/${props.branch.id}`;
 
@@ -78,6 +80,14 @@ function addGrnLine() {
         qty: 1,
         unit_cost_minor: 0,
     });
+}
+
+function send(order: Order) {
+    sendForm.post(`${base}/purchase-orders/${order.id}/send`);
+}
+
+function cancel(order: Order) {
+    cancelForm.post(`${base}/purchase-orders/${order.id}/cancel`);
 }
 </script>
 
@@ -122,7 +132,9 @@ function addGrnLine() {
                 <div class="grid gap-2">
                     <Label>Phone</Label><Input v-model="supplierForm.phone" />
                 </div>
-                <Button type="submit">Add supplier</Button>
+                <Button type="submit" :disabled="supplierForm.processing"
+                    >Add supplier</Button
+                >
             </form>
             <ul class="flex flex-wrap gap-2 text-sm">
                 <li
@@ -200,7 +212,9 @@ function addGrnLine() {
                     <Button type="button" variant="outline" @click="addPoLine"
                         >Add line</Button
                     >
-                    <Button type="submit">Draft PO</Button>
+                    <Button type="submit" :disabled="poForm.processing"
+                        >Draft PO</Button
+                    >
                 </div>
             </form>
         </section>
@@ -222,11 +236,8 @@ function addGrnLine() {
                             v-if="order.status === 'draft'"
                             size="sm"
                             variant="outline"
-                            @click="
-                                router.post(
-                                    `${base}/purchase-orders/${order.id}/send`,
-                                )
-                            "
+                            :disabled="sendForm.processing"
+                            @click="send(order)"
                             >Send</Button
                         >
                         <Button
@@ -237,11 +248,8 @@ function addGrnLine() {
                             "
                             size="sm"
                             variant="outline"
-                            @click="
-                                router.post(
-                                    `${base}/purchase-orders/${order.id}/cancel`,
-                                )
-                            "
+                            :disabled="cancelForm.processing"
+                            @click="cancel(order)"
                             >Cancel</Button
                         >
                     </div>
@@ -303,7 +311,12 @@ function addGrnLine() {
                             @click="addGrnLine"
                             >Add line</Button
                         >
-                        <Button type="submit" size="sm">Receive (GRN)</Button>
+                        <Button
+                            type="submit"
+                            size="sm"
+                            :disabled="grnForm.processing"
+                            >Receive (GRN)</Button
+                        >
                     </div>
                 </form>
             </div>

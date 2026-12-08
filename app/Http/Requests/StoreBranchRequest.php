@@ -17,6 +17,8 @@ class StoreBranchRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'tenant_id' => ['nullable', 'integer', 'exists:tenants,id'],
+            'hotel_name' => ['nullable', 'string', 'max:255'],
             'name' => 'required|string|max:255',
             'code' => 'required|string|max:10|unique:branches,code',
             'address' => 'nullable|string|max:500',

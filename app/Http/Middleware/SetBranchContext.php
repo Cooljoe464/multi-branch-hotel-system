@@ -33,6 +33,9 @@ class SetBranchContext
                 app(TenantDatabaseContext::class)->setBranchId($branch->id);
                 app(TenantDatabaseContext::class)->setTenantId($branch->tenant_id);
                 $this->setBranch($request, $branch);
+                $user->applyScopedRoles($branch->tenant_id, $branch->id);
+            } else {
+                $user->applyScopedRoles(null, null);
             }
 
             $response = $next($request);

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Form, Head } from '@inertiajs/vue3';
+import { Form, Head, router, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -24,6 +25,27 @@ defineProps<{
     status?: string;
     canResetPassword: boolean;
 }>();
+
+const page = usePage();
+const devBypassEnabled = computed(
+    () => Boolean((page.props as { devBypassEnabled?: boolean }).devBypassEnabled),
+);
+
+const devAccounts = [
+    { label: 'Platform Owner', email: 'test.platform@hotel.com' },
+    { label: 'Catalog Manager', email: 'test.catalog@hotel.com' },
+    { label: 'Property Owner', email: 'test.owner@hotel.com' },
+    { label: 'Branch GM', email: 'test.gm@hotel.com' },
+    { label: 'Cashier', email: 'test.cashier@hotel.com' },
+    { label: 'Front Desk', email: 'test.frontdesk@hotel.com' },
+    { label: 'Auditor', email: 'test.auditor@hotel.com' },
+    { label: 'Housekeeper', email: 'test.housekeeper@hotel.com' },
+    { label: 'Kitchen Staff', email: 'test.kitchen@hotel.com' },
+];
+
+function quickLogin(email: string): void {
+    router.post('/dev/quick-login', { email });
+}
 </script>
 
 <template>
@@ -107,7 +129,31 @@ defineProps<{
 
         <div class="text-muted-foreground text-center text-sm">
             Don't have an account?
-            <TextLink :href="register()" :tabindex="5">Sign up</TextLink>
+            <TextLink :href="register()" :tabindex="5"
+                >Accept your invitation</TextLink
+            >
+        </div>
+
+        <div
+            v-if="devBypassEnabled"
+            class="border-border/70 bg-muted/30 mt-4 rounded-lg border p-3"
+        >
+            <p class="text-muted-foreground mb-2 text-xs font-medium uppercase tracking-wide">
+                Local Dev Quick Login (Security Bypass Active)
+            </p>
+            <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                <Button
+                    v-for="account in devAccounts"
+                    :key="account.email"
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    class="h-8 justify-start truncate text-xs"
+                    @click="quickLogin(account.email)"
+                >
+                    {{ account.label }}
+                </Button>
+            </div>
         </div>
     </Form>
 </template>

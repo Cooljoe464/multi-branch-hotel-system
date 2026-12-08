@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -52,6 +52,9 @@ defineOptions({
 
 const tuning = ref<Rule | null>(null);
 const tuneForm = ref<Record<string, number>>({});
+const confirmForm = useForm();
+const clearForm = useForm();
+const ruleForm = useForm({ params: {} as Record<string, number> });
 
 const openTune = (rule: Rule) => {
     tuning.value = rule;
@@ -59,14 +62,14 @@ const openTune = (rule: Rule) => {
 };
 
 const confirm = (id: number) =>
-    router.post(`/branches/${props.branch.id}/anomalies/${id}/confirm`);
+    confirmForm.post(`/branches/${props.branch.id}/anomalies/${id}/confirm`);
 const clear = (id: number) =>
-    router.post(`/branches/${props.branch.id}/anomalies/${id}/clear`);
+    clearForm.post(`/branches/${props.branch.id}/anomalies/${id}/clear`);
 const saveTune = () => {
     if (!tuning.value) return;
-    router.put(
+    ruleForm.params = tuneForm.value;
+    ruleForm.put(
         `/branches/${props.branch.id}/anomaly-rules/${tuning.value.id}`,
-        { params: tuneForm.value },
     );
     tuning.value = null;
 };
@@ -164,12 +167,14 @@ const statusClass = (status: string) =>
                                 <Button
                                     size="sm"
                                     variant="outline"
+                                    :disabled="confirmForm.processing"
                                     @click="confirm(f.id)"
                                     >Confirm</Button
                                 >
                                 <Button
                                     size="sm"
                                     variant="outline"
+                                    :disabled="clearForm.processing"
                                     @click="clear(f.id)"
                                     >Clear</Button
                                 >
@@ -286,7 +291,9 @@ const statusClass = (status: string) =>
                     </div>
                 </div>
                 <DialogFooter
-                    ><Button @click="saveTune"
+                    ><Button
+                        :disabled="ruleForm.processing"
+                        @click="saveTune"
                         >Save Override</Button
                     ></DialogFooter
                 >

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ref } from 'vue';
@@ -57,19 +57,28 @@ const changeDate = (newDate: string) => {
 
         <div class="mb-6 flex items-center justify-between">
             <div>
-                <h1 class="text-2xl font-bold text-foreground">Therapist Schedule & Allocation</h1>
-                <p class="text-sm text-muted-foreground">{{ branch.name }} ({{ branch.code }})</p>
+                <h1 class="text-foreground text-2xl font-bold">
+                    Therapist Schedule & Allocation
+                </h1>
+                <p class="text-muted-foreground text-sm">
+                    {{ branch.name }} ({{ branch.code }})
+                </p>
             </div>
             <div class="flex items-center gap-3">
                 <input
                     type="date"
                     :value="selectedDate"
-                    class="rounded-md border border-input bg-background px-3 py-2 text-sm"
-                    @change="(e: any) => changeDate(e.target.value)"
+                    class="border-input bg-background rounded-md border px-3 py-2 text-sm"
+                    @change="
+                        (e: Event) =>
+                            changeDate((e.target as HTMLInputElement).value)
+                    "
                 />
-                <a :href="`/branches/${branch.id}/spa/appointments`">
-                    <Button variant="outline">List View</Button>
-                </a>
+                <Button as-child variant="outline">
+                    <Link :href="`/branches/${branch.id}/spa/appointments`">
+                        List View
+                    </Link>
+                </Button>
             </div>
         </div>
 
@@ -78,12 +87,17 @@ const changeDate = (newDate: string) => {
             <div
                 v-for="therapist in therapists"
                 :key="therapist.id"
-                class="rounded-lg border border-border bg-card p-5 shadow-sm"
+                class="border-border bg-card rounded-lg border p-5 shadow-sm"
             >
-                <div class="border-b border-border pb-3">
-                    <h3 class="text-lg font-semibold text-foreground">{{ therapist.name }}</h3>
-                    <p class="text-xs text-muted-foreground">
-                        {{ therapist.specialties?.join(', ') || 'General Therapist' }}
+                <div class="border-border border-b pb-3">
+                    <h3 class="text-foreground text-lg font-semibold">
+                        {{ therapist.name }}
+                    </h3>
+                    <p class="text-muted-foreground text-xs">
+                        {{
+                            therapist.specialties?.join(', ') ||
+                            'General Therapist'
+                        }}
                     </p>
                 </div>
 
@@ -91,26 +105,36 @@ const changeDate = (newDate: string) => {
                     <div
                         v-for="app in therapist.appointments"
                         :key="app.id"
-                        class="rounded border border-border/80 bg-muted/40 p-3 text-sm"
+                        class="border-border/80 bg-muted/40 rounded border p-3 text-sm"
                     >
                         <div class="flex items-center justify-between">
-                            <span class="font-medium text-foreground">
-                                {{ new Date(app.scheduled_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }}
+                            <span class="text-foreground font-medium">
+                                {{
+                                    new Date(
+                                        app.scheduled_at,
+                                    ).toLocaleTimeString([], {
+                                        hour: '2-digit',
+                                        minute: '2-digit',
+                                    })
+                                }}
                                 ({{ app.duration_minutes }}m)
                             </span>
                             <Badge variant="outline" class="text-xs capitalize">
                                 {{ app.status }}
                             </Badge>
                         </div>
-                        <div class="mt-1 font-semibold text-foreground">{{ app.guest_name }}</div>
-                        <div class="text-xs text-muted-foreground">
-                            {{ app.service.name }} &bull; {{ app.treatment_room?.name || 'Any Room' }}
+                        <div class="text-foreground mt-1 font-semibold">
+                            {{ app.guest_name }}
+                        </div>
+                        <div class="text-muted-foreground text-xs">
+                            {{ app.service.name }} &bull;
+                            {{ app.treatment_room?.name || 'Any Room' }}
                         </div>
                     </div>
 
                     <div
                         v-if="therapist.appointments.length === 0"
-                        class="py-6 text-center text-sm text-muted-foreground"
+                        class="text-muted-foreground py-6 text-center text-sm"
                     >
                         No appointments scheduled for this date.
                     </div>

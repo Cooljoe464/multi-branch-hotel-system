@@ -65,9 +65,10 @@ class GuestDedupService
     /**
      * @return Collection<int, Guest>
      */
-    public function candidates(int $limit = 100): Collection
+    public function candidates(int $tenantId, int $limit = 100): Collection
     {
-        $hashes = Guest::whereNull('master_guest_id')
+        $hashes = Guest::forTenant($tenantId)
+            ->whereNull('master_guest_id')
             ->whereNotNull('dedup_hash')
             ->selectRaw('dedup_hash, COUNT(*) as total')
             ->groupBy('dedup_hash')
@@ -76,7 +77,8 @@ class GuestDedupService
             ->limit($limit)
             ->pluck('dedup_hash');
 
-        return Guest::whereNull('master_guest_id')
+        return Guest::forTenant($tenantId)
+            ->whereNull('master_guest_id')
             ->whereIn('dedup_hash', $hashes)
             ->orderBy('dedup_hash')
             ->orderBy('id')
@@ -88,11 +90,12 @@ class GuestDedupService
      */
     public function suggest(Guest $guest): Collection
     {
-        if ($guest->dedup_hash === null) {
+        if ($guest->dedup_hash === null || $guest->tenant_id === null) {
             return new Collection;
         }
 
-        return Guest::whereNull('master_guest_id')
+        return Guest::forTenant($guest->tenant_id)
+            ->whereNull('master_guest_id')
             ->where('id', '!=', $guest->id)
             ->where('dedup_hash', $guest->dedup_hash)
             ->orderBy('id')
@@ -110,6 +113,10 @@ class GuestDedupService
     {
         if ($survivor->id === $retired->id) {
             throw new AvailabilityException('MERGE_SAME', 'A profile cannot merge into itself.');
+        }
+
+        if ($survivor->tenant_id === null || $survivor->tenant_id !== $retired->tenant_id) {
+            throw new AvailabilityException('MERGE_TENANT', 'Only profiles of the same hotel group can be merged.');
         }
 
         return DB::transaction(function () use ($survivor, $retired, $fieldChoices, $by) {

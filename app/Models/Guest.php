@@ -13,13 +13,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
 /**
+ * Tenant-owned guest profile. Ownership is set at creation (never through
+ * mass assignment) and the database refuses to move it to another tenant.
+ *
  * @property int $id
+ * @property int|null $tenant_id
  * @property string $first_name
  * @property string $last_name
  * @property string $email
@@ -178,6 +183,15 @@ class Guest extends Model
      * @param  Builder<static>  $query
      * @return Builder<static>
      */
+    public function scopeForTenant(Builder $query, int $tenantId): Builder
+    {
+        return $query->where('tenant_id', $tenantId);
+    }
+
+    /**
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
     public function scopeForEmail(Builder $query, string $email): Builder
     {
         return $query->where('email', $email);
@@ -211,6 +225,34 @@ class Guest extends Model
     }
 
     // --- Methods ---
+
+    /**
+     * The tenant's profile for this email, created with the given attributes
+     * when the tenant has none. Another tenant's guest with the same email is
+     * never reused.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    public static function firstOrCreateForTenant(int $tenantId, string $email, array $attributes = []): self
+    {
+        $existing = static::query()->forTenant($tenantId)->forEmail($email)->first();
+
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        $guest = new self($attributes);
+        $guest->forceFill(['tenant_id' => $tenantId, 'email' => $email]);
+
+        try {
+            // A savepoint keeps a lost race from aborting the caller's transaction.
+            $guest->getConnection()->transaction(fn () => $guest->save());
+        } catch (UniqueConstraintViolationException) {
+            return static::query()->forTenant($tenantId)->forEmail($email)->firstOrFail();
+        }
+
+        return $guest;
+    }
 
     public function incrementStay(int $nights, int $amount): void
     {

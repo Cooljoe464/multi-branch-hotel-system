@@ -10,9 +10,13 @@ use App\Models\Reservation;
 use App\Models\TabletOrder;
 use App\Services\FolioService;
 use App\Services\KotRoutingService;
+use App\Services\MenuItemStockService;
 use App\Services\PaymentGuardService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -61,7 +65,8 @@ class GuestOrderController extends Controller
 
         $stationIds = $outlet->kitchenStations()->pluck('id');
 
-        $menuItems = MenuItem::where('is_active', true)
+        $menuItems = MenuItem::where('branch_id', $reservation->branch_id)
+            ->where('is_active', true)
             ->where('is_available', true)
             ->whereIn('id', MenuItemStation::whereIn('kitchen_station_id', $stationIds)->pluck('menu_item_id'))
             ->orderBy('category')
@@ -86,23 +91,30 @@ class GuestOrderController extends Controller
                 'price' => $m->price,
                 'category' => $m->category,
                 'description' => $m->description,
+                'is_available' => $m->is_available,
+                'quantity' => (int) $m->quantity,
+                'stock_status' => $m->stockStatus(),
             ]),
         ]);
     }
 
     public function store(Request $request, string $confirmationNumber): RedirectResponse
     {
-        $request->validate([
-            'outlet_code' => 'required|string',
-            'items' => 'required|array|min:1',
-            'items.*.menu_item_id' => 'required|integer|exists:menu_items,id',
-            'items.*.quantity' => 'required|integer|min:1',
-            'items.*.notes' => 'nullable|string|max:500',
-        ]);
-
         $reservation = Reservation::where('confirmation_number', $confirmationNumber)
             ->where('status', 'checked_in')
             ->firstOrFail();
+
+        $request->validate([
+            'outlet_code' => 'required|string',
+            'items' => 'required|array|min:1|max:50',
+            'items.*.menu_item_id' => [
+                'required',
+                'integer',
+                Rule::exists('menu_items', 'id')->where('branch_id', $reservation->branch_id),
+            ],
+            'items.*.quantity' => 'required|integer|min:1|max:50',
+            'items.*.notes' => 'nullable|string|max:500',
+        ]);
 
         $outlet = Outlet::where('code', $request->string('outlet_code'))
             ->where('branch_id', $reservation->branch_id)
@@ -113,78 +125,101 @@ class GuestOrderController extends Controller
         /** @var list<array{menu_item_id: int, quantity: int, notes?: string}> $items */
         $items = array_values((array) $request->input('items'));
 
-        $subtotal = 0;
-        $processedItems = [];
+        // Pricing, stock consumption, folio charging and KOT creation must
+        // succeed or fail together: a stock-out halfway through an order must
+        // not leave the guest with a partial charge.
+        $tabletOrder = DB::transaction(function () use ($branch, $reservation, $outlet, $items): TabletOrder {
+            $stock = app(MenuItemStockService::class);
+            $subtotal = 0;
+            $processedItems = [];
 
-        foreach ($items as $item) {
-            $menuItem = MenuItem::findOrFail($item['menu_item_id']);
-            $quantity = $item['quantity'];
-            $itemTotal = $menuItem->price * $quantity;
-            $subtotal += $itemTotal;
+            foreach ($items as $item) {
+                $menuItem = MenuItem::query()
+                    ->where('branch_id', $branch->id)
+                    ->whereKey($item['menu_item_id'])
+                    ->firstOrFail();
 
-            $processedItems[] = [
-                'menu_item_id' => $menuItem->id,
-                'name' => $menuItem->name,
-                'quantity' => $quantity,
-                'unit_price' => $menuItem->price,
-                'total' => $itemTotal,
-                'notes' => $item['notes'] ?? null,
-            ];
-        }
+                $quantity = (int) $item['quantity'];
 
-        $taxRate = $branch->tax_rate / 100;
-        $taxAmount = (int) ($subtotal * $taxRate);
-        $total = $subtotal + $taxAmount;
+                if (! $menuItem->canFulfill($quantity)) {
+                    throw ValidationException::withMessages([
+                        'items' => "Insufficient quantity remaining for {$menuItem->name}.",
+                    ]);
+                }
 
-        $tabletOrder = TabletOrder::create([
-            'branch_id' => $branch->id,
-            'currency_code' => $branch->currency_code,
-            'reservation_id' => $reservation->id,
-            'items' => $processedItems,
-            'subtotal' => $subtotal,
-            'tax_amount' => $taxAmount,
-            'total' => $total,
-            'status' => 'pending',
-            'payment_method' => 'room_charge',
-            'payment_status' => 'pending',
-        ]);
+                // Locks the row and re-checks availability inside the
+                // transaction, so concurrent orders cannot oversell.
+                $stock->decrement($menuItem, $quantity);
 
-        $folio = $reservation->folios()->where('status', 'open')->first();
+                $itemTotal = $menuItem->price * $quantity;
+                $subtotal += $itemTotal;
 
-        if (! $folio) {
-            $folioService = new FolioService;
-            $folio = $folioService->createFolio($branch->id, $reservation->id);
-        }
+                $processedItems[] = [
+                    'menu_item_id' => $menuItem->id,
+                    'name' => $menuItem->name,
+                    'quantity' => $quantity,
+                    'unit_price' => $menuItem->price,
+                    'total' => $itemTotal,
+                    'notes' => $item['notes'] ?? null,
+                ];
+            }
 
-        $paymentGuard = new PaymentGuardService;
-        $posCharge = $paymentGuard->createCharge(
-            $branch->id,
-            $reservation->id,
-            $folio->id,
-            $outlet->code,
-            $processedItems,
-            $subtotal,
-            $taxAmount,
-            $total
-        );
+            $taxRate = $branch->tax_rate / 100;
+            $taxAmount = (int) ($subtotal * $taxRate);
+            $total = $subtotal + $taxAmount;
 
-        $paymentGuard->dispatchOrder($posCharge);
-
-        $routingService = new KotRoutingService;
-        $routedItems = $routingService->routeItems($processedItems, $branch->id);
-
-        foreach ($routedItems as $routedItem) {
-            KotItem::create([
-                'pos_charge_id' => $posCharge->id,
+            $tabletOrder = TabletOrder::create([
                 'branch_id' => $branch->id,
-                'outlet' => $routedItem['outlet'],
-                'item_name' => $routedItem['name'],
-                'quantity' => $routedItem['quantity'],
+                'currency_code' => $branch->currency_code,
+                'reservation_id' => $reservation->id,
+                'items' => $processedItems,
+                'subtotal' => $subtotal,
+                'tax_amount' => $taxAmount,
+                'total' => $total,
                 'status' => 'pending',
-                'priority' => 'normal',
-                'notes' => $routedItem['notes'] ?? null,
+                'payment_method' => 'room_charge',
+                'payment_status' => 'pending',
             ]);
-        }
+
+            $folio = $reservation->folios()->where('status', 'open')->first();
+
+            if (! $folio) {
+                $folioService = new FolioService;
+                $folio = $folioService->createFolio($branch->id, $reservation->id);
+            }
+
+            $paymentGuard = new PaymentGuardService;
+            $posCharge = $paymentGuard->createCharge(
+                $branch->id,
+                $reservation->id,
+                $folio->id,
+                $outlet->code,
+                $processedItems,
+                $subtotal,
+                $taxAmount,
+                $total
+            );
+
+            $paymentGuard->dispatchOrder($posCharge);
+
+            $routingService = new KotRoutingService;
+            $routedItems = $routingService->routeItems($processedItems, $branch->id);
+
+            foreach ($routedItems as $routedItem) {
+                KotItem::create([
+                    'pos_charge_id' => $posCharge->id,
+                    'branch_id' => $branch->id,
+                    'outlet' => $routedItem['outlet'],
+                    'item_name' => $routedItem['name'],
+                    'quantity' => $routedItem['quantity'],
+                    'status' => 'pending',
+                    'priority' => 'normal',
+                    'notes' => $routedItem['notes'] ?? null,
+                ]);
+            }
+
+            return $tabletOrder;
+        });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Order placed! Your order is being prepared.']);
 

@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\User;
+use App\Support\DevBypass;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -26,6 +27,12 @@ class EnforceMfa
         'cashier.approve_void',
         'security.audit',
         'tenant.billing',
+        'platform.tenants.manage',
+        'platform.catalog.manage',
+        'platform.billing.manage',
+        'platform.entitlements.manage',
+        'platform.support.manage',
+        'platform.security.manage',
     ];
 
     public function handle(Request $request, Closure $next): Response
@@ -33,6 +40,10 @@ class EnforceMfa
         $user = $request->user();
 
         if (! $user instanceof User) {
+            return $next($request);
+        }
+
+        if (DevBypass::allows($user)) {
             return $next($request);
         }
 

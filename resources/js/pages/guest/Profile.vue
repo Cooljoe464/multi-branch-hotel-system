@@ -53,7 +53,7 @@ import {
 } from '@/lib/format';
 const page = usePage();
 const branchSymbol = computed(
-    () => (page.props.branch?.current as any)?.currency_symbol || '$',
+    () => page.props.branch?.current?.currency_symbol || '$',
 );
 const resolveSymbol = (code?: string) =>
     getCurrencySymbol(code || 'NGN') || branchSymbol.value;

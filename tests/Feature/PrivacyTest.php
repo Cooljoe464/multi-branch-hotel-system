@@ -7,9 +7,11 @@ use App\Models\Branch;
 use App\Models\Guest;
 use App\Models\GuestIdentityDocument;
 use App\Models\Reservation;
+use App\Models\RetentionPolicy;
 use App\Models\Room;
 use App\Models\RoomType;
 use App\Models\Transaction;
+use App\Models\User;
 use App\Services\AvailabilityService;
 use App\Services\DsarService;
 use App\Services\FolioService;
@@ -174,4 +176,66 @@ it('runs retention idempotently and never touches folio lines', function () {
     expect(Storage::disk('r2')->exists('identity/1/old.jpg'))->toBeFalse();
     expect(GuestIdentityDocument::query()->first()->scan_path)->toBeNull();
     expect($second['scans_cleared'])->toBe(0);
+});
+
+function agedScan(Branch $branch, int $ageInDays): GuestIdentityDocument
+{
+    $path = 'identity/'.Str::uuid().'.jpg';
+    Storage::disk('r2')->put($path, 'bytes');
+
+    $document = GuestIdentityDocument::create([
+        'guest_id' => Guest::factory()->forBranch($branch)->create()->id,
+        'doc_type' => 'passport',
+        'scan_path' => $path,
+        'ocr_status' => 'done',
+    ]);
+    GuestIdentityDocument::whereKey($document->id)->update(['created_at' => Carbon::now()->subDays($ageInDays)]);
+
+    return $document;
+}
+
+it('applies a tenant\'s retention override to that tenant\'s data only', function () {
+    Storage::fake('r2');
+    $otherBranch = Branch::factory()->create();
+    $ownScan = agedScan($this->branch, 30);
+    $otherTenantScan = agedScan($otherBranch, 30);
+
+    $this->actingAs($this->user)
+        ->post(route('retention.store', $this->branch), ['data_class' => 'id_scans', 'retain_days' => 1, 'action' => 'purge'])
+        ->assertSessionHasNoErrors();
+
+    (new RetentionRunJob)->handle();
+
+    expect($ownScan->fresh()->scan_path)->toBeNull()
+        ->and($otherTenantScan->fresh()->scan_path)->not->toBeNull()
+        ->and(Storage::disk('r2')->exists($otherTenantScan->scan_path))->toBeTrue();
+});
+
+it('keeps the platform default when a tenant saves an override', function () {
+    $this->actingAs($this->user)
+        ->post(route('retention.store', $this->branch), ['data_class' => 'id_scans', 'retain_days' => 1, 'action' => 'purge']);
+
+    expect(RetentionPolicy::whereNull('tenant_id')->where('data_class', 'id_scans')->value('retain_days'))->toBe(365)
+        ->and(RetentionPolicy::effectiveFor($this->branch->tenant_id)->get('id_scans')?->retain_days)->toBe(1)
+        ->and(RetentionPolicy::effectiveFor(Branch::factory()->create()->tenant_id)->get('id_scans')?->retain_days)->toBe(365);
+});
+
+it('rejects retention rules for unknown data classes', function () {
+    $this->actingAs($this->user)
+        ->post(route('retention.store', $this->branch), ['data_class' => 'guests', 'retain_days' => 1, 'action' => 'purge'])
+        ->assertSessionHasErrors(['data_class' => 'The selected data class is invalid.']);
+
+    expect(RetentionPolicy::where('data_class', 'guests')->exists())->toBeFalse();
+});
+
+it('refuses retention rules for a property the user does not work at', function () {
+    $outsider = User::factory()->create(['branch_id' => $this->branch->id]);
+    $outsider->givePermissionTo('privacy.set_retention');
+    $otherBranch = Branch::factory()->create();
+
+    $this->actingAs($outsider)
+        ->post(route('retention.store', $otherBranch), ['data_class' => 'id_scans', 'retain_days' => 1, 'action' => 'purge'])
+        ->assertForbidden();
+
+    expect(RetentionPolicy::whereNotNull('tenant_id')->exists())->toBeFalse();
 });

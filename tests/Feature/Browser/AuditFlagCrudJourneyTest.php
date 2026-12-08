@@ -32,14 +32,10 @@ beforeEach(function () {
 });
 
 it('loads the audit flags page via browser', function () {
-    visit('/login')
-        ->type('email', 'globaladmin@test.com')
-        ->type('password', 'password')
-        ->press('Log in')
-        ->wait(3);
+    $page = visit('/login');
 
-    visit('/audit/flags')
-        ->wait(2)
+    loginThroughBrowser($page, $this->admin)
+        ->navigate('/audit/flags')
         ->assertSee('Audit');
 });
 

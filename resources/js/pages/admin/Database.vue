@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
@@ -37,7 +37,9 @@ defineOptions({
     },
 });
 
-const runDrill = () => router.post('/admin/database/drill');
+const drillForm = useForm();
+
+const runDrill = () => drillForm.post('/admin/database/drill');
 </script>
 
 <template>
@@ -47,7 +49,9 @@ const runDrill = () => router.post('/admin/database/drill');
             <h1 class="text-foreground text-2xl font-bold">
                 Database & Recovery
             </h1>
-            <Button @click="runDrill">Run DR Drill</Button>
+            <Button @click="runDrill" :disabled="drillForm.processing">
+                Run DR Drill
+            </Button>
         </div>
 
         <h2 class="text-foreground mb-3 text-lg font-semibold">Read Replica</h2>

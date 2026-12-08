@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\Subscription;
 use App\Services\BillingService;
 use App\Services\DunningService;
+use App\Services\SubscriptionService;
 use App\Support\TenantDatabaseContext;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -29,15 +30,21 @@ class RunBillingCycleJob implements ShouldQueue
     /**
      * @return array{invoiced: int, advanced: int}
      */
-    public function handle(BillingService $billing, DunningService $dunning, TenantDatabaseContext $context): array
-    {
+    public function handle(
+        BillingService $billing,
+        DunningService $dunning,
+        SubscriptionService $subscriptions,
+        TenantDatabaseContext $context,
+    ): array {
         /** @var array{invoiced: int, advanced: int} $result */
-        $result = $context->run(null, null, function () use ($billing, $dunning): array {
+        $result = $context->run(null, null, function () use ($billing, $dunning, $subscriptions): array {
+            $subscriptions->applyScheduledChanges();
+
             $invoiced = 0;
             $advanced = 0;
 
             Subscription::query()
-                ->with(['plan', 'tenant'])
+                ->with(['plan', 'planVersion', 'planPrice', 'tenant'])
                 ->whereNotIn('status', [Subscription::STATUS_CANCELLED])
                 ->orderBy('id')
                 ->chunkById(100, function ($subscriptions) use ($billing, $dunning, &$invoiced, &$advanced): void {

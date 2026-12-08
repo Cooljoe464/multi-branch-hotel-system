@@ -221,7 +221,7 @@ describe('connection ownership (AC-043)', function () {
     test('a Paystack transaction recorded before the driver column still settles through Paystack', function () {
         $branch = Branch::factory()->create();
         $transaction = gatewayTransaction($branch, 'paystack', 'HMS-PS-2');
-        $body = json_encode(['event' => 'charge.success', 'data' => ['reference' => 'HMS-PS-2', 'amount' => 50000]]);
+        $body = json_encode(['event' => 'charge.success', 'data' => ['reference' => 'HMS-PS-2', 'amount' => 50000, 'currency' => 'NGN']]);
 
         $this->call('POST', '/api/webhooks/paystack', [], [], [], [
             'CONTENT_TYPE' => 'application/json',

@@ -40,6 +40,8 @@ class MenuItemFactory extends Factory
             'dietary_flags' => null,
             'sort_order' => fake()->numberBetween(0, 100),
             'metadata' => null,
+            'quantity' => 60,
+            'low_stock_threshold' => 5,
         ];
     }
 
@@ -70,7 +72,12 @@ class MenuItemFactory extends Factory
 
     public function outOfStock(): static
     {
-        return $this->state(fn () => ['is_available' => false]);
+        return $this->state(fn () => ['is_available' => false, 'quantity' => 0]);
+    }
+
+    public function lowStock(): static
+    {
+        return $this->state(fn () => ['quantity' => 2]);
     }
 
     public function forBranch(int $branchId): static

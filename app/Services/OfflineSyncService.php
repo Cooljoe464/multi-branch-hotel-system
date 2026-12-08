@@ -219,7 +219,7 @@ class OfflineSyncService
 
     private function rejectIfNotEntitled(OfflineCommand $command, Branch $branch): bool
     {
-        if ($this->entitlements->allows($branch->tenant_id, 'pms.reservations')) {
+        if ($this->entitlements->allowsForBranch($branch, 'pms.reservations')) {
             return false;
         }
 

@@ -35,16 +35,16 @@ beforeEach(function () {
     $this->service = app(GuestDedupService::class);
 });
 
-function twinGuests(): array
+function twinGuests(Branch $branch): array
 {
     $dob = '1990-04-17';
-    $a = Guest::factory()->create([
+    $a = Guest::factory()->forBranch($branch)->create([
         'first_name' => 'John', 'last_name' => 'Doe',
         'email' => 'john.one@example.com', 'phone' => '+2348011111111',
         'date_of_birth' => $dob,
         'total_stays' => 2, 'total_nights' => 4, 'total_spent' => 80000,
     ]);
-    $b = Guest::factory()->create([
+    $b = Guest::factory()->forBranch($branch)->create([
         'first_name' => 'Jon', 'last_name' => 'Doe',
         'email' => 'john.two@example.com', 'phone' => '+2348011111111',
         'date_of_birth' => $dob,
@@ -70,7 +70,7 @@ function stayAttrs(string $guest, string $email): array
 }
 
 it('merges duplicates onto the survivor and redirects the retired', function () {
-    [$survivor, $retired] = twinGuests();
+    [$survivor, $retired] = twinGuests($this->branch);
 
     expect($survivor->dedup_hash)->toBe($retired->dedup_hash);
 
@@ -101,8 +101,8 @@ it('merges duplicates onto the survivor and redirects the retired', function () 
 });
 
 it('blocks merges onto retired profiles and active stays', function () {
-    [$a, $b] = twinGuests();
-    $c = Guest::factory()->create(['first_name' => 'John', 'last_name' => 'Doe', 'phone' => '+2348011111111']);
+    [$a, $b] = twinGuests($this->branch);
+    $c = Guest::factory()->forBranch($this->branch)->create(['first_name' => 'John', 'last_name' => 'Doe', 'phone' => '+2348011111111']);
 
     $this->service->merge($a, $b, [], $this->user);
 
@@ -117,7 +117,7 @@ it('blocks merges onto retired profiles and active stays', function () {
         array_merge(stayAttrs('Active Guest', 'active@example.com'), ['status' => 'checked_in']),
         $this->room->id, (string) Str::uuid(),
     );
-    $activeGuest = Guest::factory()->create(['first_name' => 'Active', 'last_name' => 'Guest', 'phone' => '+2348099999999']);
+    $activeGuest = Guest::factory()->forBranch($this->branch)->create(['first_name' => 'Active', 'last_name' => 'Guest', 'phone' => '+2348099999999']);
 
     $checkedIn = Reservation::where('guest_email', 'active@example.com')->firstOrFail();
     $checkedIn->update(['guest_id' => $activeGuest->id]);
@@ -172,7 +172,7 @@ it('encrypts identity numbers and fakes OCR without leaking PII', function () {
         $logged[] = json_encode([$event->message, $event->context]);
     });
 
-    $guest = Guest::factory()->create(['email' => 'id@example.com']);
+    $guest = Guest::factory()->forBranch($this->branch)->create(['email' => 'id@example.com']);
     $scan = UploadedFile::fake()->image('passport.jpg');
 
     // The sync queue runs OCR inside capture.
@@ -198,12 +198,13 @@ it('encrypts identity numbers and fakes OCR without leaking PII', function () {
 it('refuses PII unmasking without permission', function () {
     Storage::fake('r2');
 
-    $guest = Guest::factory()->create(['email' => 'secret@example.com']);
+    $guest = Guest::factory()->forBranch($this->branch)->create(['email' => 'secret@example.com']);
     $doc = (new IdentityService)->capture($guest, 'nin', '99998888777', null, $this->user);
 
     $housekeeper = User::factory()->create(['branch_id' => $this->branch->id]);
     $housekeeper->assignRole('Housekeeper');
     $housekeeper->givePermissionTo('guests.view');
+    $housekeeper->branches()->attach($this->branch->id);
 
     $this->actingAs($housekeeper)
         ->get(route('identity.reveal', $doc))

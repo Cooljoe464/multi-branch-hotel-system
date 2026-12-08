@@ -62,8 +62,14 @@ class KdsController extends Controller
     {
         $this->ensureBranchAccess($menuItem->branch);
 
-        $menuItem->update(['is_available' => ! $menuItem->is_available]);
+        if ($menuItem->is_available) {
+            $menuItem->markOutOfStock();
+        } else {
+            $menuItem->markInStock();
+        }
 
-        return $this->flashSuccess("{$menuItem->name} is now ".($menuItem->is_available ? 'available' : 'out of stock').'.');
+        $fresh = $menuItem->fresh();
+
+        return $this->flashSuccess("{$menuItem->name} is now ".($fresh?->is_available ? 'available' : 'out of stock').'.');
     }
 }

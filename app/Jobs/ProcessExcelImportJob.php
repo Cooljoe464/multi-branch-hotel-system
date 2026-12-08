@@ -6,6 +6,7 @@ use App\Imports\GuestImport;
 use App\Imports\ReservationImport;
 use App\Imports\RoomImport;
 use App\Imports\RoomingListImport;
+use App\Models\Branch;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -80,7 +81,7 @@ class ProcessExcelImportJob implements ShouldQueue
 
         return match ($this->importType) {
             'rooms' => new RoomImport($this->branchId),
-            'guests' => new GuestImport,
+            'guests' => new GuestImport(Branch::findOrFail($this->branchId)->tenant_id),
             'reservations' => new ReservationImport($this->branchId),
             default => throw new \InvalidArgumentException("Unknown import type: {$this->importType}"),
         };

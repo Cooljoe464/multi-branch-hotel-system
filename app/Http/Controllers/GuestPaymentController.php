@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Folio;
 use App\Models\Reservation;
+use App\Services\GuestPortalLink;
 use App\Services\PaymentService;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
@@ -32,17 +33,19 @@ class GuestPaymentController extends Controller
             ->firstOrFail();
 
         $amount = $request->integer('amount');
-        $balance = $folio->outstanding_balance;
+        $balance = (int) $folio->outstanding_balance;
+
+        abort_if($balance <= 0, 422, 'There is no outstanding balance on this folio.');
 
         if ($amount > $balance) {
             $amount = $balance;
         }
 
+        abort_if($amount < 1, 422, 'The payment amount must be at least one unit.');
+
         $guestEmail = $reservation->guest_email ?? 'guest@hotel.com';
 
-        $callbackUrl = route('guest.payment.callback', [
-            'confirmationNumber' => $confirmationNumber,
-        ]);
+        $callbackUrl = app(GuestPortalLink::class)->paymentCallback($reservation);
 
         $paymentService = (new PaymentService)->forBranch($reservation->branch);
         $paymentData = $paymentService->initializePayment(
@@ -79,8 +82,14 @@ class GuestPaymentController extends Controller
 
     public function callback(string $confirmationNumber): RedirectResponse
     {
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Payment completed successfully. Your folio has been updated.']);
+        // Settlement is confirmed by the provider webhook, which may arrive
+        // after the browser redirect. Never claim success here.
+        Inertia::flash('toast', ['type' => 'info', 'message' => 'Payment received. We are confirming it with the provider; your folio updates automatically once confirmed.']);
 
-        return redirect()->route('guest.folio', ['confirmationNumber' => $confirmationNumber]);
+        $reservation = Reservation::query()
+            ->where('confirmation_number', $confirmationNumber)
+            ->firstOrFail();
+
+        return redirect()->to(app(GuestPortalLink::class)->folio($reservation));
     }
 }

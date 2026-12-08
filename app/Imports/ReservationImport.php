@@ -2,6 +2,7 @@
 
 namespace App\Imports;
 
+use App\Models\Branch;
 use App\Models\Guest;
 use App\Models\Reservation;
 use App\Models\Room;
@@ -19,9 +20,16 @@ class ReservationImport implements ToModel, WithBatchInserts, WithHeadingRow, Wi
 
     private int $skipped = 0;
 
+    private ?int $tenantId = null;
+
     public function __construct(int $branchId)
     {
         $this->branchId = $branchId;
+    }
+
+    private function tenantId(): int
+    {
+        return $this->tenantId ??= Branch::findOrFail($this->branchId)->tenant_id;
     }
 
     public function model(array $row): ?Reservation
@@ -29,7 +37,7 @@ class ReservationImport implements ToModel, WithBatchInserts, WithHeadingRow, Wi
         // Find or skip by guest email
         $guest = null;
         if (! empty($row['guest_email'])) {
-            $guest = Guest::where('email', $row['guest_email'])->first();
+            $guest = Guest::forTenant($this->tenantId())->where('email', $row['guest_email'])->first();
         }
 
         // Find room type

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\AvailabilityException;
+use App\Http\Controllers\Concerns\EnsuresBranchAccess;
 use App\Models\TabletOrder;
 use App\Models\TabletSession;
 use App\Services\TabletOrderService;
@@ -12,6 +14,8 @@ use Inertia\Response;
 
 class TabletOrderController extends Controller
 {
+    use EnsuresBranchAccess;
+
     public function store(Request $request): RedirectResponse
     {
         $request->validate([
@@ -22,7 +26,9 @@ class TabletOrderController extends Controller
             'dietary_requests' => 'nullable|array',
         ]);
 
-        $session = TabletSession::findOrFail($request->integer('session_id'));
+        $session = TabletSession::with(['branch', 'reservation'])->findOrFail($request->integer('session_id'));
+
+        $this->ensureBranchAccess($session->branch);
 
         if ($session->isStale()) {
             abort(410, 'Session expired. Please re-pair the tablet.');
@@ -52,7 +58,11 @@ class TabletOrderController extends Controller
         $rawDietary = $allInput['dietary_requests'] ?? null;
         $dietaryRequests = is_array($rawDietary) ? array_filter($rawDietary, fn ($key) => is_string($key), ARRAY_FILTER_USE_KEY) : null;
 
-        $order = $service->createOrder($session, $items, $dietaryRequests);
+        try {
+            $order = $service->createOrder($session, $items, $dietaryRequests);
+        } catch (AvailabilityException $e) {
+            return back()->withErrors(['items' => $e->getMessage()]);
+        }
 
         $service->initiatePayment($order, $request->string('payment_method', 'room_charge')->value());
 
@@ -61,6 +71,8 @@ class TabletOrderController extends Controller
 
     public function show(TabletOrder $tabletOrder): Response
     {
+        $this->ensureBranchAccess($tabletOrder->branch);
+
         return Inertia::render('tablet/TrackOrder', [
             'order' => $tabletOrder,
         ]);
@@ -68,6 +80,8 @@ class TabletOrderController extends Controller
 
     public function track(TabletOrder $tabletOrder): Response
     {
+        $this->ensureBranchAccess($tabletOrder->branch);
+
         return Inertia::render('tablet/TrackOrder', [
             'order' => $tabletOrder,
         ]);
@@ -75,6 +89,8 @@ class TabletOrderController extends Controller
 
     public function cancel(Request $request, TabletOrder $tabletOrder): RedirectResponse
     {
+        $this->ensureBranchAccess($tabletOrder->branch);
+
         (new TabletOrderService)->cancelOrder($tabletOrder);
 
         return $this->flashSuccess('Order cancelled.');

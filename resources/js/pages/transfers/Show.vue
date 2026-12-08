@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Head, router, usePage } from '@inertiajs/vue3';
+import { Head, usePage, useForm } from '@inertiajs/vue3';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from '@lucide/vue';
@@ -45,13 +45,20 @@ const statusBadge: Record<string, string> = {
         'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300',
 };
 
-const approve = () => router.post(`/transfers/${props.transfer.id}/approve`);
-const ship = () => router.post(`/transfers/${props.transfer.id}/ship`);
-const receive = () => router.post(`/transfers/${props.transfer.id}/receive`);
+const approveForm = useForm();
+const shipForm = useForm();
+const receiveForm = useForm();
+
+const approve = () =>
+    approveForm.post(`/transfers/${props.transfer.id}/approve`);
+const ship = () =>
+    shipForm.post(`/transfers/${props.transfer.id}/ship`);
+const receive = () =>
+    receiveForm.post(`/transfers/${props.transfer.id}/receive`);
 import { formatCurrency, getCurrencySymbol } from '@/lib/format';
 const page = usePage();
 const branchSymbol = computed(
-    () => (page.props.branch?.current as any)?.currency_symbol || '$',
+    () => page.props.branch?.current?.currency_symbol || '$',
 );
 const resolveSymbol = (code?: string) =>
     getCurrencySymbol(code || 'NGN') || branchSymbol.value;
@@ -117,14 +124,19 @@ const goBack = () => {
                 <div class="flex gap-2">
                     <Button
                         v-if="transfer.status === 'pending'"
+                        :disabled="approveForm.processing"
                         @click="approve"
                         >Approve</Button
                     >
-                    <Button v-if="transfer.status === 'approved'" @click="ship"
+                    <Button
+                        v-if="transfer.status === 'approved'"
+                        :disabled="shipForm.processing"
+                        @click="ship"
                         >Ship</Button
                     >
                     <Button
                         v-if="transfer.status === 'in_transit'"
+                        :disabled="receiveForm.processing"
                         @click="receive"
                         >Receive</Button
                     >

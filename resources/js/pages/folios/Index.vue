@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import { formatDate } from '@/lib/dates';
 import Pagination from '@/components/ui/pagination/Pagination.vue';
@@ -69,7 +69,7 @@ const props = defineProps<{
 }>();
 
 const showCreateModal = ref(false);
-const createForm = ref({
+const createForm = useForm({
     type: 'staff',
     guest_name: '',
     description: '',
@@ -105,14 +105,10 @@ const goToPage = (page: number) => {
 };
 
 const submitCreate = () => {
-    router.post('/folios', createForm.value, {
+    createForm.post('/folios', {
         onSuccess: () => {
             showCreateModal.value = false;
-            createForm.value = {
-                type: 'staff',
-                guest_name: '',
-                description: '',
-            };
+            createForm.reset();
         },
     });
 };
@@ -123,7 +119,7 @@ import {
 } from '@/lib/format';
 const page = usePage();
 const branchSymbol = computed(
-    () => (page.props.branch?.current as any)?.currency_symbol || '$',
+    () => page.props.branch?.current?.currency_symbol || '$',
 );
 const resolveSymbol = (code?: string) =>
     getCurrencySymbol(code || 'NGN') || branchSymbol.value;
@@ -456,7 +452,11 @@ const getGuestName = (folio: Folio) => {
                             @click="showCreateModal = false"
                             >Cancel</Button
                         >
-                        <Button type="submit">Create Folio</Button>
+                        <Button
+                            type="submit"
+                            :disabled="createForm.processing"
+                            >Create Folio</Button
+                        >
                     </DialogFooter>
                 </form>
             </DialogContent>

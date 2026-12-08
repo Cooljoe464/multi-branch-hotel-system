@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -29,6 +29,7 @@ defineOptions({
 });
 
 const form = useForm({ kind: 'immigration', from: '', to: '' });
+const resubmitForm = useForm();
 
 const base = `/branches/${props.branch.id}/compliance/statutory`;
 </script>
@@ -127,8 +128,11 @@ const base = `/branches/${props.branch.id}/compliance/statutory`;
                                     v-else
                                     variant="outline"
                                     size="sm"
+                                    :disabled="resubmitForm.processing"
                                     @click="
-                                        router.post(`${base}/${r.id}/resubmit`)
+                                        resubmitForm.post(
+                                            `${base}/${r.id}/resubmit`,
+                                        )
                                     "
                                     >Resubmit</Button
                                 >

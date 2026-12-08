@@ -34,14 +34,10 @@ beforeEach(function () {
 });
 
 it('loads the yield rules page via browser', function () {
-    visit('/login')
-        ->type('email', 'globaladmin@test.com')
-        ->type('password', 'password')
-        ->press('Log in')
-        ->wait(3);
+    $page = visit('/login');
 
-    visit('/yield-rules')
-        ->wait(2)
+    loginThroughBrowser($page, $this->admin)
+        ->navigate('/yield-rules')
         ->assertSee('Yield Rules')
         ->assertSee('New Rule');
 });

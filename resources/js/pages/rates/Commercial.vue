@@ -101,6 +101,9 @@ const corporateForm = useForm({
     discount_bps: 0,
     ledger_account: '',
 });
+const seasonDeleteForm = useForm();
+const promoDeleteForm = useForm();
+const corporateDeleteForm = useForm();
 const editingCorporateId = ref<number | null>(null);
 
 const base = `/branches/${props.branch.id}/commercial`;
@@ -266,8 +269,11 @@ function editCorporate(corporate: Corporate): void {
                                 <Button
                                     variant="outline"
                                     size="sm"
+                                    :disabled="seasonDeleteForm.processing"
                                     @click="
-                                        router.delete(`${base}/seasons/${s.id}`)
+                                        seasonDeleteForm.delete(
+                                            `${base}/seasons/${s.id}`,
+                                        )
                                     "
                                     >Delete</Button
                                 >
@@ -384,8 +390,11 @@ function editCorporate(corporate: Corporate): void {
                                 <Button
                                     variant="outline"
                                     size="sm"
+                                    :disabled="promoDeleteForm.processing"
                                     @click="
-                                        router.delete(`${base}/promos/${p.id}`)
+                                        promoDeleteForm.delete(
+                                            `${base}/promos/${p.id}`,
+                                        )
                                     "
                                     >Delete</Button
                                 >
@@ -525,8 +534,9 @@ function editCorporate(corporate: Corporate): void {
                                 <Button
                                     variant="outline"
                                     size="sm"
+                                    :disabled="corporateDeleteForm.processing"
                                     @click="
-                                        router.delete(
+                                        corporateDeleteForm.delete(
                                             `${base}/corporate/${c.id}`,
                                         )
                                     "

@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Branch;
 use App\Models\Guest;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -48,6 +49,14 @@ class GuestFactory extends Factory
             'total_spent' => fake()->numberBetween(50000, 2000000),
             'last_stayed_at' => fake()->dateTimeBetween('-1 year', 'now'),
         ]);
+    }
+
+    /**
+     * A profile owned by the tenant of the given property.
+     */
+    public function forBranch(Branch $branch): static
+    {
+        return $this->state(fn () => ['tenant_id' => $branch->tenant_id]);
     }
 
     public function vip(string $status = 'gold'): static

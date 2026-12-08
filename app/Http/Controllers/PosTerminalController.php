@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\AvailabilityException;
 use App\Models\KotItem;
 use App\Models\MenuItem;
 use App\Models\MenuItemStation;
@@ -10,6 +11,7 @@ use App\Models\Reservation;
 use App\Services\FolioService;
 use App\Services\InventoryService;
 use App\Services\KotRoutingService;
+use App\Services\MenuItemStockService;
 use App\Services\PaymentGuardService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -80,6 +82,8 @@ class PosTerminalController extends Controller
                 'name' => $m->name,
                 'price' => $m->price,
                 'category' => $m->category,
+                'quantity' => (int) $m->quantity,
+                'stock_status' => $m->stockStatus(),
             ]);
 
         return Inertia::render('pos/Terminal', [
@@ -155,44 +159,57 @@ class PosTerminalController extends Controller
             $folio = $folioService->createFolio($outlet->branch->id, $reservation->id);
         }
 
-        $paymentGuard = new PaymentGuardService;
-        $posCharge = $paymentGuard->createAndDispatchCharge(
-            $outlet->branch->id,
-            $reservation->id,
-            $folio->id,
-            $outlet->code,
-            $items,
-            $subtotal,
-            $taxAmount,
-            $total
-        );
-
-        /** @var list<array{menu_item_id?: int, name: string, quantity: int, price: int}> $routableItems */
-        $routableItems = array_values(array_filter($items, fn (array $item) => ! empty($item['menu_item_id'])));
-
-        $routingService = new KotRoutingService;
-        $routedItems = $routingService->routeItems($routableItems, $outlet->branch->id);
-
-        foreach ($routedItems as $routedItem) {
-            KotItem::create([
-                'pos_charge_id' => $posCharge->id,
-                'branch_id' => $outlet->branch->id,
-                'outlet' => $routedItem['outlet'],
-                'item_name' => $routedItem['name'],
-                'quantity' => $routedItem['quantity'],
-                'status' => 'pending',
-                'priority' => 'normal',
-            ]);
-        }
-
-        $inventoryService = new InventoryService;
-        foreach ($items as $item) {
-            if (! empty($item['menu_item_id'])) {
-                $menuItem = MenuItem::find($item['menu_item_id']);
-                if ($menuItem) {
-                    $inventoryService->deductIngredients($menuItem, $item['quantity']);
+        try {
+            foreach ($items as $item) {
+                if (! empty($item['menu_item_id'])) {
+                    $menuItem = MenuItem::find($item['menu_item_id']);
+                    if ($menuItem) {
+                        (new MenuItemStockService)->decrement($menuItem, (int) $item['quantity']);
+                    }
                 }
             }
+
+            $paymentGuard = new PaymentGuardService;
+            $posCharge = $paymentGuard->createAndDispatchCharge(
+                $outlet->branch->id,
+                $reservation->id,
+                $folio->id,
+                $outlet->code,
+                $items,
+                $subtotal,
+                $taxAmount,
+                $total
+            );
+
+            /** @var list<array{menu_item_id?: int, name: string, quantity: int, price: int}> $routableItems */
+            $routableItems = array_values(array_filter($items, fn (array $item) => ! empty($item['menu_item_id'])));
+
+            $routingService = new KotRoutingService;
+            $routedItems = $routingService->routeItems($routableItems, $outlet->branch->id);
+
+            foreach ($routedItems as $routedItem) {
+                KotItem::create([
+                    'pos_charge_id' => $posCharge->id,
+                    'branch_id' => $outlet->branch->id,
+                    'outlet' => $routedItem['outlet'],
+                    'item_name' => $routedItem['name'],
+                    'quantity' => $routedItem['quantity'],
+                    'status' => 'pending',
+                    'priority' => 'normal',
+                ]);
+            }
+
+            $inventoryService = new InventoryService;
+            foreach ($items as $item) {
+                if (! empty($item['menu_item_id'])) {
+                    $menuItem = MenuItem::find($item['menu_item_id']);
+                    if ($menuItem) {
+                        $inventoryService->deductIngredients($menuItem, $item['quantity']);
+                    }
+                }
+            }
+        } catch (AvailabilityException $e) {
+            return back()->withErrors(['items' => $e->getMessage()]);
         }
 
         $roomNumber = $reservation->room->number ?? 'Walk-in';

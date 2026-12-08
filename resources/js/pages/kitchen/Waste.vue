@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { Head, router, usePage } from '@inertiajs/vue3';
+import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -56,7 +56,7 @@ defineOptions({
 });
 
 const showModal = ref(false);
-const form = ref({
+const form = useForm({
     menu_item_id: '',
     reason: 'expired',
     quantity: '1',
@@ -68,7 +68,7 @@ const dateTo = ref(props.filters?.to ?? '');
 import { formatCurrency, getCurrencySymbol } from '@/lib/format';
 const page = usePage();
 const branchSymbol = computed(
-    () => (page.props.branch?.current as any)?.currency_symbol || '$',
+    () => page.props.branch?.current?.currency_symbol || '$',
 );
 const resolveSymbol = (code?: string) =>
     getCurrencySymbol(code || 'NGN') || branchSymbol.value;
@@ -76,26 +76,17 @@ const formatMoney = (cents: number, currencyCode?: string) =>
     formatCurrency(cents, resolveSymbol(currencyCode));
 
 const submit = () => {
-    router.post(
-        '/kitchen/waste',
-        {
-            ...form.value,
-            quantity: parseInt(form.value.quantity) || 1,
-            cost: parseInt(form.value.cost) || 0,
+    form.transform((data) => ({
+        ...data,
+        quantity: parseInt(data.quantity) || 1,
+        cost: parseInt(data.cost) || 0,
+    }));
+    form.post('/kitchen/waste', {
+        onSuccess: () => {
+            showModal.value = false;
+            form.reset();
         },
-        {
-            onSuccess: () => {
-                showModal.value = false;
-                form.value = {
-                    menu_item_id: '',
-                    reason: 'expired',
-                    quantity: '1',
-                    cost: '0',
-                    notes: '',
-                };
-            },
-        },
-    );
+    });
 };
 const goToPage = (page: number) =>
     router.get(

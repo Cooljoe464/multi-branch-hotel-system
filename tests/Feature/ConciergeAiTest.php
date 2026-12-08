@@ -5,7 +5,10 @@ use App\Services\Concierge\Ai\AnthropicConciergeProvider;
 use App\Services\Concierge\Ai\ConciergeAiResponse;
 use App\Services\Concierge\Ai\OpenAiCompatibleConciergeProvider;
 use App\Services\ConciergeAiManager;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+
+uses(RefreshDatabase::class);
 
 it('completes an OpenAI-compatible chat completion and returns the assistant text', function () {
     Http::fake([

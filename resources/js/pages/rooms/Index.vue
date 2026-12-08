@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { Head, router, Link } from '@inertiajs/vue3';
+import { Head, router, Link, useForm, usePage } from '@inertiajs/vue3';
+import { ImagePlus, Trash2 } from '@lucide/vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -27,6 +28,8 @@ interface RoomType {
     name: string;
     code: string;
     base_rate: number;
+    images?: string[];
+    image_urls?: string[];
 }
 
 interface Room {
@@ -71,7 +74,53 @@ const selectedRoom = ref<Room | null>(null);
 const showEditModal = ref(false);
 const showStatusModal = ref(false);
 
-const form = ref({
+const page = usePage();
+const canViewPhotos = computed(() =>
+    ((page.props.auth?.permissions as string[] | undefined) ?? []).includes(
+        'rooms.view',
+    ),
+);
+const canManagePhotos = computed(
+    () =>
+        ((page.props.auth?.permissions as string[] | undefined) ?? []).includes(
+            'rooms.manage',
+        ),
+);
+const photoForm = useForm({ images: [] as File[] });
+const uploadingType = ref<number | null>(null);
+function uploadPhotos(roomType: RoomType, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files ?? []);
+
+    if (files.length === 0) {
+        return;
+    }
+
+    photoForm.images = files;
+    uploadingType.value = roomType.id;
+
+    photoForm.post(`/room-types/${roomType.id}/images`, {
+        forceFormData: true,
+        preserveScroll: true,
+        onFinish: () => {
+            uploadingType.value = null;
+            input.value = '';
+        },
+    });
+}
+
+function removePhoto(roomType: RoomType, path: string): void {
+    if (!confirm('Remove this photo?')) {
+        return;
+    }
+
+    router.delete(`/room-types/${roomType.id}/images`, {
+        data: { path },
+        preserveScroll: true,
+    });
+}
+
+const form = useForm({
     room_type_id: '',
     number: '',
     floor: '',
@@ -81,7 +130,56 @@ const form = ref({
     notes: '',
 });
 
-const editForm = ref({
+const showBulkModal = ref(false);
+const bulkForm = useForm({
+    room_type_id: '',
+    floor: '',
+    wing: '',
+    prefix: '',
+    start_number: 1 as number | string,
+    count: 10 as number | string,
+    is_accessible: false,
+    is_smoking: false,
+});
+
+const bulkPreview = computed(() => {
+    const start = Number(bulkForm.start_number) || 0;
+    const count = Math.min(Math.max(Number(bulkForm.count) || 0, 0), 200);
+
+    return Array.from({ length: count }, (_, i) => `${bulkForm.prefix}${start + i}`);
+});
+
+function openBulk(): void {
+    bulkForm.clearErrors();
+    bulkForm.room_type_id = props.roomTypes[0]
+        ? String(props.roomTypes[0].id)
+        : '';
+    bulkForm.floor = '';
+    bulkForm.wing = '';
+    bulkForm.prefix = '';
+    bulkForm.start_number = 101;
+    bulkForm.count = 10;
+    bulkForm.is_accessible = false;
+    bulkForm.is_smoking = false;
+    showBulkModal.value = true;
+}
+
+function submitBulk(): void {
+    bulkForm.transform((data) => ({
+        ...data,
+        start_number: Number(data.start_number),
+        count: Number(data.count),
+    }));
+
+    bulkForm.post('/rooms/bulk', {
+        preserveScroll: true,
+        onSuccess: () => {
+            showBulkModal.value = false;
+        },
+    });
+}
+
+const editForm = useForm({
     room_type_id: '',
     floor: '',
     wing: '',
@@ -91,7 +189,7 @@ const editForm = ref({
     notes: '',
 });
 
-const statusForm = ref({
+const statusForm = useForm({
     status: '',
 });
 
@@ -110,39 +208,29 @@ const statusBadgeVariant: Record<string, string> = {
 };
 
 const submitCreate = () => {
-    router.post('/rooms', form.value, {
+    form.post('/rooms', {
         onSuccess: () => {
             showCreateModal.value = false;
-            form.value = {
-                room_type_id: '',
-                number: '',
-                floor: '',
-                wing: '',
-                is_accessible: false,
-                is_smoking: false,
-                notes: '',
-            };
+            form.reset();
         },
     });
 };
 
 const openEdit = (room: Room) => {
     selectedRoom.value = room;
-    editForm.value = {
-        room_type_id: String(room.room_type.id),
-        floor: room.floor,
-        wing: room.wing,
-        is_accessible: room.is_accessible,
-        is_smoking: room.is_smoking,
-        is_active: room.is_active,
-        notes: '',
-    };
+    editForm.room_type_id = String(room.room_type.id);
+    editForm.floor = room.floor;
+    editForm.wing = room.wing;
+    editForm.is_accessible = room.is_accessible;
+    editForm.is_smoking = room.is_smoking;
+    editForm.is_active = room.is_active;
+    editForm.notes = '';
     showEditModal.value = true;
 };
 
 const submitEdit = () => {
     if (!selectedRoom.value) return;
-    router.put(`/rooms/${selectedRoom.value.id}`, editForm.value, {
+    editForm.put(`/rooms/${selectedRoom.value.id}`, {
         onSuccess: () => {
             showEditModal.value = false;
             selectedRoom.value = null;
@@ -152,13 +240,13 @@ const submitEdit = () => {
 
 const openStatus = (room: Room) => {
     selectedRoom.value = room;
-    statusForm.value.status = room.status;
+    statusForm.status = room.status;
     showStatusModal.value = true;
 };
 
 const submitStatus = () => {
     if (!selectedRoom.value) return;
-    router.patch(`/rooms/${selectedRoom.value.id}/status`, statusForm.value, {
+    statusForm.patch(`/rooms/${selectedRoom.value.id}/status`, {
         onSuccess: () => {
             showStatusModal.value = false;
             selectedRoom.value = null;
@@ -166,9 +254,11 @@ const submitStatus = () => {
     });
 };
 
+const deleteRoomForm = useForm();
+
 const deleteRoom = (room: Room) => {
     if (confirm(`Delete room ${room.number}?`)) {
-        router.delete(`/rooms/${room.id}`);
+        deleteRoomForm.delete(`/rooms/${room.id}`);
     }
 };
 
@@ -197,7 +287,123 @@ const goToPage = (page: number) => {
             class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
         >
             <h1 class="text-foreground text-2xl font-bold">Rooms</h1>
-            <Button @click="showCreateModal = true"> Add Room </Button>
+            <div class="flex flex-wrap gap-2">
+                <Button variant="outline" as-child>
+                    <Link href="/room-types">Room types</Link>
+                </Button>
+                <Button
+                    v-if="canManagePhotos"
+                    variant="outline"
+                    @click="openBulk"
+                >
+                    Bulk add rooms
+                </Button>
+                <Button v-if="canManagePhotos" @click="showCreateModal = true">
+                    Add Room
+                </Button>
+                <Button v-if="canManagePhotos" variant="outline" as-child>
+                    <Link href="/admin/import/rooms">Import Rooms</Link>
+                </Button>
+                <Button v-if="canManagePhotos" variant="outline" as-child>
+                    <Link href="/admin/import/template/rooms">Download Template</Link>
+                </Button>
+            </div>
+        </div>
+
+        <!-- Property photos (shown on the public booking engine) -->
+        <div
+            v-if="canViewPhotos && roomTypes.length > 0"
+            class="border-border mb-6 rounded-lg border p-4"
+        >
+            <div class="mb-4">
+                <h2 class="text-foreground text-lg font-semibold">
+                    Property photos
+                </h2>
+                <p class="text-muted-foreground text-sm">
+                    Room-type photos are shown in the public booking engine.
+                    <template v-if="canManagePhotos">
+                        Upload one or more images per room type.
+                    </template>
+                    <template v-else>
+                        Ask a property owner or manager to add photos.
+                    </template>
+                </p>
+            </div>
+
+            <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                <div
+                    v-for="type in roomTypes"
+                    :key="type.id"
+                    class="border-border rounded-lg border p-3"
+                >
+                    <div class="mb-2 flex items-start justify-between gap-2">
+                        <div>
+                            <div class="text-foreground font-medium">
+                                {{ type.name }}
+                            </div>
+                            <div class="text-muted-foreground text-xs">
+                                {{ type.image_urls?.length ?? 0 }} photo(s)
+                            </div>
+                        </div>
+                        <label
+                            v-if="canManagePhotos"
+                            class="border-input hover:bg-accent inline-flex cursor-pointer items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium"
+                        >
+                            <ImagePlus class="size-3.5" />
+                            {{
+                                uploadingType === type.id
+                                    ? 'Uploading…'
+                                    : 'Upload'
+                            }}
+                            <input
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                multiple
+                                class="hidden"
+                                :disabled="uploadingType === type.id"
+                                @change="uploadPhotos(type, $event)"
+                            />
+                        </label>
+                    </div>
+
+                    <div
+                        v-if="type.image_urls?.length"
+                        class="grid grid-cols-3 gap-2"
+                    >
+                        <div
+                            v-for="(url, index) in type.image_urls"
+                            :key="url"
+                            class="group relative aspect-square overflow-hidden rounded border border-border"
+                        >
+                            <img
+                                :src="url"
+                                :alt="`${type.name} photo ${index + 1}`"
+                                class="h-full w-full object-cover"
+                            />
+                            <button
+                                v-if="canManagePhotos"
+                                type="button"
+                                class="absolute top-1 right-1 rounded bg-black/60 p-1 text-white opacity-0 transition group-hover:opacity-100"
+                                aria-label="Remove photo"
+                                @click="
+                                    removePhoto(
+                                        type,
+                                        type.images?.[index] ?? '',
+                                    )
+                                "
+                            >
+                                <Trash2 class="size-3" />
+                            </button>
+                        </div>
+                    </div>
+                    <div
+                        v-else
+                        class="text-muted-foreground rounded border border-dashed p-4 text-center text-xs"
+                    >
+                        No photos yet.
+                    </div>
+                </div>
+            </div>
         </div>
 
         <!-- Filters -->
@@ -292,6 +498,7 @@ const goToPage = (page: number) => {
                         variant="destructive"
                         size="sm"
                         aria-label="Delete room"
+                        :disabled="deleteRoomForm.processing"
                         @click="deleteRoom(room)"
                     >
                         ×
@@ -303,6 +510,159 @@ const goToPage = (page: number) => {
         <div class="mt-4">
             <Pagination :data="rooms" label="rooms" @page-change="goToPage" />
         </div>
+
+        <!-- Bulk Add Rooms Modal -->
+        <Dialog :open="showBulkModal" @update:open="showBulkModal = $event">
+            <DialogContent class="max-w-lg">
+                <DialogHeader>
+                    <DialogTitle>Bulk add rooms</DialogTitle>
+                </DialogHeader>
+                <form id="bulk-room-form" @submit.prevent="submitBulk">
+                    <div class="space-y-4">
+                        <div class="grid gap-2">
+                            <Label>Room Type</Label>
+                            <Select v-model="bulkForm.room_type_id">
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select type" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem
+                                        v-for="type in roomTypes"
+                                        :key="type.id"
+                                        :value="String(type.id)"
+                                    >
+                                        {{ type.name }}
+                                    </SelectItem>
+                                </SelectContent>
+                            </Select>
+                            <p
+                                v-if="bulkForm.errors.room_type_id"
+                                class="text-destructive text-xs"
+                            >
+                                {{ bulkForm.errors.room_type_id }}
+                            </p>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="grid gap-2">
+                                <Label for="bulk-floor">Floor</Label>
+                                <Input
+                                    id="bulk-floor"
+                                    v-model="bulkForm.floor"
+                                    type="text"
+                                    placeholder="1"
+                                />
+                            </div>
+                            <div class="grid gap-2">
+                                <Label for="bulk-wing">Wing</Label>
+                                <Input
+                                    id="bulk-wing"
+                                    v-model="bulkForm.wing"
+                                    type="text"
+                                    placeholder="Optional"
+                                />
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-4">
+                            <div class="grid gap-2">
+                                <Label for="bulk-prefix">Prefix</Label>
+                                <Input
+                                    id="bulk-prefix"
+                                    v-model="bulkForm.prefix"
+                                    type="text"
+                                    placeholder="e.g. A"
+                                />
+                            </div>
+                            <div class="grid gap-2">
+                                <Label for="bulk-start">Start number</Label>
+                                <Input
+                                    id="bulk-start"
+                                    v-model="bulkForm.start_number"
+                                    type="number"
+                                    min="1"
+                                    max="9999"
+                                />
+                            </div>
+                            <div class="grid gap-2">
+                                <Label for="bulk-count">How many</Label>
+                                <Input
+                                    id="bulk-count"
+                                    v-model="bulkForm.count"
+                                    type="number"
+                                    min="1"
+                                    max="200"
+                                />
+                            </div>
+                        </div>
+                        <p
+                            v-if="bulkForm.errors.start_number"
+                            class="text-destructive text-xs"
+                        >
+                            {{ bulkForm.errors.start_number }}
+                        </p>
+                        <p
+                            v-if="bulkForm.errors.count"
+                            class="text-destructive text-xs"
+                        >
+                            {{ bulkForm.errors.count }}
+                        </p>
+
+                        <div class="flex gap-4">
+                            <label class="flex items-center gap-2 text-sm">
+                                <input
+                                    v-model="bulkForm.is_accessible"
+                                    type="checkbox"
+                                />
+                                Accessible
+                            </label>
+                            <label class="flex items-center gap-2 text-sm">
+                                <input
+                                    v-model="bulkForm.is_smoking"
+                                    type="checkbox"
+                                />
+                                Smoking
+                            </label>
+                        </div>
+
+                        <div class="border-border rounded-lg border p-3">
+                            <p class="text-muted-foreground mb-2 text-xs">
+                                {{ bulkPreview.length }} room(s) will be created:
+                            </p>
+                            <div class="flex flex-wrap gap-1.5">
+                                <span
+                                    v-for="number in bulkPreview.slice(0, 15)"
+                                    :key="number"
+                                    class="bg-muted rounded px-2 py-0.5 font-mono text-xs"
+                                >
+                                    {{ number }}
+                                </span>
+                                <span
+                                    v-if="bulkPreview.length > 15"
+                                    class="text-muted-foreground text-xs"
+                                >
+                                    +{{ bulkPreview.length - 15 }} more
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+                <DialogFooter>
+                    <Button variant="outline" @click="showBulkModal = false">
+                        Cancel
+                    </Button>
+                    <Button
+                        type="submit"
+                        form="bulk-room-form"
+                        :disabled="
+                            bulkForm.processing || bulkPreview.length === 0
+                        "
+                    >
+                        Create {{ bulkPreview.length }} room(s)
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
 
         <!-- Create Modal -->
         <Dialog :open="showCreateModal" @update:open="showCreateModal = $event">
@@ -393,7 +753,11 @@ const goToPage = (page: number) => {
                         >
                             Cancel
                         </Button>
-                        <Button type="submit" form="create-room-form">
+                        <Button
+                            type="submit"
+                            form="create-room-form"
+                            :disabled="form.processing"
+                        >
                             Create Room
                         </Button>
                     </div>
@@ -497,7 +861,11 @@ const goToPage = (page: number) => {
                         >
                             Cancel
                         </Button>
-                        <Button type="submit" form="edit-room-form">
+                        <Button
+                            type="submit"
+                            form="edit-room-form"
+                            :disabled="editForm.processing"
+                        >
                             Save Changes
                         </Button>
                     </div>
@@ -550,7 +918,11 @@ const goToPage = (page: number) => {
                         >
                             Cancel
                         </Button>
-                        <Button type="submit" form="status-room-form">
+                        <Button
+                            type="submit"
+                            form="status-room-form"
+                            :disabled="statusForm.processing"
+                        >
                             Update Status
                         </Button>
                     </div>

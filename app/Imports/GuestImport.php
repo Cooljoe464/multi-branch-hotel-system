@@ -15,10 +15,12 @@ class GuestImport implements ToModel, WithBatchInserts, WithHeadingRow, WithVali
 
     private int $skipped = 0;
 
+    public function __construct(private int $tenantId) {}
+
     public function model(array $row): ?Guest
     {
-        // Skip if email already exists (global unique)
-        if (! empty($row['email']) && Guest::where('email', $row['email'])->exists()) {
+        // Emails are unique per tenant; another tenant's guest is irrelevant.
+        if (! empty($row['email']) && Guest::forTenant($this->tenantId)->where('email', $row['email'])->exists()) {
             $this->skipped++;
 
             return null;
@@ -26,7 +28,7 @@ class GuestImport implements ToModel, WithBatchInserts, WithHeadingRow, WithVali
 
         $this->created++;
 
-        return new Guest([
+        return (new Guest([
             'first_name' => $row['first_name'],
             'last_name' => $row['last_name'],
             'email' => $row['email'] ?? null,
@@ -45,7 +47,7 @@ class GuestImport implements ToModel, WithBatchInserts, WithHeadingRow, WithVali
             'preferred_currency' => $row['preferred_currency'] ?? Branding::instance()->currency_code ?? 'NGN',
             'special_notes' => $row['special_notes'] ?? null,
             'internal_notes' => $row['internal_notes'] ?? null,
-        ]);
+        ]))->forceFill(['tenant_id' => $this->tenantId]);
     }
 
     public function rules(): array

@@ -1,7 +1,9 @@
 <?php
 
 use App\Services\Payments\FlutterwaveDriver;
+use App\Services\Payments\PayPalDriver;
 use App\Services\Payments\PaystackDriver;
+use App\Services\Payments\StripeDriver;
 
 return [
 
@@ -20,6 +22,8 @@ return [
     'drivers' => [
         'paystack' => PaystackDriver::class,
         'flutterwave' => FlutterwaveDriver::class,
+        'stripe' => StripeDriver::class,
+        'paypal' => PayPalDriver::class,
     ],
 
 ];

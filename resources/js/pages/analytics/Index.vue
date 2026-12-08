@@ -1,19 +1,28 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { computed, defineAsyncComponent, ref } from 'vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import DatePicker from '@/components/ui/date-picker/DatePicker.vue';
 import { Label } from '@/components/ui/label';
+import { Card, CardContent } from '@/components/ui/card';
+import { Banknote, Building2, Receipt } from '@lucide/vue';
 import { formatCurrency } from '@/lib/format';
 import KpiCard from '@/components/analytics/KpiCard.vue';
-import RevenueChart from '@/components/analytics/RevenueChart.vue';
-import OccupancyChart from '@/components/analytics/OccupancyChart.vue';
-import RoomTypeBreakdown from '@/components/analytics/RoomTypeBreakdown.vue';
-import analytics from '@/routes/analytics';
+
+// Chart bundles are lazy-loaded so the page shell renders immediately.
+const RevenueChart = defineAsyncComponent(
+    () => import('@/components/analytics/RevenueChart.vue'),
+);
+const OccupancyChart = defineAsyncComponent(
+    () => import('@/components/analytics/OccupancyChart.vue'),
+);
+const RoomTypeBreakdown = defineAsyncComponent(
+    () => import('@/components/analytics/RoomTypeBreakdown.vue'),
+);
 
 const page = usePage();
 const currencySymbol = computed(
-    () => (page.props.branch?.current as any)?.currency_symbol || '₦',
+    () => page.props.branch?.current?.currency_symbol || '₦',
 );
 
 defineOptions({
@@ -109,6 +118,18 @@ const props = defineProps<{
     };
 }>();
 
+const occupancySparkline = computed(() =>
+    props.occupancyTrend.slice(-7).map((d) => d.occupancy_pct),
+);
+
+const netRevenueSparkline = computed(() =>
+    props.revenue.daily.slice(-7).map((d) => d.net_revenue),
+);
+
+const roomRevenueSparkline = computed(() =>
+    props.revenue.daily.slice(-7).map((d) => d.room_revenue),
+);
+
 const periodOptions = [
     { label: '7 Days', value: 7 },
     { label: '30 Days', value: 30 },
@@ -145,16 +166,23 @@ function clearDateRange() {
     <Head title="Analytics" />
 
     <div
-        class="flex h-full flex-1 flex-col gap-6 overflow-x-auto rounded-xl p-4"
+        class="flex h-full flex-1 flex-col gap-6 overflow-x-auto rounded-xl p-4 md:p-6"
     >
-        <div class="flex items-center justify-between">
+        <div
+            class="border-border/60 flex flex-col justify-between gap-4 border-b pb-4 sm:flex-row sm:items-center"
+        >
             <div>
-                <h1 class="text-foreground text-2xl font-bold">
+                <h1 class="text-foreground text-2xl font-bold tracking-tight">
                     Analytics &amp; Reporting
                 </h1>
-                <p class="text-muted-foreground text-sm">{{ branch.name }}</p>
+                <p class="text-muted-foreground mt-0.5 text-sm">
+                    Performance intelligence for
+                    <span class="text-foreground font-medium">{{
+                        branch.name
+                    }}</span>
+                </p>
             </div>
-            <div class="flex items-center gap-3">
+            <div class="flex flex-wrap items-center gap-3">
                 <div class="flex gap-2">
                     <Button
                         v-for="option in periodOptions"
@@ -205,80 +233,148 @@ function clearDateRange() {
             </div>
         </div>
 
-        <div class="grid gap-4 md:grid-cols-4">
+        <!-- Top: Core KPIs -->
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <KpiCard
                 title="Occupancy"
                 :value="kpi.occupancy_pct"
                 format="percent"
                 icon="🏨"
+                :sparkline="occupancySparkline"
+                class="delay-75"
             />
             <KpiCard
                 title="Average Daily Rate"
                 :value="kpi.adr"
                 format="currency"
                 icon="💰"
+                :sparkline="roomRevenueSparkline"
+                class="delay-100"
             />
             <KpiCard
                 title="RevPAR"
                 :value="kpi.revpar"
                 format="currency"
                 icon="📈"
+                :sparkline="occupancySparkline"
+                class="delay-150"
             />
             <KpiCard
                 :title="`Net Revenue (${days}d)`"
                 :value="revenue.net_revenue"
                 format="currency"
                 icon="📊"
+                :sparkline="netRevenueSparkline"
+                class="delay-200"
             />
         </div>
 
+        <!-- Middle: Revenue Trend + Occupancy Trend -->
         <div class="grid gap-6 lg:grid-cols-2">
             <RevenueChart
                 :data="revenue.daily"
                 :height="350"
                 :currency-symbol="currencySymbol"
+                class="delay-200"
             />
-            <OccupancyChart :data="occupancyTrend" :height="350" />
+            <OccupancyChart
+                :data="occupancyTrend"
+                :height="350"
+                class="delay-200"
+            />
         </div>
 
+        <!-- Bottom: Full-width Room Type Performance -->
         <RoomTypeBreakdown
             v-if="roomTypePerformance.length > 0"
             :data="roomTypePerformance"
             :height="350"
             :currency-symbol="currencySymbol"
+            class="delay-300"
         />
 
-        <div class="grid gap-6 lg:grid-cols-3">
-            <div
-                class="bg-card text-card-foreground rounded-xl border p-6 shadow-sm"
+        <!-- Financial Summary Mini-Cards -->
+        <div class="grid gap-4 sm:grid-cols-3">
+            <Card
+                class="border-border/60 bg-card/95 animate-in fade-in slide-in-from-bottom-2 shadow-xs backdrop-blur-md transition-all duration-200 fill-mode-both delay-300 hover:shadow-md"
             >
-                <h3 class="text-lg font-semibold">Total Room Revenue</h3>
-                <p
-                    class="mt-2 text-3xl font-bold text-indigo-600 dark:text-indigo-400"
-                >
-                    {{ formatCurrency(revenue.total_room_revenue) }}
-                </p>
-            </div>
-            <div
-                class="bg-card text-card-foreground rounded-xl border p-6 shadow-sm"
+                <CardContent class="flex items-center justify-between p-5">
+                    <div>
+                        <p class="text-muted-foreground text-xs font-medium">
+                            Total Room Revenue
+                        </p>
+                        <p
+                            class="mt-1.5 text-2xl font-bold tracking-tight text-indigo-600 tabular-nums dark:text-indigo-400"
+                        >
+                            {{
+                                formatCurrency(
+                                    revenue.total_room_revenue,
+                                    currencySymbol,
+                                )
+                            }}
+                        </p>
+                    </div>
+                    <div
+                        class="flex h-10 w-10 items-center justify-center rounded-lg border border-indigo-500/20 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400"
+                    >
+                        <Building2 class="h-5 w-5" />
+                    </div>
+                </CardContent>
+            </Card>
+
+            <Card
+                class="border-border/60 bg-card/95 animate-in fade-in slide-in-from-bottom-2 shadow-xs backdrop-blur-md transition-all duration-200 fill-mode-both delay-300 hover:shadow-md"
             >
-                <h3 class="text-lg font-semibold">Total Tax</h3>
-                <p
-                    class="mt-2 text-3xl font-bold text-amber-600 dark:text-amber-400"
-                >
-                    {{ formatCurrency(revenue.total_tax) }}
-                </p>
-            </div>
-            <div
-                class="bg-card text-card-foreground rounded-xl border p-6 shadow-sm"
+                <CardContent class="flex items-center justify-between p-5">
+                    <div>
+                        <p class="text-muted-foreground text-xs font-medium">
+                            Total Tax
+                        </p>
+                        <p
+                            class="mt-1.5 text-2xl font-bold tracking-tight text-amber-600 tabular-nums dark:text-amber-400"
+                        >
+                            {{
+                                formatCurrency(
+                                    revenue.total_tax,
+                                    currencySymbol,
+                                )
+                            }}
+                        </p>
+                    </div>
+                    <div
+                        class="flex h-10 w-10 items-center justify-center rounded-lg border border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                    >
+                        <Receipt class="h-5 w-5" />
+                    </div>
+                </CardContent>
+            </Card>
+
+            <Card
+                class="border-border/60 bg-card/95 animate-in fade-in slide-in-from-bottom-2 shadow-xs backdrop-blur-md transition-all duration-200 fill-mode-both delay-300 hover:shadow-md"
             >
-                <h3 class="text-lg font-semibold">Total Payments</h3>
-                <p
-                    class="mt-2 text-3xl font-bold text-emerald-600 dark:text-emerald-400"
-                >
-                    {{ formatCurrency(revenue.total_payments) }}
-                </p>
-            </div>
+                <CardContent class="flex items-center justify-between p-5">
+                    <div>
+                        <p class="text-muted-foreground text-xs font-medium">
+                            Total Payments
+                        </p>
+                        <p
+                            class="mt-1.5 text-2xl font-bold tracking-tight text-emerald-600 tabular-nums dark:text-emerald-400"
+                        >
+                            {{
+                                formatCurrency(
+                                    revenue.total_payments,
+                                    currencySymbol,
+                                )
+                            }}
+                        </p>
+                    </div>
+                    <div
+                        class="flex h-10 w-10 items-center justify-center rounded-lg border border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                    >
+                        <Banknote class="h-5 w-5" />
+                    </div>
+                </CardContent>
+            </Card>
         </div>
     </div>
 </template>

@@ -17,3 +17,24 @@ export type NavItem = {
     requiresBranch?: boolean;
     children?: NavItem[];
 };
+
+export type NavLink = {
+    key: string;
+    title: string;
+    href: string;
+    icon: string;
+};
+
+export type NavSection = {
+    title: string;
+    icon: string;
+    items: NavLink[];
+};
+
+export type Navigation = {
+    mode: 'platform' | 'hotel';
+    is_platform_owner: boolean;
+    home: { title: string; href: string };
+    dashboard: { title: string; href: string };
+    sections: NavSection[];
+};

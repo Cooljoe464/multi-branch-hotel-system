@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { Head, router, Link, usePage } from '@inertiajs/vue3';
-import { reactive, computed } from 'vue';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import { getCurrencySymbol } from '@/lib/format';
 
 const page = usePage();
 const branchSymbol = computed(
-    () => (page.props.branch?.current as any)?.currency_symbol || '$',
+    () => page.props.branch?.current?.currency_symbol || '$',
 );
 const resolveSymbol = (code?: string) =>
     getCurrencySymbol(code || 'NGN') || branchSymbol.value;
@@ -36,7 +36,7 @@ const props = defineProps<{
     rooms: Array<{ id: number; number: string; floor: string }>;
 }>();
 
-const form = reactive({
+const form = useForm({
     room_id: 'none',
     category: 'plumbing',
     priority: 'normal',
@@ -64,12 +64,13 @@ const priorityOptions = [
 ];
 
 const submit = () => {
-    router.post('/maintenance', {
-        ...form,
-        estimated_cost: form.estimated_cost
-            ? Number(form.estimated_cost)
+    form.transform((data) => ({
+        ...data,
+        estimated_cost: data.estimated_cost
+            ? Number(data.estimated_cost)
             : null,
-    });
+    }));
+    form.post('/maintenance');
 };
 </script>
 
@@ -193,7 +194,9 @@ const submit = () => {
                 <Button type="button" variant="outline" as-child>
                     <Link href="/maintenance">Cancel</Link>
                 </Button>
-                <Button type="submit">Create Ticket</Button>
+                <Button type="submit" :disabled="form.processing"
+                    >Create Ticket</Button
+                >
             </div>
         </form>
     </div>

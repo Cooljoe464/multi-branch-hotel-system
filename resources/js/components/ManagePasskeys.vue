@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { router } from '@inertiajs/vue3';
+import { router, useForm } from '@inertiajs/vue3';
 import { KeyRound } from '@lucide/vue';
 import type { Passkey } from '@/types/auth';
 import Heading from '@/components/Heading.vue';
@@ -17,8 +17,10 @@ withDefaults(defineProps<Props>(), {
     passkeys: () => [],
 });
 
+const deletePasskeyForm = useForm();
+
 const handleDelete = (id: number, onError: () => void) => {
-    router.delete(destroy.url(id), {
+    deletePasskeyForm.delete(destroy.url(id), {
         preserveScroll: true,
         onError,
     });

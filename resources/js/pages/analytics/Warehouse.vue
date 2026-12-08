@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -21,20 +21,22 @@ const props = defineProps<{ manifests: Manifest[] }>();
 defineOptions({
     layout: {
         breadcrumbs: [
-            { title: 'Dashboard', href: '/dashboard' },
-            { title: 'Warehouse', href: '/analytics' },
+            { title: 'Platform', href: '/platform' },
+            { title: 'Warehouse', href: '/analytics/warehouse' },
         ],
     },
 });
 
 const businessDate = ref('');
 
-const runExport = () =>
-    router.post('/analytics/warehouse/exports', {
-        business_date: businessDate.value,
-    });
-const verify = (id: number) =>
-    router.post(`/analytics/warehouse/manifests/${id}/verify`);
+const exportForm = useForm({ business_date: '' });
+const verifyForm = useForm();
+
+const runExport = () => {
+    exportForm.business_date = businessDate.value;
+    exportForm.post('/analytics/warehouse/exports');
+};
+const verify = (id: number) => verifyForm.post(`/analytics/warehouse/manifests/${id}/verify`);
 
 const statusClass = (status: string) =>
     status === 'ready'
@@ -56,7 +58,9 @@ const statusClass = (status: string) =>
                 <Label>Business date</Label
                 ><Input v-model="businessDate" type="date" />
             </div>
-            <Button @click="runExport">Run Export</Button>
+            <Button @click="runExport" :disabled="exportForm.processing">
+                Run Export
+            </Button>
         </div>
 
         <div class="border-border rounded-lg border">
@@ -130,6 +134,7 @@ const statusClass = (status: string) =>
                             <Button
                                 size="sm"
                                 variant="outline"
+                                :disabled="verifyForm.processing"
                                 @click="verify(m.id)"
                                 >Verify</Button
                             >

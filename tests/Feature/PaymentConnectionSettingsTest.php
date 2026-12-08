@@ -59,7 +59,7 @@ it('stores a connection with encrypted secrets and keeps one default per scope',
 it('rejects an unsupported provider', function () {
     $this->actingAs($this->user)->post('/settings/payment-connections', [
         'name' => 'Bad',
-        'provider' => 'stripe',
+        'provider' => 'unsupported_gateway',
         'mode' => 'test',
         'scope' => 'this_property',
         'secret_key' => 'x',

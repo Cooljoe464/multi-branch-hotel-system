@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -51,6 +51,9 @@ const form = useForm({
 });
 
 const base = `/branches/${props.branch.id}/maintenance`;
+
+const deleteForm = useForm();
+const removeAsset = (id: number) => deleteForm.delete(`${base}/assets/${id}`);
 </script>
 
 <template>
@@ -186,9 +189,7 @@ const base = `/branches/${props.branch.id}/maintenance`;
                                 <Button
                                     variant="outline"
                                     size="sm"
-                                    @click="
-                                        router.delete(`${base}/assets/${a.id}`)
-                                    "
+                                    @click="removeAsset(a.id)"
                                     >Delete</Button
                                 >
                             </td>

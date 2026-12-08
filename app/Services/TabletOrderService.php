@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\AvailabilityException;
 use App\Models\KotItem;
 use App\Models\MenuItem;
 use App\Models\TabletOrder;
@@ -25,6 +26,14 @@ class TabletOrderService
         foreach ($items as $item) {
             $menuItem = MenuItem::findOrFail($item['menu_item_id']);
             $quantity = $item['quantity'] ?? 1;
+
+            if (! $menuItem->canFulfill($quantity)) {
+                throw new AvailabilityException(
+                    'MENU_ITEM_STOCK_OUT',
+                    "Insufficient quantity remaining for {$menuItem->name}.",
+                );
+            }
+
             $total = $menuItem->price * $quantity;
             $subtotal += $total;
 
@@ -114,6 +123,7 @@ class TabletOrderService
             foreach ($order->items as $item) {
                 $menuItem = MenuItem::find($item['menu_item_id']);
                 if ($menuItem) {
+                    (new MenuItemStockService)->decrement($menuItem, $item['quantity'] ?? 1);
                     $inventoryService->deductIngredients($menuItem, $item['quantity'] ?? 1);
                 }
             }

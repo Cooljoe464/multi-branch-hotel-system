@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 
 interface TrialRow {
@@ -23,11 +23,14 @@ defineOptions({
     },
 });
 
-function close(date: string) {
-    router.post(`/branches/${props.branch.id}/trial-balance/close`, {
-        business_date: date,
+const closeForm = useForm({ business_date: '' });
+
+const close = (date: string) => {
+    closeForm.business_date = date;
+    closeForm.post(`/branches/${props.branch.id}/trial-balance/close`, {
+        onSuccess: () => closeForm.reset(),
     });
-}
+};
 </script>
 
 <template>

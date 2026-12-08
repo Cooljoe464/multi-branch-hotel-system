@@ -29,13 +29,15 @@ class MenuItemStockToggled implements ShouldBroadcast
     }
 
     /**
-     * @return array{id: int, name: string, is_available: bool}
+     * @return array{id: int, name: string, quantity: int, stock_status: string, is_available: bool}
      */
     public function broadcastWith(): array
     {
         return [
             'id' => $this->menuItem->id,
             'name' => $this->menuItem->name,
+            'quantity' => (int) $this->menuItem->quantity,
+            'stock_status' => $this->menuItem->stockStatus(),
             'is_available' => $this->isAvailable,
         ];
     }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -52,7 +52,7 @@ defineOptions({
     },
 });
 
-const exportForm = ref({ provider: 'fake', business_date: '' });
+const exportForm = useForm({ provider: 'fake', business_date: '' });
 const mapForm = ref<Record<number, Record<string, string>>>({});
 const newProvider = ref('xero');
 
@@ -67,23 +67,35 @@ const setMapValue = (linkId: number, code: string, value: string) => {
     mapForm.value[linkId][code] = value;
 };
 
-const createLink = () =>
-    router.post(`/branches/${props.branch.id}/accounting/links`, {
-        provider: newProvider.value,
-        sandbox: true,
+const createLinkForm = useForm({ provider: 'xero', sandbox: true });
+const saveMapForm = useForm();
+const retryExportForm = useForm();
+
+const createLink = () => {
+    createLinkForm.provider = newProvider.value;
+    createLinkForm.post(`/branches/${props.branch.id}/accounting/links`, {
+        onSuccess: () => createLinkForm.reset(),
     });
+};
 const connectUrl = (provider: string) =>
     `/branches/${props.branch.id}/accounting/connect/${provider}`;
 const saveMap = (linkId: number) =>
-    router.put(`/branches/${props.branch.id}/accounting/links/${linkId}`, {
-        account_map: mapForm.value[linkId] ?? {},
-    });
+    saveMapForm
+        .transform((data) => ({
+            ...data,
+            account_map: mapForm.value[linkId] ?? {},
+        }))
+        .put(`/branches/${props.branch.id}/accounting/links/${linkId}`, {
+            onSuccess: () => saveMapForm.reset(),
+        });
 const runExport = () =>
-    router.post(`/branches/${props.branch.id}/accounting/exports`, {
-        ...exportForm.value,
+    exportForm.post(`/branches/${props.branch.id}/accounting/exports`, {
+        onSuccess: () => exportForm.reset(),
     });
 const retry = (id: number) =>
-    router.post(`/branches/${props.branch.id}/accounting/exports/${id}/retry`);
+    retryExportForm.post(
+        `/branches/${props.branch.id}/accounting/exports/${id}/retry`,
+    );
 
 const statusClass = (status: string) =>
     status === 'delivered'
@@ -118,7 +130,12 @@ const statusClass = (status: string) =>
                     ></Select
                 >
             </div>
-            <Button variant="outline" @click="createLink">Link</Button>
+            <Button
+                variant="outline"
+                :disabled="createLinkForm.processing"
+                @click="createLink"
+                >Link</Button
+            >
         </div>
 
         <div class="mb-8 grid gap-4">
@@ -153,7 +170,10 @@ const statusClass = (status: string) =>
                                 link.connected ? 'Reconnect' : 'Connect'
                             }}</a>
                         </Button>
-                        <Button size="sm" @click="saveMap(link.id)"
+                        <Button
+                            size="sm"
+                            :disabled="saveMapForm.processing"
+                            @click="saveMap(link.id)"
                             >Save Mapping</Button
                         >
                     </div>
@@ -200,7 +220,9 @@ const statusClass = (status: string) =>
                 <Label>Business date</Label
                 ><Input v-model="exportForm.business_date" type="date" />
             </div>
-            <Button @click="runExport">Export</Button>
+            <Button :disabled="exportForm.processing" @click="runExport"
+                >Export</Button
+            >
         </div>
 
         <h2 class="text-foreground mb-3 text-lg font-semibold">Exports</h2>
@@ -272,6 +294,7 @@ const statusClass = (status: string) =>
                                 v-if="e.status !== 'delivered'"
                                 size="sm"
                                 variant="outline"
+                                :disabled="retryExportForm.processing"
                                 @click="retry(e.id)"
                                 >Retry</Button
                             >

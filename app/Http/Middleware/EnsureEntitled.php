@@ -9,11 +9,11 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Blocks a route unless the current tenant is entitled to every listed key.
+ * Blocks a route unless the current branch is entitled to every listed key.
  *
- * The tenant comes from the branch resolved by SetBranchContext (or the
- * Sanctum branch scope), so this must run after it. When no branch can be
- * resolved there is no tenant to bill, so the request passes.
+ * The branch comes from the route, SetBranchContext or the Sanctum branch
+ * scope, so this must run after branch resolution. When no branch can be
+ * resolved there is no property to bill, so the request passes.
  */
 class EnsureEntitled
 {
@@ -24,10 +24,10 @@ class EnsureEntitled
      */
     public function handle(Request $request, Closure $next, string ...$keys): Response
     {
-        $tenantId = $this->resolveTenantId($request);
+        $branch = $this->resolveBranch($request);
 
         foreach ($keys as $key) {
-            if ($this->entitlements->allows($tenantId, $key)) {
+            if ($this->entitlements->allowsForBranch($branch, $key)) {
                 continue;
             }
 
@@ -43,7 +43,7 @@ class EnsureEntitled
         return $next($request);
     }
 
-    private function resolveTenantId(Request $request): ?int
+    private function resolveBranch(Request $request): ?Branch
     {
         $branch = $request->route('branch');
 
@@ -55,6 +55,6 @@ class EnsureEntitled
             $branch = $request->attributes->get('branch');
         }
 
-        return $branch instanceof Branch ? $branch->tenant_id : null;
+        return $branch instanceof Branch ? $branch : null;
     }
 }

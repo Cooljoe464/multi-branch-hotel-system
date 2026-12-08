@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Head, router, usePage } from '@inertiajs/vue3';
-import { computed, ref, reactive, watch } from 'vue';
+import { Head, useForm, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import type { AcceptableValue } from 'reka-ui';
 import { Loader2 } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
@@ -67,6 +67,9 @@ const branches = computed(
             currency_symbol: string;
         }>,
 );
+const isPlatformOwner = computed(
+    () => page.props.navigation?.is_platform_owner === true,
+);
 const rates = computed(
     () =>
         page.props.rates as Array<{
@@ -79,7 +82,7 @@ const rates = computed(
         }>,
 );
 
-const form = reactive({
+const form = useForm({
     currency_code: globalCurrency.value.currency_code,
     currency_symbol: globalCurrency.value.currency_symbol,
     branch_currencies: branches.value.map((b) => ({
@@ -89,15 +92,14 @@ const form = reactive({
         currency_symbol: b.currency_symbol,
     })),
 });
-
-const processing = ref(false);
-const rateForm = reactive({
+const rateForm = useForm({
     base_code: 'USD',
     quote_code: 'NGN',
     rate_date: new Date().toISOString().split('T')[0],
     rate: 1500,
     source: 'manual',
 });
+const deleteRateForm = useForm();
 
 function onGlobalCurrencyChange(value: AcceptableValue) {
     const code = String(value);
@@ -112,41 +114,31 @@ function onBranchCurrencyChange(index: number, value: AcceptableValue) {
 }
 
 function submit() {
-    processing.value = true;
+    form.transform((data) => ({
+        currency_code: data.currency_code,
+        currency_symbol: data.currency_symbol,
+        branch_currencies: data.branch_currencies.map((b) => ({
+            id: b.id,
+            currency_code: b.currency_code,
+            currency_symbol: b.currency_symbol,
+        })),
+    }));
 
-    router.put(
-        '/settings/currency',
-        {
-            currency_code: form.currency_code,
-            currency_symbol: form.currency_symbol,
-            branch_currencies: form.branch_currencies.map((b) => ({
-                id: b.id,
-                currency_code: b.currency_code,
-                currency_symbol: b.currency_symbol,
-            })),
-        },
-        {
-            preserveScroll: true,
-            onSuccess: () => {
-                processing.value = false;
-            },
-            onError: () => {
-                processing.value = false;
-            },
-        },
-    );
+    form.put('/settings/currency', {
+        preserveScroll: true,
+    });
 }
 
 function submitRate() {
-    router.post(
-        '/settings/fx-rates',
-        { ...rateForm },
-        { preserveScroll: true },
-    );
+    rateForm.post('/settings/fx-rates', {
+        preserveScroll: true,
+    });
 }
 
 function deleteRate(id: number) {
-    router.delete(`/settings/fx-rates/${id}`, { preserveScroll: true });
+    deleteRateForm.delete(`/settings/fx-rates/${id}`, {
+        preserveScroll: true,
+    });
 }
 </script>
 
@@ -192,7 +184,7 @@ function deleteRate(id: number) {
             </div>
 
             <!-- Per-Branch Overrides -->
-            <div class="space-y-4">
+            <div v-if="!isPlatformOwner && branches.length > 0" class="space-y-4">
                 <Heading
                     variant="small"
                     title="Branch Overrides"
@@ -236,9 +228,9 @@ function deleteRate(id: number) {
             </div>
 
             <div class="flex items-center gap-4">
-                <Button type="submit" :disabled="processing">
+                <Button type="submit" :disabled="form.processing">
                     <Loader2
-                        v-if="processing"
+                        v-if="form.processing"
                         class="mr-2 size-4 animate-spin"
                     />
                     Save

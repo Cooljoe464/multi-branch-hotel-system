@@ -43,7 +43,7 @@ const props = defineProps<{
 
 const page = usePage();
 const branchSymbol = computed(
-    () => (page.props.branch?.current as any)?.currency_symbol || '$',
+    () => page.props.branch?.current?.currency_symbol || '$',
 );
 const resolveSymbol = (code?: string) =>
     getCurrencySymbol(code || 'NGN') || branchSymbol.value;
@@ -72,9 +72,11 @@ function store() {
     });
 }
 
+const deleteForm = useForm();
+
 function destroy(id: number) {
     if (confirm('Delete this rate override?')) {
-        router.delete(`/rate-overrides/${id}`);
+        deleteForm.delete(`/rate-overrides/${id}`);
     }
 }
 
@@ -353,6 +355,7 @@ function goToPage(page: number) {
                     <div class="flex justify-end border-t pt-2">
                         <button
                             class="text-sm font-medium text-red-600 hover:underline dark:text-red-500"
+                            :disabled="deleteForm.processing"
                             @click="destroy(override.id)"
                         >
                             Delete

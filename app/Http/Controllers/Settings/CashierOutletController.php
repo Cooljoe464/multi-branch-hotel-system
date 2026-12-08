@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
+use App\Models\Branch;
 use App\Models\Outlet;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -20,7 +22,7 @@ class CashierOutletController extends Controller
         $user = $request->user();
         abort_unless($user !== null, 401);
 
-        $branchId = (int) $user->branch_id;
+        $branchId = $this->resolveBranchId($request, $user);
 
         $cashiers = User::whereHas('roles', fn ($q) => $q->where('name', 'Cashier'))
             ->forBranch($branchId)
@@ -30,7 +32,7 @@ class CashierOutletController extends Controller
                 'id' => $cashier->id,
                 'name' => $cashier->name,
                 'email' => $cashier->email,
-                'outlet_ids' => $cashier->posOutlets->pluck('id'),
+                'outlet_ids' => $cashier->posOutlets->pluck('id')->map(fn ($id) => (int) $id)->values()->all(),
             ]);
 
         $outlets = Outlet::forBranch($branchId)
@@ -54,17 +56,38 @@ class CashierOutletController extends Controller
      */
     public function update(Request $request, User $cashier): RedirectResponse
     {
-        $request->validate([
-            'outlet_ids' => 'required|array',
-            'outlet_ids.*' => 'exists:outlets,id',
+        $actor = $request->user();
+        abort_unless($actor !== null, 401);
+
+        $branchId = $this->resolveBranchId($request, $actor);
+
+        abort_unless((int) $cashier->branch_id === $branchId, 403);
+
+        $validated = $request->validate([
+            'outlet_ids' => ['present', 'array'],
+            'outlet_ids.*' => [
+                'integer',
+                Rule::exists('outlets', 'id')->where('branch_id', $branchId),
+            ],
         ]);
 
-        $outletIds = array_values(array_filter($request->array('outlet_ids'), is_int(...)));
+        $outletIds = array_values(array_unique(array_map('intval', $validated['outlet_ids'])));
 
         $cashier->posOutlets()->sync($outletIds);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Cashier outlet access updated.']);
 
         return to_route('settings.cashier-outlets.index');
+    }
+
+    private function resolveBranchId(Request $request, User $user): int
+    {
+        $branch = $request->get('_branch');
+
+        if ($branch instanceof Branch) {
+            return $branch->id;
+        }
+
+        return (int) $user->branch_id;
     }
 }

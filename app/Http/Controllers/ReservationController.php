@@ -65,7 +65,7 @@ class ReservationController extends Controller
                 });
             })
             ->orderBy(
-                $request->string('sort', 'created_at')->value(),
+                $this->sortColumn($request),
                 in_array($request->string('direction')->value(), ['asc', 'desc']) ? $request->string('direction')->value() : 'desc'
             )
             ->paginate(25)
@@ -75,6 +75,22 @@ class ReservationController extends Controller
             'reservations' => $reservations,
             'filters' => $request->only(['status', 'date', 'sort', 'direction', 'search']),
         ]);
+    }
+
+    private function sortColumn(Request $request): string
+    {
+        $allowed = [
+            'created_at',
+            'check_in_date',
+            'check_out_date',
+            'total_amount',
+            'confirmation_number',
+            'guest_name',
+        ];
+
+        $sort = $request->string('sort', 'created_at')->value();
+
+        return in_array($sort, $allowed, true) ? $sort : 'created_at';
     }
 
     public function create(Request $request): Response
@@ -153,6 +169,10 @@ class ReservationController extends Controller
         $isGroupBooking = $request->boolean('is_group_booking');
         $groupId = $request->string('group_id')->value();
 
+        if ($guestId !== null && ! Guest::forTenant($branch->tenant_id)->whereKey($guestId)->exists()) {
+            abort(404);
+        }
+
         if ($roomId !== null) {
             $selectedRoom = Room::find($roomId);
 
@@ -178,8 +198,9 @@ class ReservationController extends Controller
 
         if ($guestEmail !== '' && $guestId === null) {
             $nameParts = explode(' ', $guestName);
-            $guest = Guest::firstOrCreate(
-                ['email' => $guestEmail],
+            $guest = Guest::firstOrCreateForTenant(
+                $branch->tenant_id,
+                $guestEmail,
                 [
                     'first_name' => $nameParts[0],
                     'last_name' => implode(' ', array_slice($nameParts, 1)) ?: '',

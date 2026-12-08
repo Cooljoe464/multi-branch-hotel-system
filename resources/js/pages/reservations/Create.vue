@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Head, router, Link, usePage } from '@inertiajs/vue3';
-import { computed, reactive, ref } from 'vue';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from '@lucide/vue';
 import DatePicker from '@/components/ui/date-picker/DatePicker.vue';
@@ -27,7 +27,7 @@ defineOptions({
 
 const page = usePage();
 const currencySymbol = computed(
-    () => (page.props.branch?.current as any)?.currency_symbol || '$',
+    () => page.props.branch?.current?.currency_symbol || '$',
 );
 const formatCurrency = (amount: number) =>
     formatCurrencyRaw(amount, currencySymbol.value);
@@ -59,7 +59,7 @@ const props = defineProps<{
 const titleOptions = ['Mr.', 'Mrs.', 'Miss', 'Prof.', ''];
 const guestTitle = ref('');
 
-const form = reactive({
+const form = useForm({
     room_type_id: '',
     room_id: '',
     guest_name: '',
@@ -71,7 +71,7 @@ const form = reactive({
     check_in_date:
         props.prefilledDate || new Date().toISOString().split('T')[0],
     check_out_date: '',
-    special_requests: [],
+    special_requests: [] as string[],
     is_group_booking: false,
     group_id: '',
     hotspot_tier_id: '',
@@ -99,11 +99,13 @@ const filteredRooms = computed(() => {
 });
 
 const submit = () => {
-    const data = { ...form };
-    data.guest_name = guestTitle.value
-        ? `${guestTitle.value} ${data.guest_name}`.trim()
-        : data.guest_name;
-    router.post('/reservations', data);
+    form.transform((data) => ({
+        ...data,
+        guest_name: guestTitle.value
+            ? `${guestTitle.value} ${data.guest_name}`.trim()
+            : data.guest_name,
+    }));
+    form.post('/reservations');
 };
 
 const goBack = () => {
@@ -325,7 +327,9 @@ const goBack = () => {
                 <Link href="/reservations">
                     <Button variant="outline">Cancel</Button>
                 </Link>
-                <Button type="submit"> Create Reservation </Button>
+                <Button type="submit" :disabled="form.processing">
+                    Create Reservation
+                </Button>
             </div>
         </form>
     </div>

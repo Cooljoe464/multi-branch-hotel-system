@@ -75,20 +75,45 @@ class SsoController extends Controller
 
         $issuer = $providers[$provider]['issuer'];
 
+        $emailVerified = $profile['email_verified'] ?? false;
+        abort_unless(
+            $emailVerified === true || $emailVerified === 'true' || $emailVerified === 1 || $emailVerified === '1',
+            403,
+            'The identity provider has not verified this email address.',
+        );
+
+        $allowedDomains = config('services.sso.allowed_domains');
+        if (is_array($allowedDomains) && $allowedDomains !== []) {
+            $domain = strtolower((string) substr((string) strrchr($email, '@'), 1));
+            $allowed = array_map(fn (mixed $value): string => strtolower((string) $value), $allowedDomains);
+            abort_unless(in_array($domain, $allowed, true), 403, 'This email domain is not allowed to sign in.');
+        }
+
         $user = User::query()
             ->where('sso_issuer', $issuer)
             ->where('sso_subject', $subject)
             ->first();
 
         if ($user === null) {
-            $user = User::create([
-                'name' => (string) ($profile['name'] ?? $email),
-                'email' => $email,
-                'password' => str()->random(32),
-                'email_verified_at' => now(),
+            // Invite-first: accounts are only created through the invite
+            // acceptance flow. An unknown identity is rejected instead of
+            // being self-provisioned, then linked to the provisioned account
+            // by verified email on first SSO sign-in.
+            $user = User::query()
+                ->whereRaw('lower(email) = ?', [$email])
+                ->first();
+
+            abort_unless(
+                $user instanceof User,
+                403,
+                'Your account has not been provisioned. Ask your administrator for an invitation.',
+            );
+
+            $user->forceFill([
                 'sso_issuer' => $issuer,
                 'sso_subject' => $subject,
-            ]);
+                'email_verified_at' => $user->email_verified_at ?? now(),
+            ])->save();
         }
 
         $this->auth->login($user);
@@ -101,12 +126,16 @@ class SsoController extends Controller
         return redirect()->to($this->redirectAfterLogin());
     }
 
+    /**
+     * The redirect URI is built from the configured application URL, never
+     * from the request Host header, so a forged Host cannot move the OAuth
+     * callback to another origin.
+     */
     private function redirectUri(Request $request): string
     {
-        $host = $request->getHost();
-        $scheme = $request->isSecure() ? 'https' : 'http';
+        $base = rtrim((string) config('app.url'), '/');
 
-        return $scheme.'://'.$host.'/sso/'.$request->route('provider').'/callback';
+        return $base.'/sso/'.$request->route('provider').'/callback';
     }
 
     private function redirectAfterLogin(): string

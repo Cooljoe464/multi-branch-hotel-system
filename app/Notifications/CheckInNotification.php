@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Reservation;
+use App\Services\GuestPortalLink;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -44,7 +45,7 @@ class CheckInNotification extends Notification implements ShouldQueue
             ->line('**Address:** '.($branch->address ?? 'N/A'))
             ->line('**Phone:** '.($branch->phone ?? 'N/A'))
             ->line('**WiFi:** Available in all rooms')
-            ->action('View Your Folio', route('guest.folio', $this->reservation->confirmation_number))
+            ->action('View Your Folio', app(GuestPortalLink::class)->folio($this->reservation))
             ->salutation('Enjoy your stay!');
     }
 }

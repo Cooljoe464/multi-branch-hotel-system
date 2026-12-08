@@ -52,6 +52,7 @@ const form = useForm({
 });
 
 const base = `/branches/${props.branch.id}/guarantees`;
+const deleteRuleForm = useForm();
 
 function submit() {
     form.post(base, {
@@ -230,7 +231,10 @@ function rule(p: Policy, key: string): string {
                             <Button
                                 variant="outline"
                                 size="sm"
-                                @click="router.delete(`${base}/${p.id}`)"
+                                :disabled="deleteRuleForm.processing"
+                                @click="
+                                    deleteRuleForm.delete(`${base}/${p.id}`)
+                                "
                                 >Delete</Button
                             >
                         </td>

@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { usePage } from '@inertiajs/vue3';
 import VueApexCharts from 'vue3-apexcharts';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import ChartCard from '@/components/analytics/ChartCard.vue';
 import { useAppearance } from '@/composables/useAppearance';
+import { resolveBrandChartColor } from '@/lib/brand-colors';
 import { formatDateShort } from '@/lib/dates';
 
 const props = defineProps<{
@@ -15,8 +17,16 @@ const props = defineProps<{
     height?: number;
 }>();
 
+const page = usePage();
 const { resolvedAppearance } = useAppearance();
 const chartKey = ref(0);
+
+const primaryColor = computed(() =>
+    resolveBrandChartColor(
+        page.props.branding?.primary_color,
+        resolvedAppearance.value === 'dark',
+    ),
+);
 
 const chartOptions = computed(() => {
     const isDark = resolvedAppearance.value === 'dark';
@@ -31,7 +41,7 @@ const chartOptions = computed(() => {
             toolbar: { show: false },
             background: 'transparent',
         },
-        colors: ['#6366f1'],
+        colors: [primaryColor.value],
         dataLabels: { enabled: false },
         stroke: { curve: 'smooth' as const, width: 2 },
         fill: {
@@ -48,9 +58,11 @@ const chartOptions = computed(() => {
         },
         xaxis: {
             categories: props.data.map((d) => formatDateShort(d.date)),
+            tickAmount: 7,
             labels: {
                 style: { colors: textColor, fontSize: '11px' },
-                rotate: -45,
+                rotate: 0,
+                hideOverlappingLabels: true,
             },
             axisBorder: { show: false },
             axisTicks: { show: false },
@@ -93,7 +105,7 @@ const series = computed(() => [
 ]);
 
 watch(
-    () => props.data,
+    () => [props.data, primaryColor.value],
     () => {
         chartKey.value++;
     },
@@ -104,20 +116,16 @@ watch(resolvedAppearance, () => {
 </script>
 
 <template>
-    <Card class="border-border shadow-xs">
-        <CardHeader class="pb-2">
-            <CardTitle class="text-foreground text-base font-semibold"
-                >Occupancy Trend</CardTitle
-            >
-        </CardHeader>
-        <CardContent class="pt-0">
-            <VueApexCharts
-                :key="chartKey"
-                type="area"
-                :height="height || 320"
-                :options="chartOptions"
-                :series="series"
-            />
-        </CardContent>
-    </Card>
+    <ChartCard
+        title="Occupancy Trend"
+        subtitle="Daily occupancy percentage vs 70% target"
+    >
+        <VueApexCharts
+            :key="chartKey"
+            type="area"
+            :height="height || 320"
+            :options="chartOptions"
+            :series="series"
+        />
+    </ChartCard>
 </template>

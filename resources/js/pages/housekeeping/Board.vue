@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -71,6 +71,7 @@ const minibarForm = useForm({
     room_id: null as number | null,
     items: [{ name: '', qty: 1, unit_price_minor: 0 }],
 });
+const autoAllocateForm = useForm();
 
 function assign(id: number) {
     assignForm.post(`${base}/tasks/${id}/assign`);
@@ -82,6 +83,10 @@ function complete(id: number) {
 
 function postMinibar() {
     minibarForm.post(`${base}/rooms/${minibarForm.room_id}/minibar`);
+}
+
+function autoAllocate() {
+    autoAllocateForm.post(`${base}/auto-allocate`);
 }
 </script>
 
@@ -99,7 +104,8 @@ function postMinibar() {
             </div>
             <Button
                 variant="outline"
-                @click="router.post(`${base}/auto-allocate`)"
+                :disabled="autoAllocateForm.processing"
+                @click="autoAllocate"
                 >Auto-allocate open tasks</Button
             >
         </div>
@@ -180,7 +186,9 @@ function postMinibar() {
                         min="1"
                     />
                 </div>
-                <Button type="submit">Create task</Button>
+                <Button type="submit" :disabled="taskForm.processing"
+                    >Create task</Button
+                >
             </form>
             <div class="rounded-lg border">
                 <table class="w-full text-sm">
@@ -222,6 +230,7 @@ function postMinibar() {
                                     <Button
                                         variant="outline"
                                         size="sm"
+                                        :disabled="assignForm.processing"
                                         @click="assign(t.id)"
                                         >Assign</Button
                                     >
@@ -236,6 +245,7 @@ function postMinibar() {
                                     <Button
                                         variant="outline"
                                         size="sm"
+                                        :disabled="completeForm.processing"
                                         @click="complete(t.id)"
                                         >Done</Button
                                     >
@@ -293,7 +303,11 @@ function postMinibar() {
                         ><Input v-model="conditionForm.reason" />
                     </div>
                     <div class="flex items-end">
-                        <Button type="submit">Set condition</Button>
+                        <Button
+                            type="submit"
+                            :disabled="conditionForm.processing"
+                            >Set condition</Button
+                        >
                     </div>
                 </form>
                 <form
@@ -342,7 +356,11 @@ function postMinibar() {
                         />
                     </div>
                     <div class="col-span-2 flex items-end">
-                        <Button type="submit">Take out of order</Button>
+                        <Button
+                            type="submit"
+                            :disabled="oooForm.processing"
+                            >Take out of order</Button
+                        >
                     </div>
                 </form>
             </div>
@@ -401,7 +419,11 @@ function postMinibar() {
                             "
                             >Add line</Button
                         >
-                        <Button type="submit">Post to folio</Button>
+                        <Button
+                            type="submit"
+                            :disabled="minibarForm.processing"
+                            >Post to folio</Button
+                        >
                     </div>
                 </form>
             </div>

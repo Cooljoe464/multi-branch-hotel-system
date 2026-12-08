@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Branch;
+use App\Services\Navigation\NavigationBuilder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -33,6 +34,7 @@ class BranchController extends Controller
         $user->update(['branch_id' => $branch->id]);
 
         session(['branch_id' => $branch->id]);
+        session()->forget(NavigationBuilder::PLATFORM_CONSOLE_SESSION_KEY);
 
         return $this->flashSuccess('Switched to '.$branch->name);
     }

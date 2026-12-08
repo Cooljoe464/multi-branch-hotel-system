@@ -32,13 +32,31 @@ const { isCurrentUrl } = useCurrentUrl();
 const { hasRole } = useCan();
 const mobileMenuOpen = ref(false);
 
-const mainNavItems: NavItem[] = [
+const showPropertySwitcher = computed(() => {
+    const branch = page.props.branchContext ?? page.props.branch;
+
+    if (!branch?.current) {
+        return false;
+    }
+
+    return (
+        hasRole('Property Owner') ||
+        hasRole('Branch GM') ||
+        branch.can_switch
+    );
+});
+
+const dashboardHref = computed(
+    () => page.props.navigation?.dashboard?.href ?? dashboard().url,
+);
+
+const mainNavItems = computed<NavItem[]>(() => [
     {
-        title: 'Dashboard',
-        href: dashboard(),
+        title: 'Home',
+        href: dashboardHref.value,
         icon: LayoutGrid,
     },
-];
+]);
 </script>
 
 <template>
@@ -58,7 +76,10 @@ const mainNavItems: NavItem[] = [
                         <Menu v-if="!mobileMenuOpen" class="h-5 w-5" />
                         <X v-else class="h-5 w-5" />
                     </button>
-                    <Link :href="dashboard()" class="flex items-center gap-x-2">
+                    <Link
+                        :href="dashboardHref"
+                        class="flex items-center gap-x-2"
+                    >
                         <AppLogo />
                     </Link>
                 </div>
@@ -87,11 +108,7 @@ const mainNavItems: NavItem[] = [
                 </div>
 
                 <div class="flex items-center gap-2">
-                    <PropertySwitcher
-                        v-if="
-                            hasRole('Global Admin') || hasRole('Property Owner')
-                        "
-                    />
+                    <PropertySwitcher v-if="showPropertySwitcher" />
                     <DropdownMenu>
                         <DropdownMenuTrigger as-child>
                             <button

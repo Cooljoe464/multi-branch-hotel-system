@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
-import { ref, computed } from 'vue';
+import { Head, useForm } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -19,10 +19,18 @@ import {
     Plus,
     Trash2,
     Pencil,
+    Copy,
     Loader2,
     ChevronDown,
     ChevronRight,
 } from '@lucide/vue';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 
 defineOptions({
     layout: {
@@ -37,6 +45,8 @@ defineOptions({
 interface Role {
     id: number;
     name: string;
+    scope_type: 'global' | 'tenant' | 'branch';
+    tenant_id: number | null;
     permissions: string[];
     users_count: number;
     is_system: boolean;
@@ -53,17 +63,23 @@ const props = defineProps<{
     permissions: Record<string, PermissionGroup[]>;
 }>();
 
-const createForm = ref({ name: '' });
+const createForm = useForm({
+    name: '',
+    scope_type: 'branch' as 'tenant' | 'branch',
+});
 const createOpen = ref(false);
+const cloneSource = ref<Role | null>(null);
+const cloneName = ref('');
+const cloneOpen = ref(false);
 const editRole = ref<Role | null>(null);
 const editOpen = ref(false);
 const editPermissions = ref<string[]>([]);
 const expandedGroups = ref<Set<string>>(
     new Set(Object.keys(props.permissions)),
 );
-const creating = ref(false);
-const saving = ref(false);
 const deletingId = ref<number | null>(null);
+const editForm = useForm();
+const cloneForm = useForm();
 
 const groupedPermissions = computed(() => {
     return Object.entries(props.permissions).map(([group, perms]) => ({
@@ -121,26 +137,35 @@ function toggleExpandGroup(group: string) {
 }
 
 function openCreate() {
-    createForm.value = { name: '' };
+    createForm.reset();
+    createForm.name = '';
+    createForm.scope_type = 'branch';
     createOpen.value = true;
 }
 
 function submitCreate() {
-    if (!createForm.value.name.trim()) return;
-    creating.value = true;
-    router.post(
-        '/admin/roles',
-        {
-            name: createForm.value.name,
-            permissions: [],
+    if (!createForm.name.trim()) return;
+    createForm.post('/admin/roles', {
+        onSuccess: () => {
+            createOpen.value = false;
         },
-        {
-            onFinish: () => {
-                creating.value = false;
-                createOpen.value = false;
-            },
+    });
+}
+
+function openClone(role: Role) {
+    cloneSource.value = role;
+    cloneName.value = `${role.name} (Custom)`;
+    cloneOpen.value = true;
+}
+
+function submitClone() {
+    if (!cloneSource.value || !cloneName.value.trim()) return;
+    cloneForm.post(`/admin/roles/${cloneSource.value.id}/clone`, {
+        onSuccess: () => {
+            cloneOpen.value = false;
+            cloneSource.value = null;
         },
-    );
+    });
 }
 
 function openEdit(role: Role) {
@@ -151,27 +176,24 @@ function openEdit(role: Role) {
 
 function submitEdit() {
     if (!editRole.value) return;
-    saving.value = true;
-    router.put(
-        `/admin/roles/${editRole.value.id}`,
-        {
-            permissions: editPermissions.value,
+    editForm.put(`/admin/roles/${editRole.value.id}`, {
+        onSuccess: () => {
+            editOpen.value = false;
+            editRole.value = null;
         },
-        {
-            onFinish: () => {
-                saving.value = false;
-                editOpen.value = false;
-                editRole.value = null;
-            },
+        onFinish: () => {
+            editForm.processing = false;
         },
-    );
+    });
 }
+
+const deleteRoleForm = useForm();
 
 function deleteRole(role: Role) {
     if (!confirm(`Are you sure you want to delete the "${role.name}" role?`))
         return;
     deletingId.value = role.id;
-    router.delete(`/admin/roles/${role.id}`, {
+    deleteRoleForm.delete(`/admin/roles/${role.id}`, {
         onFinish: () => {
             deletingId.value = null;
         },
@@ -207,9 +229,15 @@ function deleteRole(role: Role) {
                             <Shield class="text-muted-foreground h-5 w-5" />
                             {{ role.name }}
                         </CardTitle>
-                        <Badge v-if="role.is_system" variant="secondary"
-                            >System</Badge
-                        >
+                        <div class="flex items-center gap-1.5">
+                            <Badge variant="outline" class="capitalize">{{
+                                role.scope_type
+                            }}</Badge>
+                            <Badge v-if="role.is_system" variant="secondary"
+                                >System</Badge
+                            >
+                            <Badge v-else variant="default">Custom</Badge>
+                        </div>
                     </div>
                 </CardHeader>
                 <CardContent class="space-y-3">
@@ -247,13 +275,26 @@ function deleteRole(role: Role) {
                             class="flex-1"
                             disabled
                         >
-                            All Permissions
+                            Template
+                        </Button>
+                        <Button
+                            v-if="role.scope_type !== 'global'"
+                            variant="outline"
+                            size="sm"
+                            title="Clone role into custom role"
+                            @click="openClone(role)"
+                        >
+                            <Copy class="mr-1 h-3.5 w-3.5" />
+                            Clone
                         </Button>
                         <Button
                             v-if="!role.is_system && role.users_count === 0"
                             variant="outline"
                             size="sm"
-                            :disabled="deletingId === role.id"
+                            :disabled="
+                                deletingId === role.id ||
+                                deleteRoleForm.processing
+                            "
                             @click="deleteRole(role)"
                         >
                             <Loader2
@@ -342,9 +383,9 @@ function deleteRole(role: Role) {
                     <Button variant="outline" @click="editOpen = false"
                         >Cancel</Button
                     >
-                    <Button :disabled="saving" @click="submitEdit">
+                    <Button :disabled="editForm.processing" @click="submitEdit">
                         <Loader2
-                            v-if="saving"
+                            v-if="editForm.processing"
                             class="mr-2 h-4 w-4 animate-spin"
                         />
                         Save Permissions
@@ -368,6 +409,23 @@ function deleteRole(role: Role) {
                             @keyup.enter="submitCreate"
                         />
                     </div>
+                    <div class="grid gap-2">
+                        <Label>Scope</Label>
+                        <Select v-model="createForm.scope_type">
+                            <SelectTrigger class="w-full">
+                                <SelectValue placeholder="Select scope" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="branch"
+                                    >Branch (Single Property)</SelectItem
+                                >
+                                <SelectItem value="tenant"
+                                    >Tenant (All / Multiple
+                                    Properties)</SelectItem
+                                >
+                            </SelectContent>
+                        </Select>
+                    </div>
                     <p class="text-muted-foreground text-sm">
                         You can assign permissions after creating the role.
                     </p>
@@ -377,14 +435,55 @@ function deleteRole(role: Role) {
                         >Cancel</Button
                     >
                     <Button
-                        :disabled="creating || !createForm.name.trim()"
+                        :disabled="
+                            createForm.processing || !createForm.name.trim()
+                        "
                         @click="submitCreate"
                     >
                         <Loader2
-                            v-if="creating"
+                            v-if="createForm.processing"
                             class="mr-2 h-4 w-4 animate-spin"
                         />
                         Create Role
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+        <!-- Clone Role Dialog -->
+        <Dialog :open="cloneOpen" @update:open="cloneOpen = $event">
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>
+                        Clone Role — {{ cloneSource?.name }}
+                    </DialogTitle>
+                </DialogHeader>
+                <div class="space-y-4">
+                    <div class="grid gap-2">
+                        <Label>New Custom Role Name</Label>
+                        <Input
+                            v-model="cloneName"
+                            placeholder="e.g. Custom Front Desk Lead"
+                            @keyup.enter="submitClone"
+                        />
+                    </div>
+                    <p class="text-muted-foreground text-sm">
+                        Copies all permissions from {{ cloneSource?.name }} into
+                        an editable custom role for your organization.
+                    </p>
+                </div>
+                <DialogFooter>
+                    <Button variant="outline" @click="cloneOpen = false"
+                        >Cancel</Button
+                    >
+                    <Button
+                        :disabled="cloneForm.processing || !cloneName.trim()"
+                        @click="submitClone"
+                    >
+                        <Loader2
+                            v-if="cloneForm.processing"
+                            class="mr-2 h-4 w-4 animate-spin"
+                        />
+                        Clone Role
                     </Button>
                 </DialogFooter>
             </DialogContent>

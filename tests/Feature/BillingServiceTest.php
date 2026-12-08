@@ -33,7 +33,7 @@ test('issues a monthly invoice with the plan price, VAT and a frozen line', func
         ->and($invoice->period_end->toDateString())->toBe('2026-12-31')
         ->and($invoice->number)->toBe('HOS-202612-'.$subscription->id)
         ->and($invoice->lines)->toHaveCount(1)
-        ->and($invoice->lines->first()->description)->toBe('Growth plan, December 2026')
+        ->and($invoice->lines->first()->description)->toBe('Growth plan (monthly), December 2026')
         ->and($invoice->lines->first()->amount_minor)->toBe(10_000_000);
 });
 
@@ -225,6 +225,15 @@ test('refuses to pay a void invoice', function () {
         ->toThrow(DomainException::class, 'void');
 });
 
+test('refuses to pay a frozen invoice', function () {
+    $subscription = billedSubscription();
+    $invoice = app(BillingService::class)->generateInvoice($subscription, now());
+    $invoice->update(['status' => BillingInvoice::STATUS_FROZEN]);
+
+    expect(fn () => app(BillingService::class)->reconcilePayment($invoice, 'PAY-9', $invoice->total_minor, 'NGN'))
+        ->toThrow(DomainException::class, 'frozen');
+});
+
 test('a cancelled subscription stays cancelled after a late payment', function () {
     $subscription = billedSubscription(status: Subscription::STATUS_CANCELLED);
     $invoice = app(BillingService::class)->generateInvoice($subscription, now());
@@ -232,4 +241,47 @@ test('a cancelled subscription stays cancelled after a late payment', function (
     app(BillingService::class)->reconcilePayment($invoice, 'PAY-8', $invoice->total_minor, 'NGN');
 
     expect($subscription->fresh()->status)->toBe(Subscription::STATUS_CANCELLED);
+});
+
+test('quotes the invoice amount for a billing period without issuing anything', function () {
+    $subscription = billedSubscription();
+
+    $quote = app(BillingService::class)->quote($subscription, now()->setDate(2026, 12, 15));
+
+    expect($quote)->not->toBeNull()
+        ->and($quote)->toHaveKeys(['subtotal_minor', 'tax_minor', 'total_minor'])
+        ->and($quote['subtotal_minor'])->toBe(10_000_000)
+        ->and($quote['tax_minor'])->toBe(750_000)
+        ->and($quote['total_minor'])->toBe(10_750_000);
+});
+
+test('quotes a contract plan as not billable', function () {
+    expect(app(BillingService::class)->quote(billedSubscription(0), now()))->toBeNull();
+});
+
+test('quotes a mid-cycle plan change with the prorated amount', function () {
+    $subscription = billedSubscription(10_000_000);
+    $newPlan = Plan::factory()->create(['monthly_price_minor' => 20_000_000, 'name' => 'Enterprise', 'currency' => 'NGN']);
+
+    $quote = app(BillingService::class)->quotePlanChange(
+        $subscription,
+        $newPlan,
+        now()->setDate(2026, 11, 1),
+        now()->setDate(2026, 11, 30),
+        now()->setDate(2026, 11, 15),
+    );
+
+    expect($quote)->toBe([
+        'plan_key' => $newPlan->key,
+        'currency' => 'NGN',
+        'amount_minor' => 5_333_334,
+        'old_credit_minor' => 5_333_333,
+        'new_charge_minor' => 10_666_667,
+        'credit_excess_minor' => 0,
+        'tax_minor' => 400_000,
+        'total_minor' => 5_733_334,
+        'days' => 16,
+        'period_start' => '2026-11-01',
+        'period_end' => '2026-11-30',
+    ]);
 });

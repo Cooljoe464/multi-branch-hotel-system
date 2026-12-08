@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
@@ -38,14 +38,18 @@ const getPriorityBadgeClass = (priority: string) => {
 const getTypeLabel = (type: string) =>
     type.replace('_', ' ').replace(/\b\w/g, (l) => l.toUpperCase());
 
+const startTaskForm = useForm();
+const completeTaskForm = useForm({ notes: null as string | null });
+
 const startTask = (task: Task) => {
-    router.post(`/housekeeping/${task.id}/start`);
+    startTaskForm.post(`/housekeeping/${task.id}/start`);
 };
 
 const completeTask = (task: Task) => {
     const notes = prompt('Completion notes (optional):');
     if (notes !== null) {
-        router.post(`/housekeeping/${task.id}/complete`, { notes });
+        completeTaskForm.notes = notes;
+        completeTaskForm.post(`/housekeeping/${task.id}/complete`);
     }
 };
 </script>
@@ -114,6 +118,7 @@ const completeTask = (task: Task) => {
                         v-if="task.status === 'pending'"
                         size="sm"
                         class="flex-1"
+                        :disabled="startTaskForm.processing"
                         @click="startTask(task)"
                     >
                         Start
@@ -123,6 +128,7 @@ const completeTask = (task: Task) => {
                         size="sm"
                         variant="default"
                         class="flex-1"
+                        :disabled="completeTaskForm.processing"
                         @click="completeTask(task)"
                     >
                         Complete

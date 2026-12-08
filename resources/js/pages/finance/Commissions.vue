@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -63,6 +63,22 @@ const payoutForm = useForm({
 
 const base = `/branches/${props.branch.id}/commissions`;
 
+const disputeForm = useForm();
+const resolveForm = useForm();
+const payForm = useForm();
+
+function dispute(id: number) {
+    disputeForm.post(`${base}/accruals/${id}/dispute`);
+}
+
+function resolve(id: number) {
+    resolveForm.post(`${base}/accruals/${id}/resolve`);
+}
+
+function pay(id: number) {
+    payForm.post(`${base}/payouts/${id}/pay`);
+}
+
 function toggleAccrual(id: number) {
     const ids = payoutForm.accrual_ids;
     payoutForm.accrual_ids = ids.includes(id)
@@ -109,7 +125,10 @@ function toggleAccrual(id: number) {
                 <div class="flex items-end">
                     <Button
                         type="submit"
-                        :disabled="!payoutForm.accrual_ids.length"
+                        :disabled="
+                            !payoutForm.accrual_ids.length ||
+                            payoutForm.processing
+                        "
                         >Build payout ({{
                             payoutForm.accrual_ids.length
                         }})</Button
@@ -165,22 +184,16 @@ function toggleAccrual(id: number) {
                                     v-if="a.status === 'accrued'"
                                     variant="outline"
                                     size="sm"
-                                    @click="
-                                        router.post(
-                                            `${base}/accruals/${a.id}/dispute`,
-                                        )
-                                    "
+                                    :disabled="disputeForm.processing"
+                                    @click="dispute(a.id)"
                                     >Dispute</Button
                                 >
                                 <Button
                                     v-else-if="a.status === 'disputed'"
                                     variant="outline"
                                     size="sm"
-                                    @click="
-                                        router.post(
-                                            `${base}/accruals/${a.id}/resolve`,
-                                        )
-                                    "
+                                    :disabled="resolveForm.processing"
+                                    @click="resolve(a.id)"
                                     >Resolve</Button
                                 >
                             </td>
@@ -229,11 +242,8 @@ function toggleAccrual(id: number) {
                                     v-if="p.status === 'pending'"
                                     variant="outline"
                                     size="sm"
-                                    @click="
-                                        router.post(
-                                            `${base}/payouts/${p.id}/pay`,
-                                        )
-                                    "
+                                    :disabled="payForm.processing"
+                                    @click="pay(p.id)"
                                     >Pay</Button
                                 >
                             </td>
@@ -279,7 +289,9 @@ function toggleAccrual(id: number) {
                     </Select>
                 </div>
                 <div class="flex items-end">
-                    <Button type="submit">Save rule</Button>
+                    <Button type="submit" :disabled="ruleForm.processing"
+                        >Save rule</Button
+                    >
                 </div>
             </form>
             <div class="rounded-lg border">

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { router, usePage } from '@inertiajs/vue3';
+import { useForm, usePage } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from '@lucide/vue';
 import { Input } from '@/components/ui/input';
@@ -41,7 +41,7 @@ defineOptions({
 });
 
 const showEditModal = ref(false);
-const form = ref({
+const form = useForm({
     total_room_revenue: String(props.groupLedger.total_room_revenue),
     total_pos_revenue: String(props.groupLedger.total_pos_revenue),
     total_tax: String(props.groupLedger.total_tax),
@@ -54,7 +54,7 @@ const form = ref({
 import { formatCurrency, getCurrencySymbol } from '@/lib/format';
 const page = usePage();
 const branchSymbol = computed(
-    () => (page.props.branch?.current as any)?.currency_symbol || '$',
+    () => page.props.branch?.current?.currency_symbol || '$',
 );
 const resolveSymbol = (code?: string) =>
     getCurrencySymbol(code || 'NGN') || branchSymbol.value;
@@ -62,29 +62,27 @@ const formatMoney = (cents: number, currencyCode?: string) =>
     formatCurrency(cents, resolveSymbol(currencyCode));
 
 const update = () => {
-    router.put(
-        `/group-ledgers/${props.groupLedger.id}`,
-        {
-            total_room_revenue: parseFloat(form.value.total_room_revenue) || 0,
-            total_pos_revenue: parseFloat(form.value.total_pos_revenue) || 0,
-            total_tax: parseFloat(form.value.total_tax) || 0,
-            total_payments: parseFloat(form.value.total_payments) || 0,
-            net_revenue: parseFloat(form.value.net_revenue) || 0,
-            currency_code: form.value.currency_code,
-            exchange_rate_to_group:
-                parseFloat(form.value.exchange_rate_to_group) || 1,
+    form.transform((data) => ({
+        total_room_revenue: parseFloat(data.total_room_revenue) || 0,
+        total_pos_revenue: parseFloat(data.total_pos_revenue) || 0,
+        total_tax: parseFloat(data.total_tax) || 0,
+        total_payments: parseFloat(data.total_payments) || 0,
+        net_revenue: parseFloat(data.net_revenue) || 0,
+        currency_code: data.currency_code,
+        exchange_rate_to_group: parseFloat(data.exchange_rate_to_group) || 1,
+    }));
+    form.put(`/group-ledgers/${props.groupLedger.id}`, {
+        onSuccess: () => {
+            showEditModal.value = false;
         },
-        {
-            onSuccess: () => {
-                showEditModal.value = false;
-            },
-        },
-    );
+    });
 };
+
+const deleteForm = useForm();
 
 const deleteEntry = () => {
     if (confirm('Delete this group ledger entry?')) {
-        router.delete(`/group-ledgers/${props.groupLedger.id}`);
+        deleteForm.delete(`/group-ledgers/${props.groupLedger.id}`);
     }
 };
 

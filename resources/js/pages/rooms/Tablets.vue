@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
@@ -30,8 +30,12 @@ defineOptions({
     },
 });
 
-const wipe = (id: number) =>
-    router.post('/tablet/wipe', { tablet_session_id: id });
+const wipeForm = useForm({ tablet_session_id: null as number | null });
+
+const wipe = (id: number) => {
+    wipeForm.tablet_session_id = id;
+    wipeForm.post('/tablet/wipe');
+};
 </script>
 
 <template>
@@ -101,6 +105,7 @@ const wipe = (id: number) =>
                                 v-if="!s.wiped_at"
                                 size="sm"
                                 variant="outline"
+                                :disabled="wipeForm.processing"
                                 @click="wipe(s.id)"
                                 >Wipe</Button
                             >

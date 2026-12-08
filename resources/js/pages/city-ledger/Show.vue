@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Head, router, usePage } from '@inertiajs/vue3';
+import { Head, useForm, usePage } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from '@lucide/vue';
 import { Input } from '@/components/ui/input';
@@ -38,12 +38,17 @@ defineOptions({
 
 const showChargeModal = ref(false);
 const showPayModal = ref(false);
-const chargeForm = ref({ amount: '', reference: '', notes: '', folio_id: '' });
-const payForm = ref({ amount: '', reference: '', notes: '' });
+const chargeForm = useForm({
+    amount: '',
+    reference: '',
+    notes: '',
+    folio_id: '',
+});
+const payForm = useForm({ amount: '', reference: '', notes: '' });
 import { formatCurrency, getCurrencySymbol } from '@/lib/format';
 const page = usePage();
 const branchSymbol = computed(
-    () => (page.props.branch?.current as any)?.currency_symbol || '$',
+    () => page.props.branch?.current?.currency_symbol || '$',
 );
 const resolveSymbol = (code?: string) =>
     getCurrencySymbol(code || 'NGN') || branchSymbol.value;
@@ -51,32 +56,29 @@ const formatMoney = (cents: number, currencyCode?: string) =>
     formatCurrency(cents, resolveSymbol(currencyCode));
 
 const charge = () => {
-    router.post(
-        `/city-ledger/${props.cityLedgerAccount.id}/charge`,
-        {
-            ...chargeForm.value,
-            amount: parseInt(chargeForm.value.amount) || 0,
-            folio_id: chargeForm.value.folio_id
-                ? parseInt(chargeForm.value.folio_id)
-                : null,
-        },
-        {
+    chargeForm
+        .transform((data) => ({
+            ...data,
+            amount: parseInt(data.amount) || 0,
+            folio_id: data.folio_id ? parseInt(data.folio_id) : null,
+        }))
+        .post(`/city-ledger/${props.cityLedgerAccount.id}/charge`, {
             onSuccess: () => {
                 showChargeModal.value = false;
             },
-        },
-    );
+        });
 };
 const pay = () => {
-    router.post(
-        `/city-ledger/${props.cityLedgerAccount.id}/pay`,
-        { ...payForm.value, amount: parseInt(payForm.value.amount) || 0 },
-        {
+    payForm
+        .transform((data) => ({
+            ...data,
+            amount: parseInt(data.amount) || 0,
+        }))
+        .post(`/city-ledger/${props.cityLedgerAccount.id}/pay`, {
             onSuccess: () => {
                 showPayModal.value = false;
             },
-        },
-    );
+        });
 };
 
 const goBack = () => {
@@ -223,7 +225,11 @@ const goBack = () => {
                                 type="button"
                                 @click="showChargeModal = false"
                                 >Cancel</Button
-                            ><Button type="submit">Post</Button>
+                            ><Button
+                                type="submit"
+                                :disabled="chargeForm.processing"
+                                >Post</Button
+                            >
                         </div></DialogFooter
                     >
                 </form>
@@ -259,7 +265,11 @@ const goBack = () => {
                                 type="button"
                                 @click="showPayModal = false"
                                 >Cancel</Button
-                            ><Button type="submit">Record</Button>
+                            ><Button
+                                type="submit"
+                                :disabled="payForm.processing"
+                                >Record</Button
+                            >
                         </div></DialogFooter
                     >
                 </form>

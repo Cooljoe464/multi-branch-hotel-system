@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Guest;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,11 +20,12 @@ class GdprController extends Controller
             'email' => 'required|email|exists:guests,email',
         ]);
 
-        $guest = Guest::where('email', $request->string('email')->value())->firstOrFail();
-
-        // Verify the guest has reservations in the user's branch
         $user = $request->user();
         abort_unless($user !== null, 401);
+
+        $guest = $this->guestForActor($user, $request->string('email')->value());
+
+        // Verify the guest has reservations in the user's branch
         if (! $user->is_global_admin) {
             $hasAccess = $guest->reservations()
                 ->where('branch_id', $user->branch_id)
@@ -57,11 +60,10 @@ class GdprController extends Controller
 
     public function export(Request $request): Response|JsonResponse
     {
-        $email = $request->string('email')->value();
-        $guest = Guest::with(['preferences', 'reservations'])
-            ->where('email', $email)
-            ->orWhere('email', 'LIKE', '%@deleted.local')
-            ->firstOrFail();
+        $user = $request->user();
+        abort_unless($user !== null, 401);
+
+        $guest = $this->guestForActor($user, $request->string('email')->value());
 
         $data = [
             'guest' => $guest->only([
@@ -79,5 +81,20 @@ class GdprController extends Controller
         return response()->json($data, 200, [
             'Content-Disposition' => 'attachment; filename="guest-export-'.$guest->id.'.json"',
         ]);
+    }
+
+    /**
+     * The guest with this email in a tenant the actor works for; platform
+     * owners may reach any tenant.
+     */
+    private function guestForActor(User $user, string $email): Guest
+    {
+        return Guest::query()
+            ->where('email', $email)
+            ->when(! $user->is_global_admin, fn (Builder $query) => $query->whereIn(
+                'tenant_id',
+                $user->branches()->select('branches.tenant_id'),
+            ))
+            ->firstOrFail();
     }
 }

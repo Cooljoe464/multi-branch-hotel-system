@@ -8,11 +8,13 @@ use App\Models\Reservation;
 use App\Models\RevenueSnapshot;
 use App\Models\Room;
 use App\Models\RoomType;
+use App\Models\User;
 use App\Models\WarehouseManifest;
 use App\Services\AvailabilityService;
 use App\Services\BusinessDateService;
 use App\Services\WarehouseExporter;
 use Database\Seeders\ChartSeeder;
+use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Event;
@@ -90,4 +92,22 @@ it('runs through the job and broadcasts readiness', function () {
     (new WarehouseExportJob($this->businessDate))->handle();
 
     Event::assertDispatched(WarehouseExportReady::class);
+});
+
+it('allows platform owner and platform head to access warehouse while forbidding property owner', function () {
+    $this->seed(RoleSeeder::class);
+
+    $platformOwner = User::factory()->create(['branch_id' => null, 'is_global_admin' => true]);
+    $platformOwner->assignRole('Global Admin');
+
+    $platformHead = User::factory()->create(['branch_id' => null, 'is_global_admin' => false]);
+    $platformHead->assignRole('Platform Head');
+
+    $propertyOwner = User::factory()->create(['branch_id' => $this->branch->id, 'is_global_admin' => false]);
+    $propertyOwner->assignRole('Property Owner');
+    $propertyOwner->branches()->syncWithoutDetaching([$this->branch->id]);
+
+    $this->actingAs($platformOwner)->get(route('warehouse.index'))->assertOk();
+    $this->actingAs($platformHead)->get(route('warehouse.index'))->assertOk();
+    $this->actingAs($propertyOwner)->get(route('warehouse.index'))->assertForbidden();
 });

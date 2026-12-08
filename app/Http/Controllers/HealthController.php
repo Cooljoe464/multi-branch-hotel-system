@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Storage;
@@ -124,33 +125,42 @@ class HealthController extends Controller
 
     /**
      * A backup younger than 26h must exist on R2, otherwise the next
-     * nightly job is already broken.
+     * nightly job is already broken. The object key is never returned:
+     * /readyz is public and the listing is cached so unauthenticated
+     * callers cannot turn the endpoint into a bucket-listing amplifier.
      *
-     * @return array{ok: bool, newest_backup: string|null}
+     * @return array{ok: bool}
      */
     private function checkBackups(): array
     {
         try {
-            $files = [];
-
-            foreach (Storage::disk('r2')->allFiles('/') as $file) {
-                if (str_ends_with($file, '.zip')) {
-                    $files[] = $file;
-                }
-            }
-
-            if ($files === []) {
-                return ['ok' => false, 'newest_backup' => null];
-            }
-
-            sort($files);
-            $newest = end($files);
-
-            $age = time() - Storage::disk('r2')->lastModified($newest);
-
-            return ['ok' => $age < 26 * 3600, 'newest_backup' => $newest];
+            $fresh = Cache::remember(
+                'health:backups-fresh',
+                now()->addMinutes(5),
+                fn (): bool => $this->backupsAreFresh(),
+            );
         } catch (\Throwable) {
-            return ['ok' => false, 'newest_backup' => null];
+            $fresh = $this->backupsAreFresh();
+        }
+
+        return ['ok' => $fresh];
+    }
+
+    private function backupsAreFresh(): bool
+    {
+        try {
+            $files = collect(Storage::disk('r2')->allFiles('/'))
+                ->filter(fn (string $file): bool => str_ends_with($file, '.zip'))
+                ->sort()
+                ->values();
+
+            if ($files->isEmpty()) {
+                return false;
+            }
+
+            return time() - Storage::disk('r2')->lastModified((string) $files->last()) < 26 * 3600;
+        } catch (\Throwable) {
+            return false;
         }
     }
 

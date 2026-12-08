@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Room;
 use App\Services\AnalyticsService;
+use App\Services\Navigation\NavigationBuilder;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,8 +18,16 @@ class DashboardController extends Controller
         $user = $request->user();
         abort_unless($user !== null, 401);
 
-        if ($user->is_global_admin && $user->branch_id === null) {
-            return redirect()->route('platform.subscriptions.index');
+        if ($user->branch_id === null && ($user->is_global_admin || $user->hasAnyPermission([
+            'platform.access.view',
+            'platform.catalog.view',
+            'platform.tenants.view',
+            'platform.billing.manage',
+            'platform.reports.view',
+            'platform.integrations.view',
+            'platform.security.view',
+        ]))) {
+            return redirect(app(NavigationBuilder::class)->homeFor($user));
         }
 
         $branch = $user->currentBranch;
@@ -40,25 +49,41 @@ class DashboardController extends Controller
 
         $kpi = $analytics->getKpiSummary(null, $days, $startDate, $endDate);
 
-        $roomStatusCounts = Room::forBranch($branch->id)
-            ->active()
-            ->select('status', \DB::raw('count(*) as count'))
-            ->groupBy('status')
-            ->pluck('count', 'status')
-            ->toArray();
+        $canFinancials = $user->can('analytics.view') || $user->can('reports.view');
+        $canRooms = $user->can('rooms.view');
 
-        return Inertia::render('Dashboard', [
+        if (! $canFinancials) {
+            unset($kpi['adr'], $kpi['revpar'], $kpi['revenue_7d'], $kpi['revenue_30d'], $kpi['room_type_performance']);
+        }
+
+        $props = [
             'kpi' => $kpi,
             'branch' => $branch,
             'days' => $days,
             'startDate' => $startDate,
             'endDate' => $endDate,
-            'roomStatusCounts' => [
+            'can' => [
+                'financials' => $canFinancials,
+                'rooms' => $canRooms,
+            ],
+        ];
+
+        if ($canRooms) {
+            $roomStatusCounts = Room::forBranch($branch->id)
+                ->active()
+                ->select('status', \DB::raw('count(*) as count'))
+                ->groupBy('status')
+                ->pluck('count', 'status')
+                ->toArray();
+
+            $props['roomStatusCounts'] = [
                 'available' => $roomStatusCounts['available'] ?? 0,
                 'occupied' => $roomStatusCounts['occupied'] ?? 0,
                 'dirty' => $roomStatusCounts['dirty'] ?? 0,
                 'out_of_order' => $roomStatusCounts['out_of_order'] ?? 0,
-            ],
-        ]);
+            ];
+        }
+
+        return Inertia::render('Dashboard', $props);
     }
 }

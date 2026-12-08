@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
@@ -41,8 +41,11 @@ const statusColor: Record<string, string> = {
     cancelled: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300',
 };
 
+const statusForm = useForm({ status: '' });
+
 const updateStatus = (item: KotItem, status: string) => {
-    router.patch(`/kds/items/${item.id}/status`, { status });
+    statusForm.status = status;
+    statusForm.patch(`/kds/items/${item.id}/status`);
 };
 
 let echo: any = null;
@@ -146,6 +149,7 @@ onUnmounted(() => {
                         variant="outline"
                         size="sm"
                         class="flex-1"
+                        :disabled="statusForm.processing"
                         @click="updateStatus(item, 'preparing')"
                         >Start</Button
                     >
@@ -154,6 +158,7 @@ onUnmounted(() => {
                         variant="outline"
                         size="sm"
                         class="flex-1"
+                        :disabled="statusForm.processing"
                         @click="updateStatus(item, 'ready')"
                         >Ready</Button
                     >
@@ -162,6 +167,7 @@ onUnmounted(() => {
                         variant="outline"
                         size="sm"
                         class="flex-1"
+                        :disabled="statusForm.processing"
                         @click="updateStatus(item, 'served')"
                         >Served</Button
                     >
@@ -172,6 +178,7 @@ onUnmounted(() => {
                         "
                         variant="destructive"
                         size="sm"
+                        :disabled="statusForm.processing"
                         @click="updateStatus(item, 'cancelled')"
                         >×</Button
                     >

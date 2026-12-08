@@ -2,15 +2,14 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\GuestPortalController;
 use App\Models\Branch;
 use App\Models\Folio;
 use App\Models\Guest;
 use App\Models\Reservation;
 use App\Models\RoomType;
+use App\Services\GuestPortalLink;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tests\TestCase;
 
 class GuestPortalControllerTest extends TestCase
@@ -37,9 +36,14 @@ class GuestPortalControllerTest extends TestCase
         ]);
     }
 
+    private function signedFolioUrl(): string
+    {
+        return app(GuestPortalLink::class)->folio($this->reservation);
+    }
+
     public function test_folio_page_renders_with_valid_confirmation(): void
     {
-        $folio = Folio::create([
+        Folio::create([
             'branch_id' => $this->branch->id,
             'reservation_id' => $this->reservation->id,
             'folio_number' => 'FOL-GP-001',
@@ -48,7 +52,7 @@ class GuestPortalControllerTest extends TestCase
             'balance' => 0,
         ]);
 
-        $response = $this->get("/guest/folio/{$this->reservation->confirmation_number}");
+        $response = $this->get($this->signedFolioUrl());
 
         $response->assertStatus(200);
         $response->assertInertia(fn (Assert $page) => $page
@@ -61,7 +65,7 @@ class GuestPortalControllerTest extends TestCase
 
     public function test_folio_page_renders_when_no_folio_exists(): void
     {
-        $response = $this->get("/guest/folio/{$this->reservation->confirmation_number}");
+        $response = $this->get($this->signedFolioUrl());
 
         $response->assertStatus(200);
         $response->assertInertia(fn (Assert $page) => $page
@@ -69,6 +73,39 @@ class GuestPortalControllerTest extends TestCase
             ->where('folio', null)
             ->has('reservation')
         );
+    }
+
+    public function test_folio_page_does_not_expose_sensitive_guest_fields(): void
+    {
+        $guest = Guest::factory()->create(['email' => $this->reservation->guest_email]);
+        $this->reservation->update(['guest_id' => $guest->id]);
+
+        $response = $this->get($this->signedFolioUrl());
+
+        $response->assertStatus(200);
+        $response->assertInertia(fn (Assert $page) => $page
+            ->component('guest/Folio')
+            ->has('guest.first_name')
+            ->missing('guest.id_number')
+            ->missing('guest.internal_notes')
+            ->missing('guest.metadata')
+        );
+    }
+
+    public function test_folio_page_requires_a_signed_link_or_unlock(): void
+    {
+        config(['features.guest_portal.email_unlock_until' => now()->subDay()->toDateString()]);
+
+        $this->get("/guest/folio/{$this->reservation->confirmation_number}")
+            ->assertForbidden();
+    }
+
+    public function test_folio_page_redirects_to_lookup_during_transition_window(): void
+    {
+        config(['features.guest_portal.email_unlock_until' => now()->addMonth()->toDateString()]);
+
+        $this->get("/guest/folio/{$this->reservation->confirmation_number}")
+            ->assertRedirect(route('guest.index', ['confirmation' => $this->reservation->confirmation_number]));
     }
 
     public function test_folio_page_returns_404_for_invalid_confirmation(): void
@@ -89,6 +126,10 @@ class GuestPortalControllerTest extends TestCase
             ->component('guest/Folio')
             ->has('reservation')
         );
+
+        // Proving the email unlocks subsequent portal pages for this session.
+        $this->get("/guest/folio/{$this->reservation->confirmation_number}")
+            ->assertOk();
     }
 
     public function test_search_guest_with_invalid_credentials_returns_error(): void
@@ -109,31 +150,6 @@ class GuestPortalControllerTest extends TestCase
         }
 
         $this->get('/guest/folio/NOPE-final')->assertStatus(429);
-    }
-
-    public function test_guest_profile_renders(): void
-    {
-        $guest = Guest::factory()->create([
-            'email' => $this->reservation->guest_email,
-        ]);
-
-        // guestProfile has no route — test via direct controller call
-        $controller = $this->app->make(GuestPortalController::class);
-        $response = $controller->guestProfile($guest->email);
-
-        $this->assertNotNull($response);
-    }
-
-    public function test_guest_profile_returns_null_for_unknown_email(): void
-    {
-        $controller = $this->app->make(GuestPortalController::class);
-
-        try {
-            $controller->guestProfile('unknown@example.com');
-            $this->fail('Expected a 404 for an unknown guest email.');
-        } catch (NotFoundHttpException $e) {
-            $this->assertSame(404, $e->getStatusCode());
-        }
     }
 
     public function test_folio_includes_transactions_sorted_by_created_at(): void
@@ -161,7 +177,7 @@ class GuestPortalControllerTest extends TestCase
             'description' => 'Deposit',
         ]);
 
-        $response = $this->get("/guest/folio/{$this->reservation->confirmation_number}");
+        $response = $this->get($this->signedFolioUrl());
 
         $response->assertStatus(200);
         $response->assertInertia(fn (Assert $page) => $page
@@ -202,7 +218,7 @@ class GuestPortalControllerTest extends TestCase
             'description' => 'Partial payment',
         ]);
 
-        $response = $this->get("/guest/folio/{$this->reservation->confirmation_number}");
+        $response = $this->get($this->signedFolioUrl());
 
         $response->assertStatus(200);
         $response->assertInertia(fn (Assert $page) => $page

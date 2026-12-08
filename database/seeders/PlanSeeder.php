@@ -9,42 +9,35 @@ use Illuminate\Database\Seeder;
 
 class PlanSeeder extends Seeder
 {
+    private const array CORE_FEATURES = [
+        'pms.reservations', 'pms.front_desk', 'operations.housekeeping',
+        'guests.profiles', 'rates.availability', 'finance.folios', 'reports.analytics',
+    ];
+
     /**
      * Launch catalog from spec section 4.2. Prices are illustrative, not
      * approved, in kobo; Enterprise is contract-priced and never auto-invoiced.
+     * Plans carry only the core modules; every other capability is an add-on.
      *
-     * @var array<string, array{name: string, sort: int, price_minor: int, features: list<string>, limits: array<string, int>}>
+     * @var array<string, array{name: string, sort: int, price_minor: int, limits: array<string, int>}>
      */
-    private const CATALOG = [
+    private const array CATALOG = [
         'starter' => [
             'name' => 'Starter',
             'sort' => 1,
             'price_minor' => 3_900_000,
-            'features' => ['pms.reservations', 'pms.front_desk', 'finance.folios'],
             'limits' => ['limits.rooms.max' => 15, 'limits.properties.max' => 1],
         ],
         'growth' => [
             'name' => 'Growth',
             'sort' => 2,
             'price_minor' => 9_900_000,
-            'features' => [
-                'pms.reservations', 'pms.front_desk', 'finance.folios',
-                'pms.group_booking', 'wifi.vouchers',
-            ],
             'limits' => ['limits.rooms.max' => 50, 'limits.properties.max' => 1],
         ],
         'professional' => [
             'name' => 'Professional',
             'sort' => 3,
             'price_minor' => 19_900_000,
-            'features' => [
-                'pms.reservations', 'pms.front_desk', 'finance.folios',
-                'pms.group_booking', 'wifi.vouchers', 'wifi.tier_upsell',
-                'locks.issue', 'pos.sales', 'channels.sync', 'events.bookings',
-                'api.public', 'channels.concierge',
-                'locks.provider.assa_abloy', 'locks.provider.salto', 'locks.provider.duowin',
-                'locks.provider.dormakaba', 'locks.provider.ttlock',
-            ],
             'limits' => [
                 'limits.rooms.max' => 100,
                 'limits.properties.max' => 1,
@@ -56,14 +49,6 @@ class PlanSeeder extends Seeder
             'name' => 'Enterprise',
             'sort' => 4,
             'price_minor' => 0,
-            'features' => [
-                'pms.reservations', 'pms.front_desk', 'finance.folios',
-                'pms.group_booking', 'wifi.vouchers', 'wifi.tier_upsell',
-                'locks.issue', 'pos.sales', 'channels.sync', 'events.bookings',
-                'api.public', 'channels.concierge',
-                'locks.provider.assa_abloy', 'locks.provider.salto', 'locks.provider.duowin',
-                'locks.provider.dormakaba', 'locks.provider.ttlock',
-            ],
             'limits' => [
                 'limits.rooms.max' => 1000,
                 'limits.properties.max' => 50,
@@ -78,21 +63,29 @@ class PlanSeeder extends Seeder
      */
     public function run(): void
     {
+        $marketingByKey = collect(config('marketing.plans', []))->keyBy('key');
+
         foreach (self::CATALOG as $key => $definition) {
+            /** @var array<string, mixed>|null $marketing */
+            $marketing = $marketingByKey->get($key);
+
             $plan = Plan::updateOrCreate(
                 ['key' => $key],
                 [
                     'name' => $definition['name'],
+                    'description' => $marketing['description'] ?? null,
+                    'highlights' => $marketing['highlights'] ?? null,
                     'monthly_price_minor' => $definition['price_minor'],
                     'currency' => 'NGN',
                     'sort_order' => $definition['sort'],
                     'is_active' => true,
+                    'is_enterprise' => (bool) ($marketing['enterprise'] ?? ($key === 'enterprise')),
                 ],
             );
 
             $kept = [];
 
-            foreach ($definition['features'] as $feature) {
+            foreach (self::CORE_FEATURES as $feature) {
                 $this->grant($plan, $feature, PlanEntitlement::TYPE_BOOLEAN, 'true');
                 $kept[] = $feature;
             }

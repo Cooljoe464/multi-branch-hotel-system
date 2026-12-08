@@ -94,7 +94,7 @@ class AuthenticatePublicApiKey
             $request->attributes->set('public_api_key', $key);
             $request->attributes->set('branch', $branch);
 
-            if (! $this->entitlements->allows($tenantId, 'api.public')) {
+            if (! $this->entitlements->allowsForBranch($branch, 'api.public')) {
                 return response()->json(['message' => 'The public API is not enabled for this property.', 'entitlement' => 'api.public'], 403);
             }
 

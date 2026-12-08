@@ -40,12 +40,18 @@ class PaymentConnectionController extends Controller
                 'name' => $connection->name,
                 'provider' => $connection->provider,
                 'mode' => $connection->mode,
+                'checkout_mode' => $connection->checkout_mode ?? 'hosted_redirect',
+                'auth_mode' => $connection->auth_mode ?? 'api_keys',
                 'status' => $connection->status,
                 'is_default' => $connection->is_default,
                 'scope' => $connection->branch_id === null ? 'all_properties' : 'this_property',
                 'merchant_reference' => $connection->merchant_reference,
+                'connected_account_id' => $connection->connected_account_id,
+                'has_public_key' => $connection->public_key !== null,
                 'has_webhook_secret' => $connection->webhook_secret !== null,
-                'webhook_url' => url("/webhooks/{$connection->provider}/{$connection->id}"),
+                'webhook_url' => $connection->auth_mode === 'oauth'
+                    ? url("/webhooks/{$connection->provider}/platform")
+                    : url("/webhooks/{$connection->provider}/{$connection->id}"),
             ])
             ->values();
 
@@ -70,6 +76,8 @@ class PaymentConnectionController extends Controller
                 'last_webhook' => $webhookLast,
             ])->values(),
             'providers' => PaymentConnection::PROVIDERS,
+            'checkoutModes' => PaymentConnection::CHECKOUT_MODES,
+            'oauthProviders' => ['stripe', 'paypal'],
         ]);
     }
 
@@ -77,12 +85,28 @@ class PaymentConnectionController extends Controller
     {
         $branch = $this->branch($request);
 
+        /**
+         * @var array{
+         *     name: string,
+         *     provider: string,
+         *     mode: string,
+         *     checkout_mode?: string|null,
+         *     scope: string,
+         *     secret_key: string,
+         *     public_key?: string|null,
+         *     webhook_secret?: string|null,
+         *     merchant_reference?: string|null,
+         *     is_default?: bool|null
+         * } $data
+         */
         $data = $request->validate([
             'name' => ['required', 'string', 'max:128'],
             'provider' => ['required', Rule::in(PaymentConnection::PROVIDERS)],
             'mode' => ['required', Rule::in(['test', 'live'])],
+            'checkout_mode' => ['nullable', Rule::in(PaymentConnection::CHECKOUT_MODES)],
             'scope' => ['required', Rule::in(['this_property', 'all_properties'])],
             'secret_key' => ['required', 'string', 'max:512'],
+            'public_key' => ['nullable', 'string', 'max:512'],
             'webhook_secret' => ['nullable', 'string', 'max:512'],
             'merchant_reference' => ['nullable', 'string', 'max:128'],
             'is_default' => ['nullable', 'boolean'],
@@ -100,8 +124,11 @@ class PaymentConnectionController extends Controller
                 'branch_id' => $branchId,
                 'provider' => $data['provider'],
                 'mode' => $data['mode'],
+                'checkout_mode' => $data['checkout_mode'] ?? 'hosted_redirect',
+                'auth_mode' => 'api_keys',
                 'name' => $data['name'],
                 'secret_key' => $data['secret_key'],
+                'public_key' => $data['public_key'] ?? null,
                 'webhook_secret' => $data['webhook_secret'] ?? null,
                 'merchant_reference' => $data['merchant_reference'] ?? null,
                 'is_default' => $request->boolean('is_default'),
@@ -116,10 +143,22 @@ class PaymentConnectionController extends Controller
     {
         $this->ensureOwned($this->branch($request), $connection);
 
+        /**
+         * @var array{
+         *     status?: string|null,
+         *     checkout_mode?: string|null,
+         *     is_default?: bool|null,
+         *     secret_key?: string|null,
+         *     public_key?: string|null,
+         *     webhook_secret?: string|null
+         * } $data
+         */
         $data = $request->validate([
             'status' => ['nullable', Rule::in(['active', 'disabled'])],
+            'checkout_mode' => ['nullable', Rule::in(PaymentConnection::CHECKOUT_MODES)],
             'is_default' => ['nullable', 'boolean'],
             'secret_key' => ['nullable', 'string', 'max:512'],
+            'public_key' => ['nullable', 'string', 'max:512'],
             'webhook_secret' => ['nullable', 'string', 'max:512'],
         ]);
 
@@ -130,8 +169,16 @@ class PaymentConnectionController extends Controller
                 $attributes['status'] = $data['status'];
             }
 
+            if (isset($data['checkout_mode'])) {
+                $attributes['checkout_mode'] = $data['checkout_mode'];
+            }
+
             if (! empty($data['secret_key'])) {
                 $attributes['secret_key'] = $data['secret_key'];
+            }
+
+            if (! empty($data['public_key'])) {
+                $attributes['public_key'] = $data['public_key'];
             }
 
             if (! empty($data['webhook_secret'])) {
@@ -169,8 +216,6 @@ class PaymentConnectionController extends Controller
      * Live BYOG diagnostic: pings the hotel's own gateway credentials
      * (stored key or a freshly provided one) and reports account status,
      * mode match and merchant identity.
-     *
-     * @return array<string, mixed>
      */
     public function test(Request $request, PaymentConnection $connection): JsonResponse
     {
@@ -189,7 +234,7 @@ class PaymentConnectionController extends Controller
             ], 200);
         }
 
-        $secretKey = $connection->secret_key;
+        $secretKey = $connection->secret_key ?? $connection->oauth_access_token ?? '';
         if (is_string($request->input('secret_key')) && trim($request->input('secret_key')) !== '') {
             $secretKey = trim($request->input('secret_key'));
         }
@@ -253,18 +298,25 @@ class PaymentConnectionController extends Controller
             'status' => $delivery->status,
             'event' => 'payment.test',
             'delivery_id' => $delivery->id,
-            'consumer_name' => $delivery->consumer?->name,
+            'consumer_name' => $delivery->consumer->name,
             'attempts' => $delivery->attempts,
             'last_error' => $delivery->last_error,
         ]]);
     }
 
+    /**
+     * @return list<int>
+     */
     private function webhookConsumerIds(Branch $branch): array
     {
+        /** @var list<int> $consumerIds */
         $consumerIds = ApiConsumer::query()
             ->where('branch_id', $branch->id)
             ->where('is_active', true)
             ->pluck('id')
+            ->map(fn (mixed $id): int => is_int($id) ? $id : (is_numeric($id) ? (int) $id : 0))
+            ->filter(fn (int $id): bool => $id > 0)
+            ->values()
             ->all();
 
         foreach (ApiConsumer::query()->whereNotNull('branch_ids')->get() as $consumer) {

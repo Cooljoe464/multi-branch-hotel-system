@@ -32,14 +32,10 @@ beforeEach(function () {
 });
 
 it('loads the inventory page via browser', function () {
-    visit('/login')
-        ->type('email', 'globaladmin@test.com')
-        ->type('password', 'password')
-        ->press('Log in')
-        ->wait(3);
+    $page = visit('/login');
 
-    visit('/inventory')
-        ->wait(2)
+    loginThroughBrowser($page, $this->admin)
+        ->navigate('/inventory')
         ->assertSee('Inventory')
         ->assertSee('Add Item');
 });

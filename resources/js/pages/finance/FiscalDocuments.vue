@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 
 interface HeldDocument {
@@ -24,8 +24,10 @@ defineOptions({
     },
 });
 
+const releaseForm = useForm();
+
 function release(documentId: number): void {
-    router.post(
+    releaseForm.post(
         `/branches/${props.branch.id}/fiscal-documents/${documentId}/release`,
     );
 }
@@ -71,7 +73,11 @@ function release(documentId: number): void {
                         <td class="p-3">{{ document.last_error }}</td>
                         <td class="p-3">{{ document.created_at }}</td>
                         <td class="p-3 text-right">
-                            <Button size="sm" @click="release(document.id)">
+                            <Button
+                                size="sm"
+                                :disabled="releaseForm.processing"
+                                @click="release(document.id)"
+                            >
                                 Recheck and release
                             </Button>
                         </td>

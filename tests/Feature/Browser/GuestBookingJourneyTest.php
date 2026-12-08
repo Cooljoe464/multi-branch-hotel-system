@@ -4,6 +4,7 @@ use App\Models\Branch;
 use App\Models\Reservation;
 use App\Models\Room;
 use App\Models\RoomType;
+use App\Services\GuestPortalLink;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -86,6 +87,8 @@ it('creates a reservation through the booking engine', function () {
         ->wait(3)
         ->click($roomType->name)
         ->wait(1)
+        ->click('Continue to Guest Details')
+        ->wait(1)
         ->type('first_name', 'Jane')
         ->type('last_name', 'Smith')
         ->type('email', 'jane@example.com')
@@ -96,7 +99,7 @@ it('creates a reservation through the booking engine', function () {
     $page->wait(2)
         ->check('input[name="terms"]')
         ->wait(1)
-        ->click('Complete Booking')
+        ->click('[data-testid="booking-pay"]')
         ->wait(5)
         ->assertSee('Booking Confirmed');
 
@@ -120,7 +123,7 @@ it('views guest folio after booking', function () {
         'guest_email' => 'folio-test@example.com',
     ]);
 
-    visit("/guest/folio/{$reservation->confirmation_number}")
+    visit(app(GuestPortalLink::class)->folio($reservation))
         ->wait(3)
         ->assertSee($reservation->confirmation_number)
         ->assertSee($branch->name)
@@ -136,7 +139,7 @@ it('performs guest lookup with valid credentials', function () {
         'guest_email' => 'lookup-test@example.com',
     ]);
 
-    visit('/guest/folio/'.$reservation->confirmation_number)
+    visit(app(GuestPortalLink::class)->folio($reservation))
         ->wait(3)
         ->assertSee($reservation->confirmation_number);
 });

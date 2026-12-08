@@ -26,14 +26,12 @@ beforeEach(function () {
     $this->user->branches()->syncWithoutDetaching([$this->branch->id]);
 });
 
-it('logs in and reaches the dashboard', function () {
-    visit('/login')
-        ->type('email', 'frontdesk@test.com')
-        ->type('password', 'password')
-        ->press('Log in')
-        ->wait(3)
-        ->assertPathIs('/dashboard')
-        ->assertSee('Revenue Dashboard');
+it('logs in and reaches the front desk dashboard', function () {
+    $page = visit('/login');
+
+    loginThroughBrowser($page, $this->user)
+        ->assertPathIs('/front-desk')
+        ->assertSee('Front Desk Dashboard');
 });
 
 it('shows correct sidebar nav items for front desk', function () {

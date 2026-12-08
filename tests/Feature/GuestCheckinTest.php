@@ -3,6 +3,7 @@
 use App\Http\Controllers\GuestPortalController;
 use App\Models\Branch;
 use App\Models\Reservation;
+use App\Services\GuestPortalLink;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -13,6 +14,9 @@ beforeEach(function () {
 });
 
 it('rejects a guest check-in link without a valid signature', function () {
+    // Close the transitional email-unlock window so unsigned links fail hard.
+    config(['features.guest_portal.email_unlock_until' => now()->subDay()->toDateString()]);
+
     $reservation = Reservation::factory()->forBranch($this->branch->id)->create();
 
     $this->get("/guest/checkin/{$reservation->confirmation_number}")
@@ -32,14 +36,15 @@ it('renders the guest check-in form for a reservation with a valid signed token'
     ]);
 
     $token = app(GuestPortalController::class)->checkinToken($reservation);
+    $url = app(GuestPortalLink::class)->checkin($reservation, $token);
 
-    $this->get("/guest/checkin/{$reservation->confirmation_number}?token={$token}")
+    $this->get($url)
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('guest/Checkin')
             ->where('reservation.confirmation_number', $reservation->confirmation_number));
 
-    $this->postJson("/guest/checkin/{$reservation->confirmation_number}/submit?token={$token}", [
+    $this->postJson(app(GuestPortalLink::class)->checkinSubmit($reservation, $token), [
         'eta' => now()->toDateString(),
     ])->assertOk();
 });
@@ -51,6 +56,6 @@ it('rejects a check-in token signed for a different reservation', function () {
 
     $other = Reservation::factory()->forBranch($this->branch->id)->create();
 
-    $this->get("/guest/checkin/{$other->confirmation_number}?token={$token}")
+    $this->get(app(GuestPortalLink::class)->checkin($other, $token))
         ->assertForbidden();
 });

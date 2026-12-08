@@ -106,7 +106,7 @@ it('imports guests from excel file', function () {
 });
 
 it('skips duplicate guest emails', function () {
-    Guest::factory()->create(['email' => 'existing@example.com']);
+    Guest::factory()->forBranch($this->branch)->create(['email' => 'existing@example.com']);
 
     $csvContent = "first_name,last_name,email,phone,vip_status\n".
         "John,Doe,existing@example.com,1234567890,none\n";

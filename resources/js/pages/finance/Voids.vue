@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
+import MfaRequiredBanner from '@/components/MfaRequiredBanner.vue';
 
 interface Approval {
     id: number;
@@ -33,12 +34,15 @@ defineOptions({
     },
 });
 
+const approveForm = useForm();
+const rejectForm = useForm();
+
 function approve(id: number) {
-    router.post(`/void-approvals/${id}/approve`);
+    approveForm.post(`/void-approvals/${id}/approve`);
 }
 
 function reject(id: number) {
-    router.post(`/void-approvals/${id}/reject`);
+    rejectForm.post(`/void-approvals/${id}/reject`);
 }
 </script>
 
@@ -54,6 +58,10 @@ function reject(id: number) {
                 rejected.
             </p>
         </div>
+
+        <MfaRequiredBanner
+            action="Approving or rejecting void and refund requests"
+        />
 
         <div class="rounded-lg border">
             <table class="w-full text-sm">
@@ -84,12 +92,14 @@ function reject(id: number) {
                                     variant="outline"
                                     size="sm"
                                     class="mr-2"
+                                    :disabled="approveForm.processing"
                                     @click="approve(a.id)"
                                     >Approve</Button
                                 >
                                 <Button
                                     variant="ghost"
                                     size="sm"
+                                    :disabled="rejectForm.processing"
                                     @click="reject(a.id)"
                                     >Reject</Button
                                 >

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -68,9 +68,17 @@ defineOptions({
 
 const confirmation = ref(props.confirmation);
 const deviceId = ref('');
-const rateForm = ref({ destination_prefix: '', rate_minor_per_min: 0 });
+const rateForm = useForm({ destination_prefix: '', rate_minor_per_min: 0 });
 const secret = ref('');
-const voucherForm = ref({ confirmation_number: '', guest_name: '' });
+const voucherForm = useForm({ confirmation_number: '', guest_name: '' });
+
+const issueKeyForm = useForm({
+    reservation_id: null as number | null,
+    device_id: '',
+});
+const revokeKeyForm = useForm();
+const secretForm = useForm({ cdr_secret: '' });
+const revokeVoucherForm = useForm();
 
 const search = () =>
     router.get(
@@ -78,27 +86,25 @@ const search = () =>
         { confirmation: confirmation.value },
         { preserveState: true },
     );
-const issueKey = () =>
-    router.post(`/branches/${props.branch.id}/mobile-keys`, {
-        reservation_id: props.lookup?.id,
-        device_id: deviceId.value,
-    });
+const issueKey = () => {
+    issueKeyForm.reservation_id = props.lookup?.id ?? null;
+    issueKeyForm.device_id = deviceId.value;
+    issueKeyForm.post(`/branches/${props.branch.id}/mobile-keys`);
+};
 const revokeKey = (id: number) =>
-    router.delete(`/branches/${props.branch.id}/mobile-keys/${id}`);
+    revokeKeyForm.delete(`/branches/${props.branch.id}/mobile-keys/${id}`);
 const saveRate = () =>
-    router.post(`/branches/${props.branch.id}/telecom/rates`, {
-        ...rateForm.value,
-    });
-const saveSecret = () =>
-    router.post(`/branches/${props.branch.id}/telecom/secret`, {
-        cdr_secret: secret.value,
-    });
+    rateForm.post(`/branches/${props.branch.id}/telecom/rates`);
+const saveSecret = () => {
+    secretForm.cdr_secret = secret.value;
+    secretForm.post(`/branches/${props.branch.id}/telecom/secret`);
+};
 const issueVoucher = () =>
-    router.post(`/branches/${props.branch.id}/wifi/vouchers`, {
-        ...voucherForm.value,
-    });
+    voucherForm.post(`/branches/${props.branch.id}/wifi/vouchers`);
 const revokeVoucher = (id: number) =>
-    router.post(`/branches/${props.branch.id}/wifi/vouchers/${id}/revoke`);
+    revokeVoucherForm.post(
+        `/branches/${props.branch.id}/wifi/vouchers/${id}/revoke`,
+    );
 </script>
 
 <template>
@@ -153,7 +159,9 @@ const revokeVoucher = (id: number) =>
                     <Label>Device ID</Label
                     ><Input v-model="deviceId" placeholder="guest-phone-1" />
                 </div>
-                <Button @click="issueKey">Issue Key</Button>
+                <Button :disabled="issueKeyForm.processing" @click="issueKey"
+                    >Issue Key</Button
+                >
             </div>
         </div>
 
@@ -169,7 +177,9 @@ const revokeVoucher = (id: number) =>
                 <Label>Guest name</Label
                 ><Input v-model="voucherForm.guest_name" />
             </div>
-            <Button @click="issueVoucher">Issue & Print</Button>
+            <Button :disabled="voucherForm.processing" @click="issueVoucher"
+                >Issue &amp; Print</Button
+            >
         </div>
         <div class="border-border mb-8 rounded-lg border">
             <table class="w-full caption-bottom text-sm">
@@ -252,7 +262,12 @@ const revokeVoucher = (id: number) =>
                 <Label>CDR secret (min 32 chars)</Label
                 ><Input v-model="secret" type="password" class="w-72" />
             </div>
-            <Button variant="outline" @click="saveSecret">Save Secret</Button>
+            <Button
+                variant="outline"
+                :disabled="secretForm.processing"
+                @click="saveSecret"
+                >Save Secret</Button
+            >
         </div>
         <div class="mb-4 flex items-end gap-3">
             <div class="grid gap-2">
@@ -270,7 +285,12 @@ const revokeVoucher = (id: number) =>
                     min="0"
                 />
             </div>
-            <Button variant="outline" @click="saveRate">Save Rate</Button>
+            <Button
+                variant="outline"
+                :disabled="rateForm.processing"
+                @click="saveRate"
+                >Save Rate</Button
+            >
         </div>
         <div class="border-border rounded-lg border">
             <table class="w-full caption-bottom text-sm">

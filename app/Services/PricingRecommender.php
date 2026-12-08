@@ -163,19 +163,36 @@ class PricingRecommender
 
         $target = (int) round($current * (1 + $upliftBps / 10000) / 100) * 100;
         $floor = $roomType->floor_minor ?? (int) round($current / 2);
+        $branchSettings = $roomType->branch->settings;
+        $ceiling = is_array($branchSettings) && is_int($branchSettings['ai_price_ceiling_minor'] ?? null)
+            ? $branchSettings['ai_price_ceiling_minor']
+            : null;
 
-        return max($floor, $target);
+        $bounded = max($floor, $target);
+
+        return $ceiling !== null ? min($ceiling, $bounded) : $bounded;
     }
 
     private function autoApply(Branch $branch, PriceRecommendation $recommendation): bool
     {
         $settings = $branch->settings;
 
-        if (! is_array($settings) || ($settings['ai_price_auto_apply'] ?? false) !== true) {
+        if (! is_array($settings)) {
             return false;
         }
 
-        return abs($recommendation->deviationBps()) <= self::AUTO_APPLY_BPS;
+        $autopilot = ($settings['ai_price_autopilot'] ?? false) === true;
+        $autoApply = ($settings['ai_price_auto_apply'] ?? false) === true;
+
+        if (! $autopilot && ! $autoApply) {
+            return false;
+        }
+
+        $bandBps = is_int($settings['ai_price_auto_apply_bps'] ?? null) && $settings['ai_price_auto_apply_bps'] > 0
+            ? $settings['ai_price_auto_apply_bps']
+            : self::AUTO_APPLY_BPS;
+
+        return abs($recommendation->deviationBps()) <= $bandBps;
     }
 
     private function assertFreshForecast(PriceRecommendation $recommendation): void

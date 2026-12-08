@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -64,36 +64,32 @@ defineOptions({
 });
 
 const showModal = ref(false);
-const form = ref({ guest_id: '', email: '', reason: '', scope: 'branch' });
+const dnrForm = useForm({
+    guest_id: '' as string,
+    email: '' as string,
+    reason: '' as string,
+    scope: 'branch',
+});
+
+dnrForm.transform((data) => ({
+    ...data,
+    guest_id: data.guest_id ? parseInt(data.guest_id) : null,
+    email: data.email || null,
+}));
 
 const submit = () => {
-    router.post(
-        `/branches/${props.branch.id}/dnr`,
-        {
-            guest_id:
-                form.value.guest_id !== ''
-                    ? parseInt(form.value.guest_id)
-                    : null,
-            email: form.value.email !== '' ? form.value.email : null,
-            reason: form.value.reason,
-            scope: form.value.scope,
+    dnrForm.post(`/branches/${props.branch.id}/dnr`, {
+        onSuccess: () => {
+            showModal.value = false;
+            dnrForm.reset();
         },
-        {
-            onSuccess: () => {
-                showModal.value = false;
-                form.value = {
-                    guest_id: '',
-                    email: '',
-                    reason: '',
-                    scope: 'branch',
-                };
-            },
-        },
-    );
+    });
 };
 
+const deleteDnrForm = useForm();
+
 const destroy = (id: number) =>
-    router.delete(`/branches/${props.branch.id}/dnr/${id}`);
+    deleteDnrForm.delete(`/branches/${props.branch.id}/dnr/${id}`);
 const goToPage = (page: number) =>
     router.get(
         `/branches/${props.branch.id}/dnr`,
@@ -209,19 +205,22 @@ const goToPage = (page: number) =>
                 <form @submit.prevent="submit" class="space-y-4">
                     <div class="grid gap-2">
                         <Label>Guest ID (optional if email given)</Label
-                        ><Input v-model="form.guest_id" inputmode="numeric" />
+                        ><Input
+                            v-model="dnrForm.guest_id"
+                            inputmode="numeric"
+                        />
                     </div>
                     <div class="grid gap-2">
                         <Label>Email (optional if guest given)</Label
-                        ><Input v-model="form.email" type="email" />
+                        ><Input v-model="dnrForm.email" type="email" />
                     </div>
                     <div class="grid gap-2">
                         <Label>Reason</Label
-                        ><Input v-model="form.reason" required />
+                        ><Input v-model="dnrForm.reason" required />
                     </div>
                     <div class="grid gap-2">
                         <Label>Scope</Label>
-                        <Select v-model="form.scope"
+                        <Select v-model="dnrForm.scope"
                             ><SelectTrigger><SelectValue /></SelectTrigger>
                             <SelectContent
                                 ><SelectItem value="branch"

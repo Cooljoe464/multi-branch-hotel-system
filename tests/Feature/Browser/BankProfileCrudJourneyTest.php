@@ -32,14 +32,10 @@ beforeEach(function () {
 });
 
 it('loads the bank profiles page via browser', function () {
-    visit('/login')
-        ->type('email', 'globaladmin@test.com')
-        ->type('password', 'password')
-        ->press('Log in')
-        ->wait(3);
+    $page = visit('/login');
 
-    visit('/bank-profiles')
-        ->wait(2)
+    loginThroughBrowser($page, $this->admin)
+        ->navigate('/bank-profiles')
         ->assertSee('Bank Profiles')
         ->assertSee('Add Bank Profile');
 });

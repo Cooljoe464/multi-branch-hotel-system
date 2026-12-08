@@ -46,6 +46,28 @@ return [
         'webhook_hash' => env('FLUTTERWAVE_WEBHOOK_HASH'),
     ],
 
+    'stripe' => [
+        'secret_key' => env('STRIPE_SECRET_KEY'),
+        'public_key' => env('STRIPE_PUBLIC_KEY'),
+        'client_id' => env('STRIPE_CONNECT_CLIENT_ID'),
+        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
+        'connect_webhook_secret' => env('STRIPE_CONNECT_WEBHOOK_SECRET'),
+        'application_fee_bps' => (int) env('STRIPE_PLATFORM_FEE_BPS', 0),
+    ],
+
+    'paypal' => [
+        'client_id' => env('PAYPAL_CLIENT_ID'),
+        'client_secret' => env('PAYPAL_CLIENT_SECRET'),
+        'mode' => env('PAYPAL_MODE', 'sandbox'),
+        'webhook_id' => env('PAYPAL_WEBHOOK_ID'),
+        'platform_webhook_id' => env('PAYPAL_PLATFORM_WEBHOOK_ID'),
+    ],
+
+    'turnstile' => [
+        'site_key' => env('TURNSTILE_SITE_KEY'),
+        'secret' => env('TURNSTILE_SECRET'),
+    ],
+
     'firs' => [
         'endpoint' => env('FIRS_ENDPOINT'),
         'api_key' => env('FIRS_API_KEY'),
@@ -66,6 +88,7 @@ return [
         'api_key' => env('TERMII_API_KEY'),
         'sender_id' => env('TERMII_SENDER_ID', 'Hospitality'),
         'channel' => env('TERMII_CHANNEL', 'dnd'),
+        'webhook_secret' => env('TERMII_WEBHOOK_SECRET'),
     ],
 
     // Identity OCR vendor (NIN/passport scans). Empty endpoint disables
@@ -132,6 +155,25 @@ return [
                 'model' => env('CONCIERGE_AI_GOOGLE_MODEL', 'gemini-2.0-flash'),
             ],
         ],
+    ],
+
+    // Direct first-party OTA connectivity drivers (used when hotels connect
+    // directly without a third-party channel manager).
+    'booking_com' => [
+        'endpoint' => env('BOOKING_COM_ENDPOINT', 'https://supply-xml.booking.com/hotels/xml'),
+        'username' => env('BOOKING_COM_USERNAME'),
+        'password' => env('BOOKING_COM_PASSWORD'),
+    ],
+
+    'expedia' => [
+        'endpoint' => env('EXPEDIA_ENDPOINT', 'https://services.expediapartnercentral.com/eqc/ar'),
+        'username' => env('EXPEDIA_USERNAME'),
+        'password' => env('EXPEDIA_PASSWORD'),
+    ],
+
+    'airbnb' => [
+        'endpoint' => env('AIRBNB_ENDPOINT', 'https://api.airbnb.com/v2'),
+        'api_key' => env('AIRBNB_API_KEY'),
     ],
 
 ];

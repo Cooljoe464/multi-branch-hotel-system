@@ -16,8 +16,11 @@ use App\Models\ChannelReconciliationRun;
 use App\Models\ChannelReservation;
 use App\Models\PaymentMethod;
 use App\Models\Reservation;
+use App\Services\Channels\AirbnbDriver;
+use App\Services\Channels\BookingComDriver;
 use App\Services\Channels\ChannexDriver;
 use App\Services\Channels\CloudbedsDriver;
+use App\Services\Channels\ExpediaDriver;
 use App\Services\Channels\FailingChannelDriver;
 use App\Services\Channels\LogChannelDriver;
 use App\Services\Channels\RateGainDriver;
@@ -43,6 +46,9 @@ class ChannelService
         'rategain' => RateGainDriver::class,
         'cloudbeds' => CloudbedsDriver::class,
         'channex' => ChannexDriver::class,
+        'booking_com' => BookingComDriver::class,
+        'expedia' => ExpediaDriver::class,
+        'airbnb' => AirbnbDriver::class,
     ];
 
     /**
@@ -51,6 +57,16 @@ class ChannelService
     public static function swapDriver(string $name, string $driver): void
     {
         self::$drivers[$name] = $driver;
+    }
+
+    /**
+     * Registered transports available to channel providers.
+     *
+     * @return list<string>
+     */
+    public static function driverNames(): array
+    {
+        return array_keys(self::$drivers);
     }
 
     public function driverFor(?ChannelProviderModel $provider, string $channel): ChannelDriver

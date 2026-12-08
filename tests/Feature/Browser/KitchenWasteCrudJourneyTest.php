@@ -30,14 +30,10 @@ beforeEach(function () {
 });
 
 it('loads the kitchen waste page via browser', function () {
-    visit('/login')
-        ->type('email', 'globaladmin@test.com')
-        ->type('password', 'password')
-        ->press('Log in')
-        ->wait(3);
+    $page = visit('/login');
 
-    visit('/kitchen/waste')
-        ->wait(2)
+    loginThroughBrowser($page, $this->admin)
+        ->navigate('/kitchen/waste')
         ->assertSee('Waste');
 });
 

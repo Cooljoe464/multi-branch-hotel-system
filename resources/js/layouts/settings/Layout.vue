@@ -12,11 +12,17 @@ import { computed } from 'vue';
 
 const page = usePage();
 const permissions = computed(() => page.props.auth.permissions as string[]);
-const isGlobalAdmin = computed(() =>
+const isPlatformOwner = computed(
+    () => page.props.navigation?.is_platform_owner === true,
+);
+const canManageBranches = computed(() =>
     permissions.value.includes('branches.manage'),
 );
 const canManageOutlets = computed(() =>
     permissions.value.includes('outlets.manage'),
+);
+const canManageChannels = computed(() =>
+    permissions.value.includes('channels.manage'),
 );
 
 const sidebarNavItems = computed<NavItem[]>(() => {
@@ -35,34 +41,63 @@ const sidebarNavItems = computed<NavItem[]>(() => {
         },
     ];
 
-    if (isGlobalAdmin.value) {
+    if (isPlatformOwner.value) {
         items.push({
             title: 'Branding',
             href: editBranding(),
         });
         items.push({
+            title: 'Marketing site',
+            href: '/settings/marketing',
+        });
+        items.push({
+            title: 'SEO & metadata',
+            href: '/settings/seo',
+        });
+        items.push({
+            title: 'Sitemap',
+            href: '/settings/sitemap',
+        });
+        items.push({
             title: 'Currency',
             href: '/settings/currency',
         });
+    } else {
+        if (canManageBranches.value) {
+            items.push({
+                title: 'Door lock gateway',
+                href: '/settings/door-lock',
+            });
+        }
+
+        if (canManageOutlets.value) {
+            items.push({
+                title: 'Cashier POS Access',
+                href: '/settings/cashier-outlets',
+            });
+        }
+
+        if (permissions.value.includes('yield_rules.view')) {
+            items.push({
+                title: 'Yield Rules',
+                href: '/yield-rules',
+            });
+        }
+
+        if (permissions.value.includes('rate_overrides.view')) {
+            items.push({
+                title: 'Rate Overrides',
+                href: '/rate-overrides',
+            });
+        }
     }
 
-    if (canManageOutlets.value) {
+    if (canManageChannels.value) {
         items.push({
-            title: 'Cashier POS Access',
-            href: '/settings/cashier-outlets',
+            title: 'Channel manager',
+            href: '/settings/channel-manager',
         });
     }
-
-    items.push(
-        {
-            title: 'Yield Rules',
-            href: '/yield-rules',
-        },
-        {
-            title: 'Rate Overrides',
-            href: '/rate-overrides',
-        },
-    );
 
     return items;
 });

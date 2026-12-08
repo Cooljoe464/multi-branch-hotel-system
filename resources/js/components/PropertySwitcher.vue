@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { router, usePage } from '@inertiajs/vue3';
+import { useForm, usePage } from '@inertiajs/vue3';
 import { Building2, Check, ChevronsUpDown, Loader2 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { toast } from 'vue-sonner';
@@ -12,16 +12,21 @@ import {
     DropdownMenuSeparator,
     DropdownMenuItem,
 } from '@/components/ui/dropdown-menu';
-import { purgeOfflineData } from '@/lib/offlineSync';
 import type { BranchContext } from '@/types/hms';
 
 const page = usePage();
-const branchContext = computed(() => page.props.branch as BranchContext | null);
+const branchContext = computed(
+    () =>
+        (page.props.branchContext ??
+            page.props.branch) as BranchContext | null,
+);
 const isLoading = ref(false);
 
 const currentBranch = computed(() => branchContext.value?.current);
 const availableBranches = computed(() => branchContext.value?.available ?? []);
 const canSwitch = computed(() => branchContext.value?.can_switch ?? false);
+
+const switchForm = useForm({ branch_id: 0 });
 
 async function switchBranch(branchId: number): Promise<void> {
     if (branchId === currentBranch.value?.id) {
@@ -29,24 +34,28 @@ async function switchBranch(branchId: number): Promise<void> {
     }
 
     isLoading.value = true;
+
     try {
-        await purgeOfflineData('tenant_switch');
-    } catch {
+        const csrfToken =
+            document
+                .querySelector('meta[name="csrf-token"]')
+                ?.getAttribute('content') ?? undefined;
+        const { prepareForBranchSwitch } = await import('@/lib/offlineSync');
+        await prepareForBranchSwitch(csrfToken);
+    } catch (error) {
+        console.error('Failed to prepare offline data for branch switch:', error);
         isLoading.value = false;
         toast.error('Could not clear offline data. Property was not switched.');
         return;
     }
 
-    router.post(
-        switchMethod.url(),
-        { branch_id: branchId },
-        {
-            preserveScroll: true,
-            onFinish: () => {
-                isLoading.value = false;
-            },
+    switchForm.branch_id = branchId;
+    switchForm.post(switchMethod.url(), {
+        preserveScroll: true,
+        onFinish: () => {
+            isLoading.value = false;
         },
-    );
+    });
 }
 </script>
 
@@ -55,6 +64,7 @@ async function switchBranch(branchId: number): Promise<void> {
         <DropdownMenuTrigger as-child>
             <button
                 type="button"
+                data-testid="property-switcher"
                 class="hover:bg-accent flex items-center gap-2 rounded-lg px-2 py-1.5 focus:outline-none disabled:opacity-60"
                 :disabled="isLoading"
                 aria-haspopup="menu"
@@ -92,6 +102,7 @@ async function switchBranch(branchId: number): Promise<void> {
                 v-for="branch in availableBranches"
                 :key="branch.id"
                 class="flex cursor-pointer items-center gap-2"
+                :disabled="switchForm.processing"
                 @click="switchBranch(branch.id)"
             >
                 <Building2 class="text-muted-foreground h-4 w-4 shrink-0" />

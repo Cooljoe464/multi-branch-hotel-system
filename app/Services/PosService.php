@@ -171,6 +171,10 @@ class PosService
                     $menuItem = MenuItem::find($menuItemId);
 
                     if ($menuItem) {
+                        // Portion stock gate: blocks the line when the
+                        // menu item has no sellable quantity left.
+                        (new MenuItemStockService)->decrement($menuItem, $qty);
+
                         // Cost-aware depletion: blocks on stock-out and
                         // journals COGS (legacy terminal flow keeps the
                         // plain deductIngredients path).

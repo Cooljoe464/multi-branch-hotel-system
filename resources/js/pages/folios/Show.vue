@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import { useCurrency } from '@/composables/useCurrency';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from '@lucide/vue';
@@ -116,46 +117,36 @@ const showWindowModal = ref(false);
 const showSplitModal = ref(false);
 const selectedTransaction = ref<Transaction | null>(null);
 
-const childForm = ref({ description: '', reservation_id: '' });
-const transferForm = ref({ target_folio_id: '' });
-const chargeForm = ref({
+const childForm = useForm({
+    description: '',
+    reservation_id: '',
+});
+const transferForm = useForm({ target_folio_id: '' });
+const chargeForm = useForm({
     category: 'misc',
     description: '',
     amount: 0,
     tax_rate_bps: 750,
 });
-const paymentForm = ref({ amount: 0, method: 'cash', reference: '' });
-const disputeForm = ref({ transaction_id: null as number | null, reason: '' });
-const windowForm = ref({ code: '', payer_type: 'guest' });
-const splitForm = ref({
+const paymentForm = useForm({ amount: 0, method: 'cash', reference: '' });
+const disputeForm = useForm({
+    transaction_id: null as number | null,
+    reason: '',
+});
+const windowForm = useForm({ code: '', payer_type: 'guest' });
+const splitForm = useForm({
     legs: [
         { window_code: 'room', percent_bps: 5000 },
         { window_code: 'incidentals', percent_bps: 5000 },
     ],
 });
+const checkoutForm = useForm();
 
 import { formatCurrency as formatCurrencyRaw } from '@/lib/format';
 import { formatDate, formatDateTime } from '@/lib/dates';
-const page = usePage();
-const branchSymbol = computed(
-    () => (page.props.branch?.current as any)?.currency_symbol || '$',
-);
+const { symbolFor } = useCurrency();
 const recordCurrencyCode = computed(() => props.folio.currency_code || 'NGN');
-const currencySymbol = computed(() => {
-    const code = recordCurrencyCode.value;
-    const symbols: Record<string, string> = {
-        NGN: '₦',
-        USD: '$',
-        EUR: '€',
-        GBP: '£',
-        CAD: 'C$',
-        AUD: 'A$',
-        SGD: 'S$',
-        INR: '₹',
-        AED: 'د.إ',
-    };
-    return symbols[code] || branchSymbol.value;
-});
+const currencySymbol = computed(() => symbolFor(recordCurrencyCode.value));
 const formatCurrency = (amount: number) =>
     formatCurrencyRaw(amount, currencySymbol.value);
 
@@ -212,28 +203,29 @@ const getCategoryLabel = (category: string) => {
     return labels[category] || category;
 };
 
-const debitsTotal = () => {
+const debitsTotal = computed(() => {
     return props.transactions
         .filter((t) => t.type === 'debit' && !t.is_voided)
         .reduce((sum, t) => sum + t.amount, 0);
-};
+});
 
-const creditsTotal = () => {
+const creditsTotal = computed(() => {
     return props.transactions
         .filter((t) => t.type === 'credit' && !t.is_voided)
         .reduce((sum, t) => sum + t.amount, 0);
-};
+});
 
 const openDisputeModal = (transaction?: Transaction) => {
-    disputeForm.value = { transaction_id: transaction?.id ?? null, reason: '' };
+    disputeForm.transaction_id = transaction?.id ?? null;
+    disputeForm.reason = '';
     showDisputeModal.value = true;
 };
 
 const submitCreateChild = () => {
-    router.post(`/folios/${props.folio.id}/child`, childForm.value, {
+    childForm.post(`/folios/${props.folio.id}/child`, {
         onSuccess: () => {
             showCreateChildModal.value = false;
-            childForm.value = { description: '', reservation_id: '' };
+            childForm.reset();
         },
     });
 };
@@ -245,47 +237,41 @@ const openTransferModal = (transaction: Transaction) => {
 
 const submitTransfer = () => {
     if (!selectedTransaction.value) return;
-    router.post(
+    transferForm.post(
         `/folios/transactions/${selectedTransaction.value.id}/transfer`,
-        transferForm.value,
         {
             onSuccess: () => {
                 showTransferModal.value = false;
                 selectedTransaction.value = null;
-                transferForm.value = { target_folio_id: '' };
+                transferForm.reset();
             },
         },
     );
 };
 
 const submitCharge = () => {
-    router.post(`/folios/${props.folio.id}/charges`, chargeForm.value, {
+    chargeForm.post(`/folios/${props.folio.id}/charges`, {
         onSuccess: () => {
             showChargeModal.value = false;
-            chargeForm.value = {
-                category: 'misc',
-                description: '',
-                amount: 0,
-                tax_rate_bps: 750,
-            };
+            chargeForm.reset();
         },
     });
 };
 
 const submitPayment = () => {
-    router.post(`/folios/${props.folio.id}/payments`, paymentForm.value, {
+    paymentForm.post(`/folios/${props.folio.id}/payments`, {
         onSuccess: () => {
             showPaymentModal.value = false;
-            paymentForm.value = { amount: 0, method: 'cash', reference: '' };
+            paymentForm.reset();
         },
     });
 };
 
 const submitWindow = () => {
-    router.post(`/folios/${props.folio.id}/windows`, windowForm.value, {
+    windowForm.post(`/folios/${props.folio.id}/windows`, {
         onSuccess: () => {
             showWindowModal.value = false;
-            windowForm.value = { code: '', payer_type: 'guest' };
+            windowForm.reset();
         },
     });
 };
@@ -297,9 +283,8 @@ const openSplitModal = (transaction: Transaction) => {
 
 const submitSplit = () => {
     if (!selectedTransaction.value) return;
-    router.post(
+    splitForm.post(
         `/transactions/${selectedTransaction.value.id}/split`,
-        { legs: splitForm.value.legs },
         {
             onSuccess: () => {
                 showSplitModal.value = false;
@@ -310,10 +295,10 @@ const submitSplit = () => {
 };
 
 const submitDispute = () => {
-    router.post(`/folios/${props.folio.id}/disputes`, disputeForm.value, {
+    disputeForm.post(`/folios/${props.folio.id}/disputes`, {
         onSuccess: () => {
             showDisputeModal.value = false;
-            disputeForm.value = { transaction_id: null, reason: '' };
+            disputeForm.reset();
         },
     });
 };
@@ -324,7 +309,7 @@ const checkout = () => {
             'Checkout this folio? This will settle the balance and close it.',
         )
     ) {
-        router.post(`/folios/${props.folio.id}/checkout`);
+        checkoutForm.post(`/folios/${props.folio.id}/checkout`);
     }
 };
 
@@ -393,6 +378,7 @@ const printBill = () => {
                     variant="default"
                     class="bg-green-600 hover:bg-green-700"
                     @click="checkout"
+                    :disabled="checkoutForm.processing"
                     >Checkout</Button
                 >
                 <Button
@@ -427,7 +413,7 @@ const printBill = () => {
             <div class="bg-card rounded-lg p-4 shadow">
                 <div class="text-muted-foreground text-sm">Total Debits</div>
                 <div class="text-lg font-bold text-red-600 dark:text-red-400">
-                    {{ formatCurrency(debitsTotal()) }}
+                    {{ formatCurrency(debitsTotal) }}
                 </div>
             </div>
             <div class="bg-card rounded-lg p-4 shadow">
@@ -930,7 +916,11 @@ const printBill = () => {
                             @click="showChargeModal = false"
                             >Cancel</Button
                         >
-                        <Button type="submit">Post Charge</Button>
+                        <Button
+                            type="submit"
+                            :disabled="chargeForm.processing"
+                            >Post Charge</Button
+                        >
                     </DialogFooter>
                 </form>
             </DialogContent>
@@ -985,7 +975,11 @@ const printBill = () => {
                             @click="showPaymentModal = false"
                             >Cancel</Button
                         >
-                        <Button type="submit">Record Payment</Button>
+                        <Button
+                            type="submit"
+                            :disabled="paymentForm.processing"
+                            >Record Payment</Button
+                        >
                     </DialogFooter>
                 </form>
             </DialogContent>
@@ -1018,7 +1012,11 @@ const printBill = () => {
                             @click="showDisputeModal = false"
                             >Cancel</Button
                         >
-                        <Button type="submit">Submit Dispute</Button>
+                        <Button
+                            type="submit"
+                            :disabled="disputeForm.processing"
+                            >Submit Dispute</Button
+                        >
                     </DialogFooter>
                 </form>
             </DialogContent>
@@ -1059,7 +1057,11 @@ const printBill = () => {
                             @click="showCreateChildModal = false"
                             >Cancel</Button
                         >
-                        <Button type="submit">Create</Button>
+                        <Button
+                            type="submit"
+                            :disabled="childForm.processing"
+                            >Create</Button
+                        >
                     </DialogFooter>
                 </form>
             </DialogContent>
@@ -1109,7 +1111,11 @@ const printBill = () => {
                             @click="showTransferModal = false"
                             >Cancel</Button
                         >
-                        <Button type="submit">Transfer</Button>
+                        <Button
+                            type="submit"
+                            :disabled="transferForm.processing"
+                            >Transfer</Button
+                        >
                     </DialogFooter>
                 </form>
             </DialogContent>
@@ -1151,7 +1157,11 @@ const printBill = () => {
                             @click="showWindowModal = false"
                             >Cancel</Button
                         >
-                        <Button type="submit">Create</Button>
+                        <Button
+                            type="submit"
+                            :disabled="windowForm.processing"
+                            >Create</Button
+                        >
                     </DialogFooter>
                 </form>
             </DialogContent>
@@ -1201,7 +1211,11 @@ const printBill = () => {
                             @click="showSplitModal = false"
                             >Cancel</Button
                         >
-                        <Button type="submit">Split</Button>
+                        <Button
+                            type="submit"
+                            :disabled="splitForm.processing"
+                            >Split</Button
+                        >
                     </DialogFooter>
                 </form>
             </DialogContent>

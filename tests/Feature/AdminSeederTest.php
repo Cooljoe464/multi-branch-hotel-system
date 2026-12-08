@@ -13,5 +13,7 @@ test('admin seeder creates a platform owner with global admin role', function ()
 
     expect($owner)->not->toBeNull()
         ->and($owner->is_global_admin)->toBeTrue()
-        ->and($owner->hasRole('Global Admin'))->toBeTrue();
+        ->and($owner->hasRole('Global Admin'))->toBeTrue()
+        ->and(User::where('is_global_admin', true)->count())->toBe(1)
+        ->and(User::where('email', 'admin@hotel.com')->exists())->toBeFalse();
 });

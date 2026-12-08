@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { router, usePage } from '@inertiajs/vue3';
+import { useForm, usePage } from '@inertiajs/vue3';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -37,11 +37,11 @@ defineOptions({
 
 const page = usePage();
 const branchCurrencyCode = computed(
-    () => (page.props.branch?.current as any)?.currency_code || 'NGN',
+    () => page.props.branch?.current?.currency_code || 'NGN',
 );
 const showModal = ref(false);
 const editing = ref<BankProfile | null>(null);
-const form = ref({
+const form = useForm({
     bank_name: '',
     account_number: '',
     account_name: '',
@@ -53,41 +53,36 @@ const form = ref({
 
 const submit = () => {
     if (editing.value) {
-        router.put(`/bank-profiles/${editing.value.id}`, form.value, {
+        form.put(`/bank-profiles/${editing.value.id}`, {
             onSuccess: () => {
                 showModal.value = false;
                 editing.value = null;
             },
         });
     } else {
-        router.post('/bank-profiles', form.value, {
+        form.post('/bank-profiles', {
             onSuccess: () => {
                 showModal.value = false;
-                form.value = {
-                    bank_name: '',
-                    account_number: '',
-                    account_name: '',
-                    swift_code: '',
-                    sort_code: '',
-                    currency_code: branchCurrencyCode.value,
-                    is_default: false,
-                };
+                form.reset();
             },
         });
     }
 };
 const openEdit = (bp: BankProfile) => {
     editing.value = bp;
-    form.value = {
-        ...bp,
-        swift_code: bp.swift_code ?? '',
-        sort_code: bp.sort_code ?? '',
-    };
+    form.bank_name = bp.bank_name;
+    form.account_number = bp.account_number;
+    form.account_name = bp.account_name;
+    form.swift_code = bp.swift_code ?? '';
+    form.sort_code = bp.sort_code ?? '';
+    form.currency_code = bp.currency_code;
+    form.is_default = bp.is_default;
     showModal.value = true;
 };
+const deleteForm = useForm();
 const deleteItem = (bp: BankProfile) => {
     if (confirm(`Delete ${bp.bank_name}?`))
-        router.delete(`/bank-profiles/${bp.id}`);
+        deleteForm.delete(`/bank-profiles/${bp.id}`);
 };
 </script>
 
@@ -170,6 +165,7 @@ const deleteItem = (bp: BankProfile) => {
                                 ><Button
                                     variant="destructive"
                                     size="sm"
+                                    :disabled="deleteForm.processing"
                                     @click="deleteItem(bp)"
                                     >×</Button
                                 >
@@ -240,9 +236,11 @@ const deleteItem = (bp: BankProfile) => {
                                 type="button"
                                 @click="showModal = false"
                                 >Cancel</Button
-                            ><Button type="submit">{{
-                                editing ? 'Save' : 'Create'
-                            }}</Button>
+                            ><Button
+                                type="submit"
+                                :disabled="form.processing"
+                            >{{ editing ? 'Save' : 'Create' }}</Button
+                            >
                         </div></DialogFooter
                     >
                 </form>

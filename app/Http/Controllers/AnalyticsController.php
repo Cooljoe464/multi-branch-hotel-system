@@ -57,8 +57,16 @@ class AnalyticsController extends Controller
      * branches of a tenant, or across consented tenants for the platform
      * portfolio. Cross-tenant aggregation requires the target tenant to
      * have opted in via tenant-level portfolio consent.
+     *
+     * @return array{
+     *     summary: array<string, mixed>,
+     *     days: int,
+     *     startDate: ?string,
+     *     endDate: ?string,
+     *     tenantId: int|null,
+     * }
      */
-    public function portfolio(Request $request): JsonResponse
+    private function resolvePortfolioContext(Request $request): array
     {
         $user = $request->user();
         abort_unless($user !== null, 401);
@@ -76,24 +84,53 @@ class AnalyticsController extends Controller
 
         if ($isGlobalAdmin && $requestedTenantId === null) {
             $summary = $portfolio->portfolioSummary($portfolio->consentedTenantIds(), $date, $days);
+        } else {
+            $tenantId = $isGlobalAdmin
+                ? (int) ($requestedTenantId ?? $user->currentBranch?->tenant_id)
+                : ($requestedTenantId ?? $user->currentBranch?->tenant_id);
 
-            return response()->json($summary);
+            $tenant = Tenant::query()->find($tenantId);
+
+            abort_unless($tenant !== null, 404);
+
+            if (! $isGlobalAdmin && $requestedTenantId !== null && (int) $tenant->id !== (int) $user->currentBranch?->tenant_id) {
+                abort_unless($tenant->portfolio_analytics_consent, 403, 'Cross-tenant portfolio reporting consent is required.');
+            }
+
+            $summary = $portfolio->tenantSummary((int) $tenant->id, $date, $days);
         }
 
-        $tenantId = $isGlobalAdmin
-            ? (int) ($requestedTenantId ?? $user->currentBranch?->tenant_id)
-            : ($requestedTenantId ?? $user->currentBranch?->tenant_id);
+        return [
+            'summary' => $summary,
+            'days' => $days,
+            'startDate' => $startDate !== '' ? $startDate : null,
+            'endDate' => $endDate !== '' ? $endDate : null,
+            'tenantId' => $summary['tenant_id'] !== null ? (int) $summary['tenant_id'] : null,
+        ];
+    }
 
-        $tenant = Tenant::query()->find($tenantId);
+    /**
+     * Portfolio roll-up page props for the blended analytics screen.
+     *
+     * @return array<string, mixed>
+     */
+    public function portfolioIndex(Request $request): Response
+    {
+        $context = $this->resolvePortfolioContext($request);
 
-        abort_unless($tenant !== null, 404);
+        return Inertia::render('analytics/Portfolio', $context);
+    }
 
-        if (! $isGlobalAdmin && $requestedTenantId !== null && (int) $tenant->id !== (int) $user->currentBranch?->tenant_id) {
-            abort_unless($tenant->portfolio_analytics_consent, 403, 'Cross-tenant portfolio reporting consent is required.');
-        }
+    /**
+     * Portfolio roll-up: blended occupancy, ADR and RevPAR across the
+     * branches of a tenant, or across consented tenants for the platform
+     * portfolio. Cross-tenant aggregation requires the target tenant to
+     * have opted in via tenant-level portfolio consent.
+     */
+    public function portfolio(Request $request): JsonResponse
+    {
+        $context = $this->resolvePortfolioContext($request);
 
-        $summary = $portfolio->tenantSummary((int) $tenant->id, $date, $days);
-
-        return response()->json($summary);
+        return response()->json($context['summary']);
     }
 }

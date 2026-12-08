@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { Head, router, Link, usePage } from '@inertiajs/vue3';
+import { Head, router, Link, useForm, usePage } from '@inertiajs/vue3';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,7 +24,7 @@ import { getCurrencySymbol } from '@/lib/format';
 
 const page = usePage();
 const branchSymbol = computed(
-    () => (page.props.branch?.current as any)?.currency_symbol || '$',
+    () => page.props.branch?.current?.currency_symbol || '$',
 );
 const resolveSymbol = (code?: string) =>
     getCurrencySymbol(code || 'NGN') || branchSymbol.value;
@@ -96,14 +96,19 @@ const selectedTicket = ref<MaintenanceTicket | null>(null);
 const showAssignModal = ref(false);
 const showCompleteModal = ref(false);
 
-const assignForm = ref({
+const assignForm = useForm({
     assigned_to: '',
 });
 
-const completeForm = ref({
+const completeForm = useForm({
     resolution_notes: '',
     actual_cost: '',
 });
+
+const startForm = useForm();
+const lockForm = useForm();
+const unlockForm = useForm();
+const deleteForm = useForm();
 
 const filterForm = ref({
     status: props.filters.status || '',
@@ -165,69 +170,59 @@ const getCategoryLabel = (category: string) => {
 
 const openAssign = (ticket: MaintenanceTicket) => {
     selectedTicket.value = ticket;
-    assignForm.value.assigned_to = ticket.assignee?.id?.toString() || '';
+    assignForm.assigned_to = ticket.assignee?.id?.toString() || '';
     showAssignModal.value = true;
 };
 
 const submitAssign = () => {
     if (!selectedTicket.value) return;
-    router.put(
-        `/maintenance/${selectedTicket.value.id}`,
-        {
-            assigned_to: assignForm.value.assigned_to || null,
+    assignForm.transform((data) => ({
+        assigned_to: data.assigned_to || null,
+    }));
+    assignForm.put(`/maintenance/${selectedTicket.value.id}`, {
+        onSuccess: () => {
+            showAssignModal.value = false;
+            selectedTicket.value = null;
         },
-        {
-            onSuccess: () => {
-                showAssignModal.value = false;
-                selectedTicket.value = null;
-            },
-        },
-    );
+    });
 };
 
 const openComplete = (ticket: MaintenanceTicket) => {
     selectedTicket.value = ticket;
-    completeForm.value = {
-        resolution_notes: '',
-        actual_cost: '',
-    };
+    completeForm.reset();
+    completeForm.clearErrors();
     showCompleteModal.value = true;
 };
 
 const submitComplete = () => {
     if (!selectedTicket.value) return;
-    router.post(
-        `/maintenance/${selectedTicket.value.id}/complete`,
-        {
-            resolution_notes: completeForm.value.resolution_notes || null,
-            actual_cost: completeForm.value.actual_cost
-                ? Number(completeForm.value.actual_cost)
-                : null,
+    completeForm.transform((data) => ({
+        resolution_notes: data.resolution_notes || null,
+        actual_cost: data.actual_cost ? Number(data.actual_cost) : null,
+    }));
+    completeForm.post(`/maintenance/${selectedTicket.value.id}/complete`, {
+        onSuccess: () => {
+            showCompleteModal.value = false;
+            selectedTicket.value = null;
         },
-        {
-            onSuccess: () => {
-                showCompleteModal.value = false;
-                selectedTicket.value = null;
-            },
-        },
-    );
+    });
 };
 
 const startTicket = (ticket: MaintenanceTicket) => {
-    router.post(`/maintenance/${ticket.id}/start`);
+    startForm.post(`/maintenance/${ticket.id}/start`);
 };
 
 const lockRoom = (ticket: MaintenanceTicket) => {
-    router.post(`/maintenance/${ticket.id}/lock-room`);
+    lockForm.post(`/maintenance/${ticket.id}/lock-room`);
 };
 
 const unlockRoom = (ticket: MaintenanceTicket) => {
-    router.post(`/maintenance/${ticket.id}/unlock-room`);
+    unlockForm.post(`/maintenance/${ticket.id}/unlock-room`);
 };
 
 const deleteTicket = (ticket: MaintenanceTicket) => {
     if (confirm(`Delete ticket ${ticket.ticket_number}?`)) {
-        router.delete(`/maintenance/${ticket.id}`);
+        deleteForm.delete(`/maintenance/${ticket.id}`);
     }
 };
 
@@ -307,6 +302,7 @@ const goToPage = (page: number) => {
                     <button
                         class="text-muted-foreground hover:text-foreground ml-1"
                         aria-label="Unlock room"
+                        :disabled="unlockForm.processing"
                         @click="unlockRoom(ticket)"
                     >
                         &times;
@@ -421,6 +417,7 @@ const goToPage = (page: number) => {
                     <Button
                         v-if="ticket.status === 'open'"
                         size="sm"
+                        :disabled="startForm.processing"
                         @click="startTicket(ticket)"
                         >Start</Button
                     >
@@ -436,6 +433,7 @@ const goToPage = (page: number) => {
                         v-if="!ticket.is_room_locked && ticket.room"
                         size="sm"
                         variant="destructive"
+                        :disabled="lockForm.processing"
                         @click="lockRoom(ticket)"
                         >Lock</Button
                     >
@@ -444,6 +442,7 @@ const goToPage = (page: number) => {
                         size="sm"
                         variant="default"
                         class="bg-green-600 text-white hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800"
+                        :disabled="unlockForm.processing"
                         @click="unlockRoom(ticket)"
                         >Unlock</Button
                     >
@@ -457,6 +456,7 @@ const goToPage = (page: number) => {
                         size="sm"
                         variant="destructive"
                         aria-label="Delete ticket"
+                        :disabled="deleteForm.processing"
                         @click="deleteTicket(ticket)"
                         >×</Button
                     >
@@ -559,6 +559,7 @@ const goToPage = (page: number) => {
                                 <Button
                                     v-if="ticket.status === 'open'"
                                     size="sm"
+                                    :disabled="startForm.processing"
                                     @click="startTicket(ticket)"
                                 >
                                     Start
@@ -576,6 +577,7 @@ const goToPage = (page: number) => {
                                     v-if="!ticket.is_room_locked && ticket.room"
                                     size="sm"
                                     variant="destructive"
+                                    :disabled="lockForm.processing"
                                     @click="lockRoom(ticket)"
                                 >
                                     Lock
@@ -585,6 +587,7 @@ const goToPage = (page: number) => {
                                     size="sm"
                                     variant="default"
                                     class="bg-green-600 text-white hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800"
+                                    :disabled="unlockForm.processing"
                                     @click="unlockRoom(ticket)"
                                 >
                                     Unlock
@@ -600,6 +603,7 @@ const goToPage = (page: number) => {
                                     size="sm"
                                     variant="destructive"
                                     aria-label="Delete ticket"
+                                    :disabled="deleteForm.processing"
                                     @click="deleteTicket(ticket)"
                                 >
                                     ×
@@ -659,7 +663,12 @@ const goToPage = (page: number) => {
                     <Button variant="outline" @click="showAssignModal = false">
                         Cancel
                     </Button>
-                    <Button @click="submitAssign"> Assign </Button>
+                    <Button
+                        :disabled="assignForm.processing"
+                        @click="submitAssign"
+                    >
+                        Assign
+                    </Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
@@ -707,6 +716,7 @@ const goToPage = (page: number) => {
                     </Button>
                     <Button
                         class="bg-green-600 text-white hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800"
+                        :disabled="completeForm.processing"
                         @click="submitComplete"
                     >
                         Complete Ticket

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -35,7 +35,7 @@ const props = defineProps<{
 
 const selectedCashier = ref<Cashier | null>(null);
 const selectedOutletIds = ref<number[]>([]);
-const saving = ref(false);
+const outletForm = useForm({ outlet_ids: [] as number[] });
 
 const typeBadge: Record<string, string> = {
     restaurant:
@@ -52,30 +52,24 @@ const editCashier = (cashier: Cashier) => {
     selectedOutletIds.value = [...cashier.outlet_ids];
 };
 
-const toggleOutlet = (outletId: number) => {
+const toggleOutlet = (outletId: number, checked: boolean) => {
     const idx = selectedOutletIds.value.indexOf(outletId);
-    if (idx === -1) {
+    if (checked && idx === -1) {
         selectedOutletIds.value.push(outletId);
-    } else {
+    } else if (!checked && idx !== -1) {
         selectedOutletIds.value.splice(idx, 1);
     }
 };
 
 const save = () => {
     if (!selectedCashier.value) return;
-    saving.value = true;
-    router.put(
-        `/settings/cashier-outlets/${selectedCashier.value.id}`,
-        {
-            outlet_ids: selectedOutletIds.value,
+    outletForm.outlet_ids = [...selectedOutletIds.value];
+    outletForm.put(`/settings/cashier-outlets/${selectedCashier.value.id}`, {
+        preserveScroll: true,
+        onSuccess: () => {
+            selectedCashier.value = null;
         },
-        {
-            onFinish: () => {
-                saving.value = false;
-                selectedCashier.value = null;
-            },
-        },
-    );
+    });
 };
 </script>
 
@@ -173,8 +167,10 @@ const save = () => {
                             class="border-border hover:bg-accent/50 flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition-colors"
                         >
                             <Checkbox
-                                :checked="selectedOutletIds.includes(outlet.id)"
-                                @update:checked="toggleOutlet(outlet.id)"
+                                :model-value="selectedOutletIds.includes(outlet.id)"
+                                @update:model-value="
+                                    (val) => toggleOutlet(outlet.id, Boolean(val))
+                                "
                             />
                             <div class="flex-1">
                                 <div class="text-foreground font-medium">
@@ -201,8 +197,8 @@ const save = () => {
                             @click="selectedCashier = null"
                             >Cancel</Button
                         >
-                        <Button @click="save" :disabled="saving">
-                            {{ saving ? 'Saving...' : 'Save Access' }}
+                        <Button @click="save" :disabled="outletForm.processing">
+                            {{ outletForm.processing ? 'Saving...' : 'Save Access' }}
                         </Button>
                     </div>
                 </div>

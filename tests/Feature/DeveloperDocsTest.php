@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\ApiConsumer;
 use App\Models\Branch;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
@@ -55,4 +56,36 @@ it('generates the TypeScript SDK client from the OpenAPI document', function () 
     expect(File::exists($directory.'/package.json'))->toBeTrue();
 
     File::deleteDirectory($directory);
+});
+
+it('allows the tenant IT Support role to view docs and provision website reservation integration', function () {
+    $this->withoutVite();
+
+    $itSupport = User::factory()->create(['branch_id' => $this->branch->id]);
+    $itSupport->assignRole('IT Support');
+    $itSupport->branches()->syncWithoutDetaching([$this->branch->id]);
+
+    $this->actingAs($itSupport)->get('/developer/docs')->assertOk();
+    $this->actingAs($itSupport)->get('/developers')->assertOk();
+
+    $response = $this->actingAs($itSupport)
+        ->post('/developers/website-integration', [
+            'branch_id' => $this->branch->id,
+            'website_name' => 'Grand Hotel Web',
+        ]);
+
+    $response->assertRedirect('/developers')
+        ->assertSessionHas('websiteIntegration');
+
+    $consumer = ApiConsumer::query()->where('name', 'Grand Hotel Web')->first();
+    expect($consumer)->not->toBeNull()
+        ->and($consumer->branch_id)->toBe($this->branch->id)
+        ->and($consumer->scopes)->toBe([
+            'availability.view',
+            'rate_plans.view',
+            'reservations.create',
+            'reservations.view',
+            'reservations.cancel',
+        ])
+        ->and($consumer->tokens()->count())->toBe(1);
 });

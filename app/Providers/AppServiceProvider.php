@@ -120,8 +120,31 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(30)->by($request->ip());
         });
 
+        RateLimiter::for('guest-lookup', function (Request $request) {
+            $confirmation = (string) $request->input('confirmation', '');
+
+            return [
+                Limit::perMinute(5)->by('guest-lookup-ip:'.$request->ip()),
+                Limit::perMinute(3)->by('guest-lookup-conf:'.$request->ip().':'.sha1($confirmation)),
+            ];
+        });
+
         RateLimiter::for('inbound-webhook', function (Request $request) {
             return Limit::perMinute(300)->by($request->ip());
+        });
+
+        RateLimiter::for('demo-requests', function (Request $request) {
+            return [
+                Limit::perMinute(5)->by($request->ip()),
+                Limit::perHour(20)->by($request->ip()),
+            ];
+        });
+
+        RateLimiter::for('onboarding', function (Request $request) {
+            return [
+                Limit::perMinute(5)->by('onboarding-ip-'.$request->ip()),
+                Limit::perHour(10)->by('onboarding-ip-'.$request->ip()),
+            ];
         });
     }
 

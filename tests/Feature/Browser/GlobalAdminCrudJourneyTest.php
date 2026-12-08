@@ -28,13 +28,11 @@ beforeEach(function () {
 });
 
 it('logs in and reaches the dashboard', function () {
-    visit('/login')
-        ->type('email', 'globaladmin@test.com')
-        ->type('password', 'password')
-        ->press('Log in')
-        ->wait(3)
+    $page = visit('/login');
+
+    loginThroughBrowser($page, $this->user)
         ->assertPathIs('/dashboard')
-        ->assertSee('Revenue Dashboard');
+        ->assertSee('Dashboard');
 });
 
 it('shows sidebar nav items for global admin', function () {

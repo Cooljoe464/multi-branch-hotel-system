@@ -13,10 +13,14 @@ use Illuminate\Http\UploadedFile;
 
 class IdentityDocumentController extends Controller
 {
+    use Concerns\EnsuresBranchAccess;
+
     public function store(Request $request, Guest $guest): RedirectResponse
     {
         $user = $request->user();
         abort_unless($user !== null, 401);
+
+        $this->ensureGuestAccess($guest);
 
         $request->validate([
             'doc_type' => 'required|string|in:nin,passport,drivers',
@@ -47,6 +51,8 @@ class IdentityDocumentController extends Controller
         $user = $request->user();
         abort_unless($user !== null, 401);
 
+        $this->ensureGuestAccess($document->guest);
+
         try {
             $url = (new IdentityService)->scanUrl($document, $user);
         } catch (AvailabilityException $e) {
@@ -60,6 +66,8 @@ class IdentityDocumentController extends Controller
     {
         $user = $request->user();
         abort_unless($user !== null, 401);
+
+        $this->ensureGuestAccess($document->guest);
 
         try {
             $number = (new IdentityService)->revealNumber($document, $user);

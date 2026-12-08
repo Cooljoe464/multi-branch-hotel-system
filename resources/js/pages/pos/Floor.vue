@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -107,6 +107,12 @@ const happyForm = useForm({
 const offlineKey = `pos_offline_${props.outlet.id}`;
 const queuedCount = ref(0);
 
+const replayForm = useForm();
+const fireForm = useForm({ course: '' });
+const postTabForm = useForm();
+const deleteModifierForm = useForm();
+const deleteHappyHourForm = useForm();
+
 function refreshQueued() {
     try {
         queuedCount.value = (
@@ -145,16 +151,33 @@ function replayOffline() {
     const queue = JSON.parse(
         localStorage.getItem(offlineKey) ?? '[]',
     ) as OfflinePayload[];
-    router.post(
-        `/pos/${props.outlet.id}/offline-replay`,
-        { payloads: queue },
-        {
+    replayForm
+        .transform(() => ({ payloads: queue }))
+        .post(`/pos/${props.outlet.id}/offline-replay`, {
             onSuccess: () => {
                 localStorage.removeItem(offlineKey);
                 refreshQueued();
             },
-        },
+        });
+}
+
+function fireCourse(tabId: number, course: string) {
+    fireForm.course = course;
+    fireForm.post(`/pos/tabs/${tabId}/fire`);
+}
+
+function postTabToFolio(tabId: number) {
+    postTabForm.post(`/pos/tabs/${tabId}/post`);
+}
+
+function deleteModifier(id: number) {
+    deleteModifierForm.delete(
+        `/branches/${props.outlet.branch_id}/modifiers/${id}`,
     );
+}
+
+function deleteHappyHour(id: number) {
+    deleteHappyHourForm.delete(`/pos/${props.outlet.id}/happy-hours/${id}`);
 }
 
 function setLegBps(i: number, v: string | number) {
@@ -334,11 +357,8 @@ function setLegBps(i: number, v: string | number) {
                                 :key="course"
                                 size="sm"
                                 variant="outline"
-                                @click="
-                                    router.post(`/pos/tabs/${tab.id}/fire`, {
-                                        course,
-                                    })
-                                "
+                                :disabled="fireForm.processing"
+                                @click="fireCourse(tab.id, course)"
                                 >Fire {{ course }}</Button
                             >
                         </div>
@@ -368,7 +388,8 @@ function setLegBps(i: number, v: string | number) {
                                 type="button"
                                 size="sm"
                                 variant="outline"
-                                @click="router.post(`/pos/tabs/${tab.id}/post`)"
+                                :disabled="postTabForm.processing"
+                                @click="postTabToFolio(tab.id)"
                                 >Post to folio</Button
                             >
                         </form>
@@ -416,11 +437,8 @@ function setLegBps(i: number, v: string | number) {
                         <button
                             type="button"
                             class="text-red-600"
-                            @click="
-                                router.delete(
-                                    `/branches/${outlet.branch_id}/modifiers/${m.id}`,
-                                )
-                            "
+                            :disabled="deleteModifierForm.processing"
+                            @click="deleteModifier(m.id)"
                         >
                             Delete
                         </button>
@@ -464,11 +482,8 @@ function setLegBps(i: number, v: string | number) {
                         <button
                             type="button"
                             class="text-red-600"
-                            @click="
-                                router.delete(
-                                    `/pos/${outlet.id}/happy-hours/${h.id}`,
-                                )
-                            "
+                            :disabled="deleteHappyHourForm.processing"
+                            @click="deleteHappyHour(h.id)"
                         >
                             Delete
                         </button>

@@ -9,7 +9,7 @@ class UpdateUserRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->can('update', $this->targetUser()) ?? false;
     }
 
     /**
@@ -17,19 +17,30 @@ class UpdateUserRequest extends FormRequest
      */
     public function rules(): array
     {
-        /** @var User $user */
-        $user = $this->route('user');
+        /** @var User $actor */
+        $actor = $this->user();
 
         return [
             'name' => 'sometimes|string|max:255',
-            'email' => 'sometimes|email|max:255|unique:users,email,'.$user->id,
+            'email' => 'sometimes|email|max:255|unique:users,email,'.$this->targetUser()->id,
             'password' => 'nullable|string|min:8|confirmed',
-            'is_global_admin' => 'boolean',
-            'roles' => 'required|array|min:1',
-            'roles.*' => 'string|exists:roles,name',
-            'branch_ids' => 'required|array|min:1',
-            'branch_ids.*' => 'integer|exists:branches,id',
-            'default_branch_id' => 'required|integer|exists:branches,id',
+            ...StoreUserRequest::accessRules($actor),
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return StoreUserRequest::accessMessages();
+    }
+
+    private function targetUser(): User
+    {
+        /** @var User $user */
+        $user = $this->route('user');
+
+        return $user;
     }
 }

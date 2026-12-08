@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Head, router, Link, usePage } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { useCurrency } from '@/composables/useCurrency';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import MoveDialog from '@/components/MoveDialog.vue';
@@ -8,11 +9,8 @@ import UpsellPanel from '@/components/UpsellPanel.vue';
 import { ArrowLeft } from '@lucide/vue';
 import { formatDate, formatDateTime } from '@/lib/dates';
 import { formatCurrency as formatCurrencyRaw } from '@/lib/format';
-import {
-    provisionalStatusForReservation,
-    queueOfflineCommand,
-    type LocalProvisionalStatus,
-} from '@/lib/offlineSync';
+import type { LocalProvisionalStatus } from '@/lib/offlineSync';
+import { provisionalStatusForReservation } from '@/lib/offlineSync';
 
 interface Room {
     id: number;
@@ -138,7 +136,10 @@ onMounted(() => {
         'hospitality:offline-command-updated',
         handleOfflineCommandUpdate,
     );
-    window.addEventListener('hospitality:offline-purged', handleOfflineCommandUpdate);
+    window.addEventListener(
+        'hospitality:offline-purged',
+        handleOfflineCommandUpdate,
+    );
 });
 
 onUnmounted(() => {
@@ -146,14 +147,21 @@ onUnmounted(() => {
         'hospitality:offline-command-updated',
         handleOfflineCommandUpdate,
     );
-    window.removeEventListener('hospitality:offline-purged', handleOfflineCommandUpdate);
+    window.removeEventListener(
+        'hospitality:offline-purged',
+        handleOfflineCommandUpdate,
+    );
 });
+
+const hotspotTierForm = useForm({ hotspot_tier_id: null as number | null });
+const checkInForm = useForm();
+const checkOutForm = useForm();
+const cancelForm = useForm();
 
 const saveTier = () => {
     if (!selectedTier.value) return;
-    router.post(`/reservations/${props.reservation.id}/hotspot-tier`, {
-        hotspot_tier_id: Number(selectedTier.value),
-    });
+    hotspotTierForm.hotspot_tier_id = Number(selectedTier.value);
+    hotspotTierForm.post(`/reservations/${props.reservation.id}/hotspot-tier`);
 };
 
 defineOptions({
@@ -166,28 +174,11 @@ defineOptions({
     },
 });
 
-const page = usePage();
-const branchSymbol = computed(
-    () => (page.props.branch?.current as any)?.currency_symbol || '$',
-);
+const { symbolFor } = useCurrency();
 const recordCurrencyCode = computed(
     () => props.reservation.currency_code || 'NGN',
 );
-const currencySymbol = computed(() => {
-    const code = recordCurrencyCode.value;
-    const symbols: Record<string, string> = {
-        NGN: '₦',
-        USD: '$',
-        EUR: '€',
-        GBP: '£',
-        CAD: 'C$',
-        AUD: 'A$',
-        SGD: 'S$',
-        INR: '₹',
-        AED: 'د.إ',
-    };
-    return symbols[code] || branchSymbol.value;
-});
+const currencySymbol = computed(() => symbolFor(recordCurrencyCode.value));
 const formatCurrency = (amount: number, decimals = 2) =>
     formatCurrencyRaw(amount, currencySymbol.value, decimals);
 
@@ -217,44 +208,49 @@ const checkIn = () => {
                 return;
             }
 
-            void queueOfflineCommand({
-                command_type: 'check_in.provisional',
-                payload: {
-                    reservation_id: props.reservation.id,
-                    room_id: props.reservation.room.id,
-                    room_type_id: props.reservation.room_type.id,
-                    guest_name: props.reservation.guest_name,
-                    guest_email: props.reservation.guest_email,
-                    check_in_date: props.reservation.check_in_date,
-                    check_out_date: props.reservation.check_out_date,
-                },
-            }).then(() => {
-                window.alert(
-                    'Check-in saved as provisional. It is unpaid and not a tax invoice; it will sync when online.',
-                );
-            }).catch((error: unknown) => {
-                window.alert(
-                    error instanceof Error
-                        ? error.message
-                        : 'Offline check-in could not be saved.',
-                );
-            });
+            const room = props.reservation.room;
+            void import('@/lib/offlineSync').then(({ queueOfflineCommand }) =>
+                queueOfflineCommand({
+                    command_type: 'check_in.provisional',
+                    payload: {
+                        reservation_id: props.reservation.id,
+                        room_id: room.id,
+                        room_type_id: props.reservation.room_type.id,
+                        guest_name: props.reservation.guest_name,
+                        guest_email: props.reservation.guest_email,
+                        check_in_date: props.reservation.check_in_date,
+                        check_out_date: props.reservation.check_out_date,
+                    },
+                })
+                    .then(() => {
+                        window.alert(
+                            'Check-in saved as provisional. It is unpaid and not a tax invoice; it will sync when online.',
+                        );
+                    })
+                    .catch((error: unknown) => {
+                        window.alert(
+                            error instanceof Error
+                                ? error.message
+                                : 'Offline check-in could not be saved.',
+                        );
+                    }),
+            );
             return;
         }
 
-        router.post(`/reservations/${props.reservation.id}/check-in`);
+        checkInForm.post(`/reservations/${props.reservation.id}/check-in`);
     }
 };
 
 const checkOut = () => {
     if (confirm('Check out this reservation?')) {
-        router.post(`/reservations/${props.reservation.id}/check-out`);
+        checkOutForm.post(`/reservations/${props.reservation.id}/check-out`);
     }
 };
 
 const cancel = () => {
     if (confirm('Cancel this reservation?')) {
-        router.post(`/reservations/${props.reservation.id}/cancel`);
+        cancelForm.post(`/reservations/${props.reservation.id}/cancel`);
     }
 };
 
@@ -292,16 +288,18 @@ const showMove = ref(false);
                         v-if="
                             !hasLocalProvisionalCheckIn &&
                             (reservation.status === 'confirmed' ||
-                            reservation.status === 'reserved')
+                                reservation.status === 'reserved')
                         "
                         variant="default"
                         class="bg-green-600 text-white hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800"
+                        :disabled="checkInForm.processing"
                         @click="checkIn"
                     >
                         Check In
                     </Button>
                     <Button
                         v-if="reservation.status === 'checked_in'"
+                        :disabled="checkOutForm.processing"
                         @click="checkOut"
                     >
                         Check Out
@@ -312,6 +310,7 @@ const showMove = ref(false);
                             reservation.status !== 'cancelled'
                         "
                         variant="destructive"
+                        :disabled="cancelForm.processing"
                         @click="cancel"
                     >
                         Cancel
@@ -410,8 +409,12 @@ const showMove = ref(false);
                         role="status"
                         aria-live="polite"
                     >
-                        <p class="font-semibold">{{ localProvisionalStatusLabel }}</p>
-                        <p class="mt-1">Unpaid. Identity not verified. Not a tax invoice.</p>
+                        <p class="font-semibold">
+                            {{ localProvisionalStatusLabel }}
+                        </p>
+                        <p class="mt-1">
+                            Unpaid. Identity not verified. Not a tax invoice.
+                        </p>
                         <p v-if="localProvisionalStatus?.reason" class="mt-1">
                             {{ localProvisionalStatus.reason }}
                         </p>
@@ -481,7 +484,10 @@ const showMove = ref(false);
                             {{ formatCurrency(reservation.total_amount) }}
                         </dd>
                     </div>
-                    <div v-if="!hasLocalProvisionalCheckIn" class="flex justify-between">
+                    <div
+                        v-if="!hasLocalProvisionalCheckIn"
+                        class="flex justify-between"
+                    >
                         <dt class="text-muted-foreground">Amount Paid:</dt>
                         <dd class="text-foreground">
                             {{ formatCurrency(reservation.amount_paid) }}
@@ -490,7 +496,11 @@ const showMove = ref(false);
                     <div class="flex justify-between">
                         <dt class="text-muted-foreground">Payment Status:</dt>
                         <dd class="text-foreground">
-                            {{ hasLocalProvisionalCheckIn ? 'Unpaid — not verified offline' : reservation.payment_status }}
+                            {{
+                                hasLocalProvisionalCheckIn
+                                    ? 'Unpaid — not verified offline'
+                                    : reservation.payment_status
+                            }}
                         </dd>
                     </div>
                 </dl>
@@ -564,7 +574,12 @@ const showMove = ref(false);
                         </option>
                     </select>
                 </div>
-                <Button @click="saveTier">Set tier</Button>
+                <Button
+                    :disabled="hotspotTierForm.processing"
+                    @click="saveTier"
+                >
+                    Set tier
+                </Button>
             </div>
         </div>
     </div>

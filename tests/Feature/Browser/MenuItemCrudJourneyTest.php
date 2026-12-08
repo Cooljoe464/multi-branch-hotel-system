@@ -32,14 +32,10 @@ beforeEach(function () {
 });
 
 it('loads the menu items page via browser', function () {
-    visit('/login')
-        ->type('email', 'globaladmin@test.com')
-        ->type('password', 'password')
-        ->press('Log in')
-        ->wait(3);
+    $page = visit('/login');
 
-    visit('/menu-items')
-        ->wait(2)
+    loginThroughBrowser($page, $this->admin)
+        ->navigate('/menu-items')
         ->assertSee('Menu Items')
         ->assertSee('Add Menu Item');
 });
@@ -51,6 +47,7 @@ it('creates a menu item via HTTP as global admin', function () {
             'category' => 'food',
             'name' => 'Grilled Chicken',
             'price' => 3500,
+            'quantity' => 50,
             'sort_order' => 1,
         ])
         ->assertRedirect();
@@ -97,6 +94,7 @@ it('creates a menu item via HTTP as branch gm', function () {
             'category' => 'drink',
             'name' => 'Fresh Juice',
             'price' => 1200,
+            'quantity' => 50,
             'sort_order' => 0,
         ])
         ->assertRedirect();

@@ -74,3 +74,49 @@ it('removes the gateway and lets it be configured again', function () {
 
     expect(DoorLockGateway::forBranch($this->branch->id)->count())->toBe(1);
 });
+
+it('configures fias with tcp URL, lock_sdk, and btlock settings', function () {
+    $this->actingAs($this->user)->put('/settings/door-lock', [
+        'provider' => 'fias',
+        'api_base_url' => 'tcp://192.168.1.100:5010',
+        'manual_mode' => false,
+    ])->assertRedirect();
+
+    expect(DoorLockGateway::forBranch($this->branch->id)->sole())
+        ->provider->toBe('fias')
+        ->api_base_url->toBe('tcp://192.168.1.100:5010');
+
+    $this->actingAs($this->user)->put('/settings/door-lock', [
+        'provider' => 'lock_sdk',
+        'api_base_url' => 'http://127.0.0.1:8787',
+        'hotel_id' => 'H-42',
+        'card_sector' => 8,
+        'card_type' => 'mifare_4k',
+    ])->assertRedirect();
+
+    $lockSdk = DoorLockGateway::forBranch($this->branch->id)->sole();
+    expect($lockSdk->settings['hotel_id'])->toBe('H-42')
+        ->and($lockSdk->settings['card_sector'])->toBe(8)
+        ->and($lockSdk->settings['card_type'])->toBe('mifare_4k');
+
+    $this->actingAs($this->user)->put('/settings/door-lock', [
+        'provider' => 'btlock',
+        'api_base_url' => 'http://127.0.0.1:8788',
+        'building' => '02',
+        'tower' => '03',
+        'card_pass' => 'AABBCCDDEEFF',
+    ])->assertRedirect();
+
+    $btlock = DoorLockGateway::forBranch($this->branch->id)->sole();
+    expect($btlock->settings['building'])->toBe('02')
+        ->and($btlock->settings['tower'])->toBe('03')
+        ->and($btlock->settings['card_pass'])->toBe('AABBCCDDEEFF');
+
+    $this->actingAs($this->user)
+        ->get('/settings/door-lock')
+        ->assertInertia(fn ($page) => $page
+            ->where('gateway.has_card_pass', true)
+            ->missing('gateway.card_pass')
+            ->where('providers.5.key', 'fias')
+            ->where('providers.5.label', 'FIAS (TGLock / Adel / VingCard TCP)'));
+});

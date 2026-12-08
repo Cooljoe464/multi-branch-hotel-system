@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { router } from '@inertiajs/vue3';
+import { useForm } from '@inertiajs/vue3';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -45,7 +45,7 @@ defineOptions({
 
 const showModal = ref(false);
 const editing = ref<Outlet | null>(null);
-const form = ref({ name: '', code: '', type: 'restaurant' });
+const form = useForm({ name: '', code: '', type: 'restaurant' });
 
 const typeBadge: Record<string, string> = {
     restaurant:
@@ -59,28 +59,31 @@ const typeBadge: Record<string, string> = {
 
 const submit = () => {
     if (editing.value) {
-        router.put(`/outlets/${editing.value.id}`, form.value, {
+        form.put(`/outlets/${editing.value.id}`, {
             onSuccess: () => {
                 showModal.value = false;
                 editing.value = null;
             },
         });
     } else {
-        router.post('/outlets', form.value, {
+        form.post('/outlets', {
             onSuccess: () => {
                 showModal.value = false;
-                form.value = { name: '', code: '', type: 'restaurant' };
+                form.reset();
             },
         });
     }
 };
 const openEdit = (o: Outlet) => {
     editing.value = o;
-    form.value = { name: o.name, code: o.code, type: o.type };
+    form.name = o.name;
+    form.code = o.code;
+    form.type = o.type;
     showModal.value = true;
 };
+const deleteForm = useForm();
 const deleteItem = (o: Outlet) => {
-    if (confirm(`Delete ${o.name}?`)) router.delete(`/outlets/${o.id}`);
+    if (confirm(`Delete ${o.name}?`)) deleteForm.delete(`/outlets/${o.id}`);
 };
 </script>
 
@@ -131,6 +134,7 @@ const deleteItem = (o: Outlet) => {
                     ><Button
                         variant="destructive"
                         size="sm"
+                        :disabled="deleteForm.processing"
                         @click="deleteItem(outlet)"
                         >×</Button
                     >
@@ -177,7 +181,7 @@ const deleteItem = (o: Outlet) => {
                                 type="button"
                                 @click="showModal = false"
                                 >Cancel</Button
-                            ><Button type="submit">{{
+                            ><Button type="submit" :disabled="form.processing">{{
                                 editing ? 'Save' : 'Create'
                             }}</Button>
                         </div></DialogFooter

@@ -29,7 +29,7 @@ const props = defineProps<{
 
 const page = usePage();
 const currencySymbol = computed(
-    () => (page.props.branch?.current as any)?.currency_symbol || '$',
+    () => page.props.branch?.current?.currency_symbol || '$',
 );
 const formatCurrency = (amount: number) =>
     formatCurrencyRaw(amount, currencySymbol.value, 0);

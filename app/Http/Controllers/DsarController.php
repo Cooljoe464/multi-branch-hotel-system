@@ -10,6 +10,7 @@ use App\Models\RetentionPolicy;
 use App\Services\DsarService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -31,7 +32,7 @@ class DsarController extends Controller
                 ->orderByDesc('id')
                 ->paginate(25)
                 ->withQueryString(),
-            'policies' => RetentionPolicy::orderBy('data_class')->get(),
+            'policies' => RetentionPolicy::effectiveFor($branch->tenant_id)->values(),
         ]);
     }
 
@@ -43,7 +44,7 @@ class DsarController extends Controller
         $this->ensureBranchAccess($branch);
 
         $request->validate([
-            'guest_id' => 'required|exists:guests,id',
+            'guest_id' => ['required', Rule::exists('guests', 'id')->where('tenant_id', $branch->tenant_id)],
             'kind' => 'required|string|in:access,erasure,portability',
         ]);
 

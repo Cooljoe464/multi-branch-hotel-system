@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { Head, router, Link } from '@inertiajs/vue3';
+import { Head, router, useForm, Link } from '@inertiajs/vue3';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -84,7 +84,7 @@ const showCreateModal = ref(false);
 const selectedTask = ref<Task | null>(null);
 const showAssignModal = ref(false);
 
-const form = ref({
+const createTaskForm = useForm({
     room_id: '',
     type: 'cleaning',
     priority: 'normal',
@@ -92,10 +92,10 @@ const form = ref({
     assigned_to: '',
     estimated_minutes: 30,
 });
-
-const assignForm = ref({
-    assigned_to: '',
-});
+const assignTaskForm = useForm({ assigned_to: '' as string | null });
+const startTaskForm = useForm();
+const completeTaskForm = useForm({ notes: '' as string | null });
+const deleteTaskForm = useForm();
 
 const filterForm = ref({
     status: props.filters.status || '',
@@ -166,57 +166,45 @@ const getTypeLabel = (type: string) => {
 };
 
 const submitCreate = () => {
-    router.post('/housekeeping', form.value, {
+    createTaskForm.post('/housekeeping', {
         onSuccess: () => {
             showCreateModal.value = false;
-            form.value = {
-                room_id: '',
-                type: 'cleaning',
-                priority: 'normal',
-                description: '',
-                assigned_to: '',
-                estimated_minutes: 30,
-            };
+            createTaskForm.reset();
         },
     });
 };
 
 const openAssign = (task: Task) => {
     selectedTask.value = task;
-    assignForm.value.assigned_to = task.assignee?.id?.toString() || '';
+    assignTaskForm.assigned_to = task.assignee?.id?.toString() || '';
     showAssignModal.value = true;
 };
 
 const submitAssign = () => {
     if (!selectedTask.value) return;
-    router.put(
-        `/housekeeping/${selectedTask.value.id}`,
-        {
-            assigned_to: assignForm.value.assigned_to || null,
+    assignTaskForm.put(`/housekeeping/${selectedTask.value.id}`, {
+        onSuccess: () => {
+            showAssignModal.value = false;
+            selectedTask.value = null;
         },
-        {
-            onSuccess: () => {
-                showAssignModal.value = false;
-                selectedTask.value = null;
-            },
-        },
-    );
+    });
 };
 
 const startTask = (task: Task) => {
-    router.post(`/housekeeping/${task.id}/start`);
+    startTaskForm.post(`/housekeeping/${task.id}/start`);
 };
 
 const completeTask = (task: Task) => {
     const notes = prompt('Completion notes (optional):');
     if (notes !== null) {
-        router.post(`/housekeeping/${task.id}/complete`, { notes });
+        completeTaskForm.notes = notes || null;
+        completeTaskForm.post(`/housekeeping/${task.id}/complete`);
     }
 };
 
 const deleteTask = (task: Task) => {
     if (confirm('Delete this task?')) {
-        router.delete(`/housekeeping/${task.id}`);
+        deleteTaskForm.delete(`/housekeeping/${task.id}`);
     }
 };
 
@@ -382,6 +370,7 @@ const goToPage = (page: number) => {
                     <Button
                         v-if="task.status === 'pending'"
                         size="sm"
+                        :disabled="startTaskForm.processing"
                         @click="startTask(task)"
                         >Start</Button
                     >
@@ -389,6 +378,7 @@ const goToPage = (page: number) => {
                         v-if="task.status === 'in_progress'"
                         size="sm"
                         variant="default"
+                        :disabled="completeTaskForm.processing"
                         @click="completeTask(task)"
                         >Complete</Button
                     >
@@ -402,6 +392,7 @@ const goToPage = (page: number) => {
                         size="sm"
                         variant="destructive"
                         aria-label="Delete task"
+                        :disabled="deleteTaskForm.processing"
                         @click="deleteTask(task)"
                         >×</Button
                     >
@@ -505,6 +496,7 @@ const goToPage = (page: number) => {
                                 <Button
                                     v-if="task.status === 'pending'"
                                     size="sm"
+                                    :disabled="startTaskForm.processing"
                                     @click="startTask(task)"
                                 >
                                     Start
@@ -513,6 +505,7 @@ const goToPage = (page: number) => {
                                     v-if="task.status === 'in_progress'"
                                     size="sm"
                                     variant="default"
+                                    :disabled="completeTaskForm.processing"
                                     @click="completeTask(task)"
                                 >
                                     Complete
@@ -528,6 +521,7 @@ const goToPage = (page: number) => {
                                     size="sm"
                                     variant="destructive"
                                     aria-label="Delete task"
+                                    :disabled="deleteTaskForm.processing"
                                     @click="deleteTask(task)"
                                 >
                                     ×
@@ -563,7 +557,7 @@ const goToPage = (page: number) => {
                             <Label for="room_id">Room ID</Label>
                             <Input
                                 id="room_id"
-                                v-model="form.room_id"
+                                v-model="createTaskForm.room_id"
                                 type="number"
                                 required
                             />
@@ -572,7 +566,7 @@ const goToPage = (page: number) => {
                             <div class="grid gap-2">
                                 <Label>Type</Label>
                                 <Select
-                                    v-model="form.type"
+                                    v-model="createTaskForm.type"
                                     aria-label="Task type"
                                 >
                                     <SelectTrigger>
@@ -592,7 +586,7 @@ const goToPage = (page: number) => {
                             <div class="grid gap-2">
                                 <Label>Priority</Label>
                                 <Select
-                                    v-model="form.priority"
+                                    v-model="createTaskForm.priority"
                                     aria-label="Priority"
                                 >
                                     <SelectTrigger>
@@ -614,7 +608,7 @@ const goToPage = (page: number) => {
                             <Label for="description">Description</Label>
                             <textarea
                                 id="description"
-                                v-model="form.description"
+                                v-model="createTaskForm.description"
                                 :rows="2"
                                 class="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                             />
@@ -623,7 +617,7 @@ const goToPage = (page: number) => {
                             <div class="grid gap-2">
                                 <Label>Assign To</Label>
                                 <Select
-                                    v-model="form.assigned_to"
+                                    v-model="createTaskForm.assigned_to"
                                     aria-label="Assign to housekeeper"
                                 >
                                     <SelectTrigger>
@@ -646,7 +640,7 @@ const goToPage = (page: number) => {
                                 >
                                 <Input
                                     id="estimated_minutes"
-                                    v-model="form.estimated_minutes"
+                                    v-model="createTaskForm.estimated_minutes"
                                     type="number"
                                 />
                             </div>
@@ -660,7 +654,11 @@ const goToPage = (page: number) => {
                         >
                             Cancel
                         </Button>
-                        <Button type="submit" variant="secondary">
+                        <Button
+                            type="submit"
+                            variant="secondary"
+                            :disabled="createTaskForm.processing"
+                        >
                             Create Task
                         </Button>
                     </DialogFooter>
@@ -679,7 +677,7 @@ const goToPage = (page: number) => {
                         <div class="grid gap-2">
                             <Label>Housekeeper</Label>
                             <Select
-                                v-model="assignForm.assigned_to"
+                                v-model="assignTaskForm.assigned_to"
                                 aria-label="Housekeeper"
                             >
                                 <SelectTrigger>
@@ -705,7 +703,11 @@ const goToPage = (page: number) => {
                         >
                             Cancel
                         </Button>
-                        <Button type="submit" variant="secondary">
+                        <Button
+                            type="submit"
+                            variant="secondary"
+                            :disabled="assignTaskForm.processing"
+                        >
                             Assign
                         </Button>
                     </DialogFooter>

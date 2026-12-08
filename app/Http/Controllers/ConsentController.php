@@ -9,6 +9,8 @@ use Illuminate\Http\Request;
 
 class ConsentController extends Controller
 {
+    use Concerns\EnsuresBranchAccess;
+
     /**
      * Record a consent decision. Latest timestamp wins; denials are
      * first-class rows, not deletions.
@@ -17,6 +19,8 @@ class ConsentController extends Controller
     {
         $user = $request->user();
         abort_unless($user !== null, 401);
+
+        $this->ensureGuestAccess($guest);
 
         $request->validate([
             'channel' => 'required|string|in:email,sms,whatsapp',

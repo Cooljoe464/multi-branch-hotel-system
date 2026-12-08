@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { Head, router, usePage } from '@inertiajs/vue3';
+import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -62,7 +62,7 @@ defineOptions({
 
 const page = usePage();
 const branchSymbol = computed(
-    () => (page.props.branch?.current as any)?.currency_symbol || '$',
+    () => page.props.branch?.current?.currency_symbol || '$',
 );
 const resolveSymbol = (code?: string) =>
     getCurrencySymbol(code || 'NGN') || branchSymbol.value;
@@ -71,7 +71,7 @@ const formatCurrency = (amount: number, currencyCode?: string) =>
 
 const showModal = ref(false);
 const editing = ref<RatePlan | null>(null);
-const form = ref({
+const form = useForm({
     name: '',
     code: '',
     type: 'bar',
@@ -82,6 +82,7 @@ const form = ref({
     valid_from: new Date().toISOString().split('T')[0],
     valid_to: '',
 });
+const deleteForm = useForm();
 
 const typeBadge: Record<string, string> = {
     bar: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300',
@@ -94,36 +95,26 @@ const typeBadge: Record<string, string> = {
 };
 
 const submit = () => {
-    const data = {
-        ...form.value,
-        rate_multiplier: parseFloat(form.value.rate_multiplier) || 1,
-        min_rate: form.value.min_rate ? parseInt(form.value.min_rate) : null,
-        max_rate: form.value.max_rate ? parseInt(form.value.max_rate) : null,
-        is_negotiable: form.value.is_negotiable,
-        valid_to: form.value.valid_to || null,
-    };
+    form.transform((data) => ({
+        ...data,
+        rate_multiplier: parseFloat(data.rate_multiplier) || 1,
+        min_rate: data.min_rate ? parseInt(data.min_rate) : null,
+        max_rate: data.max_rate ? parseInt(data.max_rate) : null,
+        is_negotiable: data.is_negotiable,
+        valid_to: data.valid_to || null,
+    }));
     if (editing.value) {
-        router.put(`/rate-plans/${editing.value.id}`, data, {
+        form.put(`/rate-plans/${editing.value.id}`, {
             onSuccess: () => {
                 showModal.value = false;
                 editing.value = null;
             },
         });
     } else {
-        router.post('/rate-plans', data, {
+        form.post('/rate-plans', {
             onSuccess: () => {
                 showModal.value = false;
-                form.value = {
-                    name: '',
-                    code: '',
-                    type: 'bar',
-                    rate_multiplier: '1.00',
-                    min_rate: '',
-                    max_rate: '',
-                    is_negotiable: false,
-                    valid_from: new Date().toISOString().split('T')[0],
-                    valid_to: '',
-                };
+                form.reset();
             },
         });
     }
@@ -131,21 +122,21 @@ const submit = () => {
 
 const openEdit = (rp: RatePlan) => {
     editing.value = rp;
-    form.value = {
-        name: rp.name,
-        code: rp.code,
-        type: rp.type,
-        rate_multiplier: String(rp.rate_multiplier),
-        min_rate: rp.min_rate ? String(rp.min_rate) : '',
-        max_rate: rp.max_rate ? String(rp.max_rate) : '',
-        is_negotiable: rp.is_negotiable,
-        valid_from: rp.valid_from,
-        valid_to: rp.valid_to || '',
-    };
+    form.name = rp.name;
+    form.code = rp.code;
+    form.type = rp.type;
+    form.rate_multiplier = String(rp.rate_multiplier);
+    form.min_rate = rp.min_rate ? String(rp.min_rate) : '';
+    form.max_rate = rp.max_rate ? String(rp.max_rate) : '';
+    form.is_negotiable = rp.is_negotiable;
+    form.valid_from = rp.valid_from;
+    form.valid_to = rp.valid_to || '';
     showModal.value = true;
 };
 const deleteItem = (rp: RatePlan) => {
-    if (confirm(`Delete ${rp.name}?`)) router.delete(`/rate-plans/${rp.id}`);
+    if (confirm(`Delete ${rp.name}?`)) {
+        deleteForm.delete(`/rate-plans/${rp.id}`);
+    }
 };
 const goToPage = (page: number) =>
     router.get('/rate-plans', { page }, { preserveState: true, replace: true });
@@ -281,6 +272,7 @@ const goToPage = (page: number) =>
                                 ><Button
                                     variant="destructive"
                                     size="sm"
+                                    :disabled="deleteForm.processing"
                                     @click="deleteItem(rp)"
                                     >×</Button
                                 >
@@ -393,9 +385,11 @@ const goToPage = (page: number) =>
                                 type="button"
                                 @click="showModal = false"
                                 >Cancel</Button
-                            ><Button type="submit">{{
-                                editing ? 'Save' : 'Create'
-                            }}</Button>
+                            ><Button
+                                type="submit"
+                                :disabled="form.processing"
+                                >{{ editing ? 'Save' : 'Create' }}</Button
+                            >
                         </div></DialogFooter
                     >
                 </form>

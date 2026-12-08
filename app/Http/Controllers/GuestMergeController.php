@@ -14,19 +14,25 @@ use Inertia\Response;
 
 class GuestMergeController extends Controller
 {
+    use Concerns\EnsuresBranchAccess;
+
     public function index(Request $request, Branch $branch): Response
     {
         $user = $request->user();
         abort_unless($user !== null, 401);
 
+        $this->ensureBranchAccess($branch);
+
         return Inertia::render('guests/Merges', [
             'branch' => $branch->only(['id', 'name', 'code']),
-            'candidates' => (new GuestDedupService)->candidates(100),
+            'candidates' => (new GuestDedupService)->candidates($branch->tenant_id, 100),
         ]);
     }
 
     public function suggest(Guest $guest): JsonResponse
     {
+        $this->ensureGuestAccess($guest);
+
         $matches = (new GuestDedupService)->suggest($guest);
 
         return response()->json([
@@ -54,6 +60,9 @@ class GuestMergeController extends Controller
 
         $survivor = Guest::findOrFail($request->integer('surviving_guest_id'));
         $retired = Guest::findOrFail($request->integer('retired_guest_id'));
+
+        $this->ensureGuestAccess($survivor);
+        $this->ensureGuestAccess($retired);
 
         $choices = $request->input('field_choices');
         $fieldChoices = [];

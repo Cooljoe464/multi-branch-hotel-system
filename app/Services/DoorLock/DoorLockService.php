@@ -193,7 +193,7 @@ class DoorLockService
         }
 
         $entitlement = 'locks.provider.'.$gateway->provider;
-        if (! app(EntitlementService::class)->allows($branch->tenant_id, $entitlement)) {
+        if (! app(EntitlementService::class)->allowsForBranch($branch, $entitlement)) {
             throw new \RuntimeException("The subscription does not include lock provider [{$gateway->provider}].");
         }
 

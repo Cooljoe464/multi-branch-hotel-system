@@ -5,6 +5,7 @@ namespace Database\Factories;
 use App\Models\Branch;
 use App\Models\RoomType;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Str;
 
 /**
  * @extends Factory<RoomType>
@@ -29,6 +30,7 @@ class RoomTypeFactory extends Factory
             'branch_id' => Branch::factory(),
             'name' => $type['name'],
             'code' => $type['code'].'-'.fake()->unique()->numberBetween(1, 9999),
+            'slug' => Str::slug($type['name']),
             'description' => fake()->sentence(),
             'base_rate' => $type['base_rate'],
             'max_occupancy' => $type['max_occupancy'],

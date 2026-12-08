@@ -38,6 +38,9 @@ Schedule::job(new CutoffJob)->dailyAt('01:30')->onOneServer()->withoutOverlappin
 // ── Channels ────────────────────────────────────
 Schedule::job(new NightlyReconciliationJob)->dailyAt('02:30')->onOneServer()->withoutOverlapping(120);
 
+// ── Calendar sync (iCal feeds) ──────────────────
+Schedule::command('ical:sync')->everyFifteenMinutes()->onOneServer()->withoutOverlapping(1);
+
 // ── Revenue ─────────────────────────────────────
 Schedule::job(new SnapshotRevenueJob)->dailyAt('02:45')->onOneServer()->withoutOverlapping(120);
 

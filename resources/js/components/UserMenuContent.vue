@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { Link, router } from '@inertiajs/vue3';
+import { Link, router, useForm } from '@inertiajs/vue3';
 import { LogOut, Settings } from '@lucide/vue';
 import UserInfo from '@/components/UserInfo.vue';
 import { logout } from '@/routes';
 import { edit } from '@/routes/profile';
-import { purgeOfflineData } from '@/lib/offlineSync';
 import { toast } from 'vue-sonner';
 import type { User } from '@/types';
 
@@ -12,16 +11,19 @@ type Props = {
     user: User;
 };
 
+const logoutForm = useForm();
+
 const handleLogout = async (event: MouseEvent) => {
     event.preventDefault();
     try {
+        const { purgeOfflineData } = await import('@/lib/offlineSync');
         await purgeOfflineData('logout');
     } catch {
         toast.error('Could not clear offline data. You were not logged out.');
         return;
     }
     router.flushAll();
-    router.post(logout());
+    logoutForm.post(logout().url);
 };
 
 defineProps<Props>();

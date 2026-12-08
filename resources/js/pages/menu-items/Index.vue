@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { Head, router, usePage } from '@inertiajs/vue3';
+import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -31,6 +31,9 @@ interface MenuItem {
     is_active: boolean;
     dietary_flags: string[] | null;
     sort_order: number;
+    quantity: number;
+    low_stock_threshold: number;
+    stock_status: 'available' | 'almost_empty' | 'out_of_stock';
 }
 
 const props = defineProps<{
@@ -43,7 +46,7 @@ const props = defineProps<{
     };
     filters: {
         category?: string;
-        available?: string;
+        stock_status?: string;
     };
 }>();
 
@@ -60,28 +63,33 @@ const showCreateModal = ref(false);
 const selectedItem = ref<MenuItem | null>(null);
 const showEditModal = ref(false);
 
-const form = ref({
+const form = useForm({
     category: '',
     name: '',
     description: '',
     price: '',
+    quantity: '',
+    low_stock_threshold: '5',
     dietary_flags: [] as string[],
     sort_order: '0',
 });
 
-const editForm = ref({
+const editForm = useForm({
     name: '',
     description: '',
     price: '',
-    is_available: true,
+    quantity: '',
+    low_stock_threshold: '5',
     is_active: true,
     dietary_flags: [] as string[],
     sort_order: '0',
 });
 
+const deleteForm = useForm();
+
 const filterForm = ref({
     category: props.filters.category || '',
-    available: props.filters.available || '',
+    stock_status: props.filters.stock_status || '',
 });
 
 const categoryBadge: Record<string, string> = {
@@ -93,10 +101,28 @@ const categoryBadge: Record<string, string> = {
         'bg-teal-100 text-teal-800 border-teal-300 dark:bg-teal-900 dark:text-teal-300 dark:border-teal-700',
 };
 
+const stockStatusLabel: Record<string, string> = {
+    available: 'In Stock',
+    almost_empty: 'Almost Empty',
+    out_of_stock: 'Out of Stock',
+};
+
+const stockStatusBadgeClass: Record<string, string> = {
+    available:
+        'border-green-300 bg-green-100 text-green-800 dark:border-green-700 dark:bg-green-900 dark:text-green-300',
+    almost_empty:
+        'border-amber-300 bg-amber-100 text-amber-800 dark:border-amber-700 dark:bg-amber-900 dark:text-amber-300',
+    out_of_stock:
+        'border-red-300 bg-red-100 text-red-800 dark:border-red-700 dark:bg-red-900 dark:text-red-300',
+};
+
+const stockStatusOf = (item: MenuItem): string =>
+    item.stock_status || (item.quantity > 0 ? 'available' : 'out_of_stock');
+
 import { formatCurrency, getCurrencySymbol } from '@/lib/format';
 const page = usePage();
 const branchSymbol = computed(
-    () => (page.props.branch?.current as any)?.currency_symbol || '$',
+    () => page.props.branch?.current?.currency_symbol || '$',
 );
 const resolveSymbol = (code?: string) =>
     getCurrencySymbol(code || 'NGN') || branchSymbol.value;
@@ -104,64 +130,54 @@ const formatPrice = (cents: number, currencyCode?: string) =>
     formatCurrency(cents, resolveSymbol(currencyCode));
 
 const submitCreate = () => {
-    router.post(
-        '/menu-items',
-        {
-            ...form.value,
-            price: parseInt(form.value.price) || 0,
-            sort_order: parseInt(form.value.sort_order) || 0,
+    form.transform((data) => ({
+        ...data,
+        price: parseInt(data.price) || 0,
+        quantity: parseInt(data.quantity) || 0,
+        low_stock_threshold: parseInt(data.low_stock_threshold) || 5,
+        sort_order: parseInt(data.sort_order) || 0,
+    }));
+    form.post('/menu-items', {
+        onSuccess: () => {
+            showCreateModal.value = false;
+            form.reset();
         },
-        {
-            onSuccess: () => {
-                showCreateModal.value = false;
-                form.value = {
-                    category: '',
-                    name: '',
-                    description: '',
-                    price: '',
-                    dietary_flags: [],
-                    sort_order: '0',
-                };
-            },
-        },
-    );
+    });
 };
 
 const openEdit = (item: MenuItem) => {
     selectedItem.value = item;
-    editForm.value = {
-        name: item.name,
-        description: item.description || '',
-        price: String(item.price),
-        is_available: item.is_available,
-        is_active: item.is_active,
-        dietary_flags: item.dietary_flags || [],
-        sort_order: String(item.sort_order),
-    };
+    editForm.name = item.name;
+    editForm.description = item.description || '';
+    editForm.price = String(item.price);
+    editForm.quantity = String(item.quantity);
+    editForm.low_stock_threshold = String(item.low_stock_threshold);
+    editForm.is_active = item.is_active;
+    editForm.dietary_flags = item.dietary_flags || [];
+    editForm.sort_order = String(item.sort_order);
     showEditModal.value = true;
 };
 
 const submitEdit = () => {
     if (!selectedItem.value) return;
-    router.put(
-        `/menu-items/${selectedItem.value.id}`,
-        {
-            ...editForm.value,
-            price: parseInt(editForm.value.price) || 0,
-            sort_order: parseInt(editForm.value.sort_order) || 0,
+    editForm.transform((data) => ({
+        ...data,
+        price: parseInt(data.price) || 0,
+        quantity: parseInt(data.quantity) || 0,
+        low_stock_threshold: parseInt(data.low_stock_threshold) || 5,
+        sort_order: parseInt(data.sort_order) || 0,
+    }));
+    editForm.put(`/menu-items/${selectedItem.value.id}`, {
+        onSuccess: () => {
+            showEditModal.value = false;
+            selectedItem.value = null;
         },
-        {
-            onSuccess: () => {
-                showEditModal.value = false;
-                selectedItem.value = null;
-            },
-        },
-    );
+    });
 };
 
 const deleteItem = (item: MenuItem) => {
     if (confirm(`Delete ${item.name}?`)) {
-        router.delete(`/menu-items/${item.id}`);
+        deleteForm.delete(`/menu-items/${item.id}`);
     }
 };
 
@@ -207,17 +223,18 @@ const goToPage = (page: number) => {
                 </SelectContent>
             </Select>
             <Select
-                v-model="filterForm.available"
+                v-model="filterForm.stock_status"
                 class="sm:max-w-xs"
-                aria-label="Filter by availability"
+                aria-label="Filter by stock status"
                 @update:model-value="applyFilters"
             >
                 <SelectTrigger>
-                    <SelectValue placeholder="All Availability" />
+                    <SelectValue placeholder="All Stock" />
                 </SelectTrigger>
                 <SelectContent>
-                    <SelectItem value="1">Available</SelectItem>
-                    <SelectItem value="0">Out of Stock</SelectItem>
+                    <SelectItem value="available">Available</SelectItem>
+                    <SelectItem value="almost_empty">Almost Empty</SelectItem>
+                    <SelectItem value="out_of_stock">Out of Stock</SelectItem>
                 </SelectContent>
             </Select>
         </div>
@@ -244,7 +261,12 @@ const goToPage = (page: number) => {
                         <th
                             class="text-muted-foreground h-12 px-4 text-left font-medium"
                         >
-                            Available
+                            Quantity
+                        </th>
+                        <th
+                            class="text-muted-foreground h-12 px-4 text-left font-medium"
+                        >
+                            Status
                         </th>
                         <th
                             class="text-muted-foreground h-12 px-4 text-left font-medium"
@@ -278,20 +300,19 @@ const goToPage = (page: number) => {
                         <td class="text-foreground p-4">
                             {{ formatPrice(item.price) }}
                         </td>
+                        <td class="text-foreground p-4 font-medium">
+                            {{ item.quantity }}
+                        </td>
                         <td class="p-4">
                             <Badge
                                 :class="
-                                    item.is_available
-                                        ? 'border-green-300 bg-green-100 text-green-800 dark:border-green-700 dark:bg-green-900 dark:text-green-300'
-                                        : 'border-red-300 bg-red-100 text-red-800 dark:border-red-700 dark:bg-red-900 dark:text-red-300'
+                                    stockStatusBadgeClass[
+                                        stockStatusOf(item)
+                                    ] ?? stockStatusBadgeClass.available
                                 "
                                 variant="outline"
                             >
-                                {{
-                                    item.is_available
-                                        ? 'In Stock'
-                                        : 'Out of Stock'
-                                }}
+                                {{ stockStatusLabel[stockStatusOf(item)] }}
                             </Badge>
                         </td>
                         <td class="p-4">
@@ -318,6 +339,7 @@ const goToPage = (page: number) => {
                                     variant="destructive"
                                     size="sm"
                                     aria-label="Delete menu item"
+                                    :disabled="deleteForm.processing"
                                     @click="deleteItem(item)"
                                     >×</Button
                                 >
@@ -326,7 +348,7 @@ const goToPage = (page: number) => {
                     </tr>
                     <tr v-if="menuItems.data.length === 0">
                         <td
-                            colspan="6"
+                            colspan="7"
                             class="text-muted-foreground p-4 text-center"
                         >
                             No menu items found.
@@ -404,14 +426,35 @@ const goToPage = (page: number) => {
                                 />
                             </div>
                             <div class="grid gap-2">
-                                <Label for="item-sort">Sort Order</Label>
+                                <Label for="item-quantity">Quantity</Label>
                                 <Input
-                                    id="item-sort"
-                                    v-model="form.sort_order"
+                                    id="item-quantity"
+                                    v-model="form.quantity"
                                     type="number"
                                     min="0"
+                                    required
                                 />
                             </div>
+                        </div>
+                        <div class="grid gap-2">
+                            <Label for="item-threshold"
+                                >Low Stock Threshold</Label
+                            >
+                            <Input
+                                id="item-threshold"
+                                v-model="form.low_stock_threshold"
+                                type="number"
+                                min="0"
+                            />
+                        </div>
+                        <div class="grid gap-2">
+                            <Label for="item-sort">Sort Order</Label>
+                            <Input
+                                id="item-sort"
+                                v-model="form.sort_order"
+                                type="number"
+                                min="0"
+                            />
                         </div>
                     </div>
                 </form>
@@ -422,7 +465,10 @@ const goToPage = (page: number) => {
                             @click="showCreateModal = false"
                             >Cancel</Button
                         >
-                        <Button type="submit" form="create-menu-form"
+                        <Button
+                            type="submit"
+                            form="create-menu-form"
+                            :disabled="form.processing"
                             >Create</Button
                         >
                     </div>
@@ -467,26 +513,37 @@ const goToPage = (page: number) => {
                                 />
                             </div>
                             <div class="grid gap-2">
-                                <Label for="edit-sort">Sort Order</Label>
+                                <Label for="edit-quantity">Quantity</Label>
                                 <Input
-                                    id="edit-sort"
-                                    v-model="editForm.sort_order"
+                                    id="edit-quantity"
+                                    v-model="editForm.quantity"
                                     type="number"
                                     min="0"
+                                    required
                                 />
                             </div>
                         </div>
+                        <div class="grid gap-2">
+                            <Label for="edit-threshold"
+                                >Low Stock Threshold</Label
+                            >
+                            <Input
+                                id="edit-threshold"
+                                v-model="editForm.low_stock_threshold"
+                                type="number"
+                                min="0"
+                            />
+                        </div>
+                        <div class="grid gap-2">
+                            <Label for="edit-sort">Sort Order</Label>
+                            <Input
+                                id="edit-sort"
+                                v-model="editForm.sort_order"
+                                type="number"
+                                min="0"
+                            />
+                        </div>
                         <div class="flex gap-4">
-                            <label class="flex items-center gap-2">
-                                <input
-                                    v-model="editForm.is_available"
-                                    type="checkbox"
-                                    class="rounded"
-                                />
-                                <span class="text-foreground text-sm"
-                                    >Available</span
-                                >
-                            </label>
                             <label class="flex items-center gap-2">
                                 <input
                                     v-model="editForm.is_active"
@@ -505,7 +562,10 @@ const goToPage = (page: number) => {
                         <Button variant="outline" @click="showEditModal = false"
                             >Cancel</Button
                         >
-                        <Button type="submit" form="edit-menu-form"
+                        <Button
+                            type="submit"
+                            form="edit-menu-form"
+                            :disabled="editForm.processing"
                             >Save</Button
                         >
                     </div>

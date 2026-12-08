@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ref } from 'vue';
 
 interface LaundryOrder {
     id: number;
@@ -25,18 +24,21 @@ defineOptions({
     },
 });
 
-const verifyForm = ref(
-    props.laundryOrder.items.map((item: any) => ({
+const verifyForm = useForm({
+    items: props.laundryOrder.items.map((item: any) => ({
         type: item.type,
         count: item.count,
     })),
-);
+});
+const pickupForm = useForm();
+const deliverForm = useForm();
+
 const verify = () =>
-    router.post(`/laundry/${props.laundryOrder.id}/verify`, {
-        items: verifyForm.value,
-    });
-const pickup = () => router.post(`/laundry/${props.laundryOrder.id}/pickup`);
-const deliver = () => router.post(`/laundry/${props.laundryOrder.id}/deliver`);
+    verifyForm.post(`/laundry/${props.laundryOrder.id}/verify`);
+const pickup = () =>
+    pickupForm.post(`/laundry/${props.laundryOrder.id}/pickup`);
+const deliver = () =>
+    deliverForm.post(`/laundry/${props.laundryOrder.id}/deliver`);
 </script>
 
 <template>
@@ -67,7 +69,7 @@ const deliver = () => router.post(`/laundry/${props.laundryOrder.id}/deliver`);
         <div class="bg-card border-border rounded-lg border p-4">
             <h2 class="text-foreground mb-2 font-semibold">Verify Count</h2>
             <div
-                v-for="(item, i) in verifyForm"
+                v-for="(item, i) in verifyForm.items"
                 :key="i"
                 class="mb-2 flex gap-2"
             >
@@ -81,7 +83,12 @@ const deliver = () => router.post(`/laundry/${props.laundryOrder.id}/deliver`);
                     class="w-24"
                 />
             </div>
-            <Button @click="verify" class="mt-2">Verify & Adjust</Button>
+            <Button
+                @click="verify"
+                :disabled="verifyForm.processing"
+                class="mt-2"
+                >Verify & Adjust</Button
+            >
         </div>
         <div class="bg-card border-border mt-6 rounded-lg border p-4">
             <h2 class="text-foreground mb-2 font-semibold">Actions</h2>
@@ -92,6 +99,7 @@ const deliver = () => router.post(`/laundry/${props.laundryOrder.id}/deliver`);
                         laundryOrder.status === 'verified'
                     "
                     @click="pickup"
+                    :disabled="pickupForm.processing"
                     variant="default"
                     >Mark Picked Up</Button
                 >
@@ -101,6 +109,7 @@ const deliver = () => router.post(`/laundry/${props.laundryOrder.id}/deliver`);
                         laundryOrder.status === 'completed'
                     "
                     @click="deliver"
+                    :disabled="deliverForm.processing"
                     variant="default"
                     >Mark Delivered</Button
                 >

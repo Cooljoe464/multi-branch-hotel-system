@@ -94,7 +94,12 @@ it('requires a positive compensation credit for an approved relocation', functio
     $roomType = RoomType::factory()->create(['branch_id' => $source->id]);
     $destinationType = RoomType::factory()->create(['branch_id' => $destination->id, 'max_occupancy' => 4]);
     $room = Room::factory()->create(['branch_id' => $destination->id, 'room_type_id' => $destinationType->id, 'status' => 'available']);
-    $reservation = Reservation::factory()->forBranch($source->id)->create(['room_type_id' => $roomType->id, 'overbooked' => true]);
+    $reservation = Reservation::factory()->forBranch($source->id)->create([
+        'room_type_id' => $roomType->id,
+        'overbooked' => true,
+        'adults' => 1,
+        'children' => 0,
+    ]);
 
     expect(fn () => (new RelocationService)->create($reservation, $destination, $room, 0, 'No room.', 'relocate-3'))
         ->toThrow('A positive guest compensation amount is required.');

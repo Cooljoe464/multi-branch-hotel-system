@@ -18,7 +18,7 @@ class PublicApiUsageService
      */
     public function consume(ApiKey $apiKey, Branch $branch): ?int
     {
-        $limit = $this->entitlements->limit($branch->tenant_id, 'limits.api.daily_calls');
+        $limit = $this->entitlements->limitForBranch($branch, 'limits.api.daily_calls');
         $today = BranchTime::today($branch);
 
         return DB::transaction(function () use ($apiKey, $branch, $limit, $today): ?int {

@@ -10,6 +10,7 @@ use Illuminate\Support\Carbon;
 /**
  * @property int $id
  * @property int $tenant_id
+ * @property int|null $branch_id
  * @property int $billing_invoice_id
  * @property string $description
  * @property int $quantity
@@ -19,7 +20,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property-read BillingInvoice $invoice
  */
-#[Fillable(['tenant_id', 'billing_invoice_id', 'description', 'quantity', 'unit_amount_minor', 'amount_minor'])]
+#[Fillable(['tenant_id', 'branch_id', 'billing_invoice_id', 'description', 'quantity', 'unit_amount_minor', 'amount_minor'])]
 class BillingInvoiceLine extends Model
 {
     /** @return BelongsTo<BillingInvoice, $this> */

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -46,6 +46,13 @@ const form = useForm({
 });
 
 const base = `/branches/${props.branch.id}/upsells`;
+
+const toggleForm = useForm({ active: false });
+
+const toggleOffer = (o: Offer) => {
+    toggleForm.active = !o.active;
+    toggleForm.put(`${base}/${o.id}`);
+};
 </script>
 
 <template>
@@ -140,11 +147,8 @@ const base = `/branches/${props.branch.id}/upsells`;
                             <Button
                                 variant="outline"
                                 size="sm"
-                                @click="
-                                    router.put(`${base}/${o.id}`, {
-                                        active: !o.active,
-                                    })
-                                "
+                                :disabled="toggleForm.processing"
+                                @click="toggleOffer(o)"
                                 >{{ o.active ? 'Disable' : 'Enable' }}</Button
                             >
                         </td>

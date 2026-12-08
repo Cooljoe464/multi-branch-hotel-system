@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -45,6 +45,7 @@ const policyForm = useForm({
     action: 'anonymize',
 });
 const rejectForm = useForm({ reason: '' });
+const fulfillForm = useForm();
 
 const base = `/branches/${props.branch.id}/privacy`;
 
@@ -135,8 +136,9 @@ function dueDate(created: string): string {
                                 >
                                     <Button
                                         size="sm"
+                                        :disabled="fulfillForm.processing"
                                         @click="
-                                            router.post(
+                                            fulfillForm.post(
                                                 `${base}/dsar/${r.id}/fulfill`,
                                             )
                                         "

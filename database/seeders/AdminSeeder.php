@@ -138,20 +138,6 @@ class AdminSeeder extends Seeder
      */
     private function createUsers(array $branches, array $roles): void
     {
-        $admin = User::firstOrCreate(
-            ['email' => 'admin@hotel.com'],
-            [
-                'name' => 'System Admin',
-                'password' => 'password',
-                'is_global_admin' => true,
-                'gdpr_consent_at' => now(),
-                'gdpr_consent_version' => '1.0',
-            ]
-        );
-        $admin->syncRoles([$roles['global_admin']]);
-        $admin->branches()->sync([$branches['downtown']->id, $branches['seaside']->id]);
-        $admin->update(['branch_id' => $branches['downtown']->id]);
-
         $owner = User::firstOrCreate(
             ['email' => 'owner@hotel.com'],
             [

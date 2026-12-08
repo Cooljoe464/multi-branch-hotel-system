@@ -21,30 +21,24 @@ beforeEach(function () {
 });
 
 it('navigates to import rooms page from sidebar', function () {
-    visit('/login')
-        ->type('email', 'admin@test.com')
-        ->type('password', 'password')
-        ->press('Log in')
-        ->wait(3)
+    $page = visit('/login');
+
+    loginThroughBrowser($page, $this->user)
         ->assertPathIs('/dashboard')
         ->click('[data-testid="nav-group-administration"]')
-        ->wait(1)
         ->click('[data-testid="nav-link-import-rooms"]')
-        ->wait(3)
+        ->assertPathIs('/admin/import/rooms')
         ->assertSee('Import Rooms');
 });
 
 it('shows download template link on import rooms page', function () {
-    visit('/login')
-        ->type('email', 'admin@test.com')
-        ->type('password', 'password')
-        ->press('Log in')
-        ->wait(3)
+    $page = visit('/login');
+
+    loginThroughBrowser($page, $this->user)
         ->assertPathIs('/dashboard')
         ->click('[data-testid="nav-group-administration"]')
-        ->wait(1)
         ->click('[data-testid="nav-link-import-rooms"]')
-        ->wait(3)
+        ->assertPathIs('/admin/import/rooms')
         ->assertSee('Download Template');
 });
 

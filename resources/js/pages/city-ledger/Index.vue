@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Head, router, usePage } from '@inertiajs/vue3';
+import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -42,7 +42,7 @@ defineOptions({
 });
 
 const showModal = ref(false);
-const form = ref({
+const form = useForm({
     company_name: '',
     contact_name: '',
     email: '',
@@ -53,7 +53,7 @@ const form = ref({
 import { formatCurrency, getCurrencySymbol } from '@/lib/format';
 const page = usePage();
 const branchSymbol = computed(
-    () => (page.props.branch?.current as any)?.currency_symbol || '$',
+    () => page.props.branch?.current?.currency_symbol || '$',
 );
 const resolveSymbol = (code?: string) =>
     getCurrencySymbol(code || 'NGN') || branchSymbol.value;
@@ -61,27 +61,18 @@ const formatMoney = (cents: number, currencyCode?: string) =>
     formatCurrency(cents, resolveSymbol(currencyCode));
 
 const submit = () => {
-    router.post(
-        '/city-ledger',
-        {
-            ...form.value,
-            credit_limit: parseInt(form.value.credit_limit) || 0,
-            payment_terms_days: parseInt(form.value.payment_terms_days) || 30,
-        },
-        {
+    form
+        .transform((data) => ({
+            ...data,
+            credit_limit: parseInt(data.credit_limit) || 0,
+            payment_terms_days: parseInt(data.payment_terms_days) || 30,
+        }))
+        .post('/city-ledger', {
             onSuccess: () => {
                 showModal.value = false;
-                form.value = {
-                    company_name: '',
-                    contact_name: '',
-                    email: '',
-                    phone: '',
-                    credit_limit: '500000',
-                    payment_terms_days: '30',
-                };
+                form.reset();
             },
-        },
-    );
+        });
 };
 const goToPage = (page: number) =>
     router.get(
@@ -243,7 +234,11 @@ const goToPage = (page: number) =>
                                 type="button"
                                 @click="showModal = false"
                                 >Cancel</Button
-                            ><Button type="submit">Create</Button>
+                            ><Button
+                                type="submit"
+                                :disabled="form.processing"
+                                >Create</Button
+                            >
                         </div></DialogFooter
                     >
                 </form>

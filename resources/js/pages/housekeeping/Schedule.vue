@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -64,35 +64,44 @@ const reload = () =>
     router.get(`/branches/${props.branch.id}/housekeeping/schedule`, {
         date: date.value,
     });
-const regenerate = () =>
-    router.post(`/branches/${props.branch.id}/housekeeping/schedule/plan`, {
-        date: date.value,
-    });
+const regenerateForm = useForm({ date: props.date });
+const togglePinForm = useForm();
+const assignPinForm = useForm();
+const publishForm = useForm();
+
+const regenerate = () => {
+    regenerateForm.date = date.value;
+    regenerateForm.post(
+        `/branches/${props.branch.id}/housekeeping/schedule/plan`,
+    );
+};
 const togglePin = (roomId: string) => {
     if (!props.schedule) return;
     const row = props.schedule.assignments[roomId];
-    router.post(
+    togglePinForm.transform((data) => ({
+        ...data,
+        room_id: parseInt(roomId),
+        pinned: !(row?.pinned ?? false),
+    }));
+    togglePinForm.post(
         `/branches/${props.branch.id}/housekeeping/schedule/${props.schedule.id}/pin`,
-        {
-            room_id: parseInt(roomId),
-            pinned: !(row?.pinned ?? false),
-        },
     );
 };
 const assignPin = (roomId: string, attendantId: string) => {
     if (!props.schedule) return;
-    router.post(
+    assignPinForm.transform((data) => ({
+        ...data,
+        room_id: parseInt(roomId),
+        attendant_id: parseInt(attendantId),
+        pinned: true,
+    }));
+    assignPinForm.post(
         `/branches/${props.branch.id}/housekeeping/schedule/${props.schedule.id}/pin`,
-        {
-            room_id: parseInt(roomId),
-            attendant_id: parseInt(attendantId),
-            pinned: true,
-        },
     );
 };
 const publish = () => {
     if (!props.schedule) return;
-    router.post(
+    publishForm.post(
         `/branches/${props.branch.id}/housekeeping/schedule/${props.schedule.id}/publish`,
     );
 };
@@ -115,11 +124,15 @@ const totals = (attendantId: number) =>
                     <Label>Work date</Label><Input v-model="date" type="date" />
                 </div>
                 <Button variant="outline" @click="reload">Load</Button>
-                <Button variant="outline" @click="regenerate"
+                <Button
+                    variant="outline"
+                    :disabled="regenerateForm.processing"
+                    @click="regenerate"
                     >Regenerate</Button
                 >
                 <Button
                     v-if="schedule && schedule.status === 'draft'"
+                    :disabled="publishForm.processing"
                     @click="publish"
                     >Publish</Button
                 >
@@ -222,6 +235,7 @@ const totals = (attendantId: number) =>
                                     :variant="
                                         row.pinned ? 'default' : 'outline'
                                     "
+                                    :disabled="togglePinForm.processing"
                                     @click="togglePin(roomId)"
                                     >{{ row.pinned ? 'Pinned' : 'Pin' }}</Button
                                 >

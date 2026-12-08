@@ -42,13 +42,58 @@ class DashboardControllerTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertInertia(fn ($page) => $page->component('Dashboard')
+            ->where('can.financials', true)
+            ->where('can.rooms', true)
             ->has('kpi')
             ->has('kpi.occupancy_pct')
             ->has('kpi.adr')
             ->has('kpi.revpar')
             ->has('kpi.revenue_30d')
             ->has('kpi.occupancy_trend_30d')
-            ->has('kpi.room_type_performance'));
+            ->has('kpi.room_type_performance')
+            ->has('roomStatusCounts'));
+    }
+
+    public function test_dashboard_hides_financials_from_roles_without_analytics_permission(): void
+    {
+        $user = User::factory()->create(['branch_id' => $this->branch->id]);
+        $user->assignRole('Housekeeper');
+        $user->branches()->syncWithoutDetaching([$this->branch->id]);
+
+        $response = $this->actingAs($user)->get('/dashboard');
+
+        $response->assertStatus(200);
+        $response->assertInertia(fn ($page) => $page->component('Dashboard')
+            ->where('can.financials', false)
+            ->where('can.rooms', true)
+            ->has('kpi.occupancy_pct')
+            ->has('kpi.occupancy_trend_30d')
+            ->missing('kpi.adr')
+            ->missing('kpi.revpar')
+            ->missing('kpi.revenue_7d')
+            ->missing('kpi.revenue_30d')
+            ->missing('kpi.room_type_performance')
+            ->has('roomStatusCounts'));
+    }
+
+    public function test_dashboard_hides_financials_and_room_status_from_kitchen_staff(): void
+    {
+        $user = User::factory()->create(['branch_id' => $this->branch->id]);
+        $user->assignRole('Kitchen Staff');
+        $user->branches()->syncWithoutDetaching([$this->branch->id]);
+
+        $response = $this->actingAs($user)->get('/dashboard');
+
+        $response->assertStatus(200);
+        $response->assertInertia(fn ($page) => $page->component('Dashboard')
+            ->where('can.financials', false)
+            ->where('can.rooms', false)
+            ->has('kpi.occupancy_pct')
+            ->missing('kpi.adr')
+            ->missing('kpi.revpar')
+            ->missing('kpi.revenue_30d')
+            ->missing('kpi.room_type_performance')
+            ->missing('roomStatusCounts'));
     }
 
     public function test_analytics_page_returns_full_data(): void

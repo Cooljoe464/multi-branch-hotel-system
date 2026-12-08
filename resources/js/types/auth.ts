@@ -1,4 +1,5 @@
 import type { BranchContext } from './hms';
+import type { Navigation } from './navigation';
 
 export type User = {
     id: number;
@@ -24,6 +25,16 @@ export type Auth = {
     user: User;
     roles: string[];
     permissions: string[];
+    mfa_confirmed?: boolean;
+};
+
+export type SupportSession = {
+    id: number;
+    tenant_id: number;
+    scope: 'read' | 'impersonate' | string;
+    reason_code: string | null;
+    expires_at: string | null;
+    impersonated_user_id: number | null;
 };
 
 export type PageProps = {
@@ -31,7 +42,9 @@ export type PageProps = {
     auth: Auth;
     branch: BranchContext | null;
     entitlements: Record<string, boolean | number> | null;
+    navigation: Navigation | null;
     sidebarOpen: boolean;
+    supportSession?: SupportSession | null;
 };
 
 export type Passkey = {

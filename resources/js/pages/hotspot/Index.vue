@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -32,7 +31,7 @@ defineOptions({
     layout: { breadcrumbs: [{ title: 'Hotspot', href: '/front-desk' }] },
 });
 
-const form = ref({
+const form = useForm({
     name: '',
     code: '',
     price_minor: 0,
@@ -42,9 +41,7 @@ const form = ref({
 });
 
 const save = () =>
-    router.post(`/branches/${props.branch.id}/hotspot/tiers`, {
-        ...form.value,
-    });
+    form.post(`/branches/${props.branch.id}/hotspot/tiers`);
 const download = () => {
     window.location.href = `/branches/${props.branch.id}/hotspot/export`;
 };
@@ -120,7 +117,7 @@ const download = () => {
             </div>
         </div>
         <div class="mb-8 flex gap-3">
-            <Button @click="save">Save tier</Button>
+            <Button @click="save" :disabled="form.processing">Save tier</Button>
             <Button variant="outline" @click="download"
                 >Download .rsc isolation export</Button
             >

@@ -16,6 +16,14 @@ use Illuminate\Support\Facades\Storage;
  * @property string $currency_code
  * @property string $currency_symbol
  * @property string|null $logo_path
+ * @property string|null $primary_color
+ * @property string|null $secondary_color
+ * @property string|null $accent_color
+ * @property string|null $favicon_path
+ * @property string|null $custom_css
+ * @property string|null $welcome_message
+ * @property string|null $footer_text
+ * @property list<string>|null $enabled_modules
  * @property Carbon $created_at
  * @property Carbon $updated_at
  * @property-read string|null $logo_url
@@ -25,12 +33,39 @@ class Branding extends Model
     /** @use HasFactory<BrandingFactory> */
     use HasFactory;
 
+    /** @var list<string> */
+    public const AVAILABLE_MODULES = [
+        'spa',
+        'ordering',
+        'concierge',
+        'loyalty',
+        'wifi_upsell',
+    ];
+
     protected $fillable = [
         'app_name',
         'currency_code',
         'currency_symbol',
         'logo_path',
+        'primary_color',
+        'secondary_color',
+        'accent_color',
+        'favicon_path',
+        'custom_css',
+        'welcome_message',
+        'footer_text',
+        'enabled_modules',
     ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'enabled_modules' => 'array',
+        ];
+    }
 
     /**
      * @param  Builder<static>  $query
@@ -43,10 +78,10 @@ class Branding extends Model
 
     public static function instance(): static
     {
-        return static::query()->firstOrCreate(
-            ['id' => 1],
-            ['app_name' => config('app.name', 'Laravel')]
-        );
+        return static::query()->orderBy('id')->first()
+            ?? static::query()->create([
+                'app_name' => config('app.name', 'Laravel'),
+            ]);
     }
 
     public function getLogoUrlAttribute(): ?string

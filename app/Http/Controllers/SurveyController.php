@@ -13,18 +13,24 @@ use Inertia\Response;
 
 class SurveyController extends Controller
 {
-    public function show(Reservation $reservation): Response
+    public function show(string $confirmationNumber): Response
     {
+        $reservation = $this->reservation($confirmationNumber);
+
         $survey = PostStaySurvey::firstOrCreate(['reservation_id' => $reservation->id]);
 
         return Inertia::render('surveys/Show', [
-            'reservation' => $reservation->only(['id', 'confirmation_number', 'guest_name']),
+            // Guest identity is not necessary to render the survey; only the
+            // stay reference is exposed.
+            'reservation' => $reservation->only(['confirmation_number', 'check_out_date']),
             'survey' => $survey,
         ]);
     }
 
-    public function store(Request $request, Reservation $reservation): RedirectResponse
+    public function store(Request $request, string $confirmationNumber): RedirectResponse
     {
+        $reservation = $this->reservation($confirmationNumber);
+
         $request->validate([
             'nps' => 'nullable|integer|min:0|max:10',
             'answers' => 'nullable|array|max:50',
@@ -61,5 +67,12 @@ class SurveyController extends Controller
         event(new SurveyReceived($survey->fresh() ?? $survey));
 
         return $this->flashSuccess('Thanks — your feedback was recorded.');
+    }
+
+    private function reservation(string $confirmationNumber): Reservation
+    {
+        return Reservation::query()
+            ->where('confirmation_number', $confirmationNumber)
+            ->firstOrFail();
     }
 }

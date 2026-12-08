@@ -202,27 +202,22 @@ if (! function_exists('hms_load_burst')) {
                 base_path(),
                 // Per-worker isolation: own pg app name keeps forensics clean,
                 // log channel avoids N processes contending on one laravel.log
-                // flock; explicit DB env keeps workers on the same test database.
+                // flock; no DB env overrides: workers inherit the parent's
+                // test database configuration (phpunit.xml / CI env).
                 [
                     'LOAD_WORKER' => (string) $i,
                     'LOAD_RESULT_DIR' => $dir,
                     'LOG_CHANNEL' => 'errorlog',
                     'PGAPPNAME' => "hms-load-worker-{$i}",
-                    'DB_CONNECTION' => 'pgsql',
-                    'DB_HOST' => '127.0.0.1',
-                    'DB_PORT' => '5432',
-                    'DB_DATABASE' => 'multi_branch_hotel_system',
-                    'DB_USERNAME' => 'postgres',
-                    'DB_PASSWORD' => 'password',
                 ],
                 null,
-                120
+                300
             );
             $process->start();
             $processes[$i] = $process;
             // Stagger boots: N simultaneous framework boots on a dev box
             // contend on file IO (Defender, opcache-cold) and look like hangs.
-            usleep(150000);
+            usleep(300000);
         }
 
         $completedAt = [];

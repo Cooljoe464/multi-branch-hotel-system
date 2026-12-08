@@ -28,6 +28,11 @@ yarn-error.log
 /.vscode
 /.zed
 /.junie
+/tests/Browser/Screenshots
+/tests/Browser/Traces
 
 
 .env.before_lerd
+
+# Third-party lock vendor SDK archives (reference downloads, not source)
+/Biometrics for Hotels Doors/

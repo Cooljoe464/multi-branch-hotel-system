@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\RoleScope;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -77,6 +78,25 @@ class RoleSeeder extends Seeder
             'corporate_accounts' => ['view', 'manage'],
             'api' => ['view', 'manage_consumers'],
             'accounting_export' => ['view', 'manage', 'retry'],
+            'support' => ['view', 'assist'],
+            'platform' => [
+                'access.view', 'access.manage',
+                'dashboard.view',
+                'health.view',
+                'subscriptions.view', 'subscriptions.manage',
+                'tenants.view', 'tenants.manage',
+                'catalog.view', 'catalog.manage',
+                'billing.view', 'billing.manage',
+                'entitlements.view', 'entitlements.manage',
+                'support.view', 'support.manage', 'support.impersonate',
+                'onboarding.manage',
+                'integrations.view', 'integrations.manage',
+                'releases.view', 'releases.manage',
+                'security.view', 'security.manage',
+                'audit.view',
+                'settings.view', 'settings.manage',
+                'reports.view', 'reports.export',
+            ],
         ];
 
         foreach ($groups as $group => $actions) {
@@ -89,15 +109,107 @@ class RoleSeeder extends Seeder
         }
     }
 
+    private function createPlatformRoles(): void
+    {
+        $platformHead = Role::updateOrCreate(
+            ['name' => 'Platform Head', 'guard_name' => 'web'],
+            ['scope_type' => RoleScope::Global->value, 'is_system' => true]
+        );
+        $platformHead->syncPermissions(
+            Permission::where('name', 'like', 'platform.%')->pluck('name')->all()
+        );
+
+        $this->createPlatformPreset('Catalog Manager', [
+            'platform.access.view',
+            'platform.dashboard.view',
+            'platform.catalog.view',
+            'platform.catalog.manage',
+            'platform.entitlements.view',
+            'platform.billing.view',
+        ]);
+
+        $this->createPlatformPreset('Billing Admin', [
+            'platform.access.view',
+            'platform.dashboard.view',
+            'platform.billing.view',
+            'platform.billing.manage',
+            'platform.entitlements.view',
+            'platform.reports.view',
+        ]);
+
+        $this->createPlatformPreset('Support Lead', [
+            'platform.access.view',
+            'platform.dashboard.view',
+            'platform.tenants.view',
+            'platform.support.view',
+            'platform.support.manage',
+            'platform.support.impersonate',
+            'platform.integrations.view',
+        ]);
+
+        $this->createPlatformPreset('Customer Support Agent', [
+            'platform.access.view',
+            'platform.dashboard.view',
+            'platform.tenants.view',
+            'platform.support.view',
+            'platform.support.impersonate',
+            'platform.integrations.view',
+        ]);
+
+        $this->createPlatformPreset('Onboarding / Success Manager', [
+            'platform.access.view',
+            'platform.dashboard.view',
+            'platform.tenants.view',
+            'platform.onboarding.manage',
+            'platform.integrations.view',
+        ]);
+
+        $this->createPlatformPreset('Operations and SRE', [
+            'platform.access.view',
+            'platform.dashboard.view',
+            'platform.health.view',
+            'platform.integrations.view',
+            'platform.integrations.manage',
+            'platform.releases.view',
+            'platform.releases.manage',
+            'platform.tenants.view',
+        ]);
+
+        $this->createPlatformPreset('Security and Compliance Officer', [
+            'platform.access.view',
+            'platform.dashboard.view',
+            'platform.audit.view',
+            'platform.reports.view',
+            'platform.security.view',
+            'platform.security.manage',
+        ]);
+    }
+
+    /**
+     * @param  array<int, string>  $permissions
+     */
+    private function createPlatformPreset(string $roleName, array $permissions): void
+    {
+        $role = Role::updateOrCreate(
+            ['name' => $roleName, 'guard_name' => 'web'],
+            ['scope_type' => RoleScope::Global->value, 'is_system' => true]
+        );
+        $role->syncPermissions($permissions);
+    }
+
     private function createRoles(): void
     {
-        $globalAdmin = Role::firstOrCreate(
-            ['name' => 'Global Admin', 'guard_name' => 'web']
+        $globalAdmin = Role::updateOrCreate(
+            ['name' => 'Global Admin', 'guard_name' => 'web'],
+            ['scope_type' => RoleScope::Global->value, 'is_system' => true]
         );
         $globalAdmin->syncPermissions(Permission::all());
 
-        $propertyOwner = Role::firstOrCreate(
-            ['name' => 'Property Owner', 'guard_name' => 'web']
+        $this->createPlatformRoles();
+
+        $propertyOwner = Role::updateOrCreate(
+            ['name' => 'Property Owner', 'guard_name' => 'web'],
+            ['scope_type' => RoleScope::Tenant->value, 'is_system' => true]
         );
         $propertyOwner->syncPermissions([
             'branches.view',
@@ -107,6 +219,7 @@ class RoleSeeder extends Seeder
             'reservations.view',
             'reservations.create',
             'rooms.view',
+            'rooms.manage',
             'guests.view',
             'tape_chart.view',
             'housekeeping.view',
@@ -165,7 +278,35 @@ class RoleSeeder extends Seeder
             'commissions.pay',
         ]);
 
-        $branchGm = Role::firstOrCreate(['name' => 'Branch GM', 'guard_name' => 'web']
+        $itSupport = Role::updateOrCreate(
+            ['name' => 'IT Support', 'guard_name' => 'web'],
+            ['scope_type' => RoleScope::Tenant->value, 'is_system' => true]
+        );
+        $itSupport->syncPermissions([
+            'branches.view',
+            'rooms.view',
+            'rate_plans.view',
+            'availability.view',
+            'reservations.view',
+            'api.view',
+            'api.manage_consumers',
+            'channels.view',
+            'channels.manage',
+            'channels.manage_mapping',
+            'channels.replay',
+            'settings.view',
+            'settings.update',
+            'system_health.view',
+            'door_lock.view',
+            'door_lock.manage',
+            'hotspot.view',
+            'hotspot.manage',
+            'telecom.view',
+        ]);
+
+        $branchGm = Role::updateOrCreate(
+            ['name' => 'Branch GM', 'guard_name' => 'web'],
+            ['scope_type' => RoleScope::Branch->value, 'is_system' => true]
         );
         $branchGm->syncPermissions([
             'branches.view',
@@ -305,8 +446,9 @@ class RoleSeeder extends Seeder
             'system_health.view',
         ]);
 
-        $frontDesk = Role::firstOrCreate(
-            ['name' => 'Front Desk', 'guard_name' => 'web']
+        $frontDesk = Role::updateOrCreate(
+            ['name' => 'Front Desk', 'guard_name' => 'web'],
+            ['scope_type' => RoleScope::Branch->value, 'is_system' => true]
         );
         $frontDesk->syncPermissions([
             'reservations.view',
@@ -361,8 +503,9 @@ class RoleSeeder extends Seeder
             'hotspot.revoke',
         ]);
 
-        $housekeeper = Role::firstOrCreate(
-            ['name' => 'Housekeeper', 'guard_name' => 'web']
+        $housekeeper = Role::updateOrCreate(
+            ['name' => 'Housekeeper', 'guard_name' => 'web'],
+            ['scope_type' => RoleScope::Branch->value, 'is_system' => true]
         );
         $housekeeper->syncPermissions([
             'rooms.view',
@@ -373,8 +516,9 @@ class RoleSeeder extends Seeder
             'maintenance.manage',
         ]);
 
-        $kitchenStaff = Role::firstOrCreate(
-            ['name' => 'Kitchen Staff', 'guard_name' => 'web']
+        $kitchenStaff = Role::updateOrCreate(
+            ['name' => 'Kitchen Staff', 'guard_name' => 'web'],
+            ['scope_type' => RoleScope::Branch->value, 'is_system' => true]
         );
         $kitchenStaff->syncPermissions([
             'kds.view',
@@ -384,8 +528,9 @@ class RoleSeeder extends Seeder
             'groups.view',
         ]);
 
-        $laundryAttendant = Role::firstOrCreate(
-            ['name' => 'Laundry Attendant', 'guard_name' => 'web']
+        $laundryAttendant = Role::updateOrCreate(
+            ['name' => 'Laundry Attendant', 'guard_name' => 'web'],
+            ['scope_type' => RoleScope::Branch->value, 'is_system' => true]
         );
         $laundryAttendant->syncPermissions([
             'laundry.view',
@@ -393,8 +538,9 @@ class RoleSeeder extends Seeder
             'rooms.view',
         ]);
 
-        $cashier = Role::firstOrCreate(
-            ['name' => 'Cashier', 'guard_name' => 'web']
+        $cashier = Role::updateOrCreate(
+            ['name' => 'Cashier', 'guard_name' => 'web'],
+            ['scope_type' => RoleScope::Branch->value, 'is_system' => true]
         );
         $cashier->syncPermissions([
             'pos.view',
@@ -415,8 +561,9 @@ class RoleSeeder extends Seeder
             'hotspot.view',
         ]);
 
-        $auditor = Role::firstOrCreate(
-            ['name' => 'Auditor', 'guard_name' => 'web']
+        $auditor = Role::updateOrCreate(
+            ['name' => 'Auditor', 'guard_name' => 'web'],
+            ['scope_type' => RoleScope::Branch->value, 'is_system' => true]
         );
         $auditor->syncPermissions([
             'audit.view',
@@ -457,5 +604,86 @@ class RoleSeeder extends Seeder
             'statutory.generate',
             'cashier.approve_void',
         ]);
+
+        $this->createTenantAndBranchTemplates();
+    }
+
+    private function createTenantAndBranchTemplates(): void
+    {
+        $tenantTemplates = [
+            'Regional Manager' => [
+                'branches.view', 'users.view', 'reservations.view', 'rooms.view',
+                'guests.view', 'tape_chart.view', 'housekeeping.view', 'maintenance.view',
+                'folios.view', 'analytics.view', 'reports.view', 'reports.export',
+                'forecast.view', 'availability.view', 'business_date.view',
+            ],
+            'Central Reservation Agent' => [
+                'branches.view', 'reservations.view', 'reservations.create', 'reservations.update',
+                'reservations.cancel', 'reservations.move_room', 'guests.view', 'guests.create',
+                'guests.update', 'groups.view', 'groups.manage', 'crs.view', 'crs.manage',
+                'tape_chart.view', 'availability.view', 'rate_plans.view', 'corporate_accounts.view',
+            ],
+            'Revenue Manager' => [
+                'branches.view', 'yield_rules.view', 'yield_rules.manage', 'yield_rules.approve_ai_price',
+                'rate_plans.view', 'rate_plans.manage', 'rate_plans.approve_ai_price',
+                'rate_overrides.view', 'rate_overrides.manage', 'rate_seasons.view', 'rate_seasons.manage',
+                'rate_restrictions.view', 'rate_restrictions.manage', 'rate_restrictions.override',
+                'promo_codes.view', 'promo_codes.manage', 'channels.view', 'channels.manage',
+                'channels.manage_mapping', 'analytics.view', 'forecast.view', 'availability.view',
+                'availability.manage_overbook', 'reports.view',
+            ],
+            'Corporate Accountant' => [
+                'branches.view', 'accounting.view', 'accounting.manage_chart', 'accounting.close_period',
+                'accounting_export.view', 'accounting_export.manage', 'accounting_export.retry',
+                'journal.view', 'journal.export', 'tax.view', 'tax.manage', 'fiscal.view', 'fiscal.retry',
+                'statutory.view', 'statutory.generate', 'city_ledger.view', 'city_ledger.manage',
+                'group_ledger.view', 'group_ledger.manage', 'commissions.view', 'commissions.manage',
+                'commissions.pay', 'folios.view', 'reports.view', 'reports.export',
+            ],
+            'Tenant Support Agent' => [
+                'support.view', 'support.assist', 'branches.view', 'users.view',
+                'audit.view', 'reservations.view', 'rooms.view', 'folios.view',
+                'housekeeping.view', 'maintenance.view', 'idempotency.view', 'offline.review',
+                'reports.view',
+            ],
+        ];
+
+        foreach ($tenantTemplates as $name => $permissions) {
+            $role = Role::updateOrCreate(
+                ['name' => $name, 'guard_name' => 'web'],
+                ['scope_type' => RoleScope::Tenant->value, 'is_system' => true]
+            );
+            $role->syncPermissions($permissions);
+        }
+
+        $branchTemplates = [
+            'Night Auditor' => [
+                'business_date.view', 'business_date.close', 'audit.view',
+                'audit.run_night_audit', 'audit.retry_night_audit', 'folios.view',
+                'cashier.open_shift', 'cashier.close_shift', 'reservations.view',
+                'reservations.checkin', 'rooms.view', 'reports.view', 'journal.view',
+            ],
+            'Housekeeping Supervisor' => [
+                'housekeeping.view', 'housekeeping.manage', 'housekeeping.assign',
+                'housekeeping.inspect', 'housekeeping.manage_lost_found',
+                'rooms.view', 'rooms.update_status', 'maintenance.view', 'laundry.view',
+            ],
+            'Maintenance Engineer' => [
+                'maintenance.view', 'maintenance.manage', 'maintenance.manage_assets',
+                'maintenance.manage_sla', 'rooms.view', 'rooms.update_status',
+            ],
+            'POS Staff' => [
+                'pos.view', 'pos.manage', 'menu_items.view', 'folios.view',
+                'folios.manage', 'kds.view', 'payments.charge',
+            ],
+        ];
+
+        foreach ($branchTemplates as $name => $permissions) {
+            $role = Role::updateOrCreate(
+                ['name' => $name, 'guard_name' => 'web'],
+                ['scope_type' => RoleScope::Branch->value, 'is_system' => true]
+            );
+            $role->syncPermissions($permissions);
+        }
     }
 }

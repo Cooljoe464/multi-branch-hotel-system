@@ -170,6 +170,62 @@ class DevelopersController extends Controller
             ->with('toast', ['type' => 'success', 'message' => "Consumer {$consumer->name} created. Copy the token now — it is shown once."]);
     }
 
+    public function setupWebsiteIntegration(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'branch_id' => ['required', 'integer', 'exists:branches,id'],
+            'website_name' => ['nullable', 'string', 'max:128'],
+            'webhook_url' => ['nullable', 'url', 'max:256', function (string $attribute, mixed $value, Closure $fail): void {
+                if (! is_string($value) || $value === '') {
+                    return;
+                }
+
+                try {
+                    app(WebhookUrlGuard::class)->resolve($value);
+                } catch (UnsafeWebhookUrl $exception) {
+                    $fail($exception->getMessage());
+                }
+            }],
+        ]);
+
+        $branch = Branch::query()->findOrFail((int) $validated['branch_id']);
+        $this->ensureBranchAccess($branch);
+
+        $websiteName = trim((string) ($validated['website_name'] ?? ''));
+        $consumerName = $websiteName !== '' ? $websiteName : "{$branch->name} Website";
+        $webhookUrl = trim((string) ($validated['webhook_url'] ?? ''));
+        $webhookSecret = $webhookUrl !== '' ? bin2hex(random_bytes(24)) : null;
+
+        $consumer = ApiConsumer::create([
+            'name' => $consumerName,
+            'branch_id' => $branch->id,
+            'branch_ids' => null,
+            'scopes' => [
+                'availability.view',
+                'rate_plans.view',
+                'reservations.create',
+                'reservations.view',
+                'reservations.cancel',
+            ],
+            'webhook_url' => $webhookUrl !== '' ? $webhookUrl : null,
+            'webhook_secret' => $webhookSecret,
+        ]);
+
+        $token = $consumer->createToken('website-integration', $consumer->tokenAbilities(), now()->addYear())->plainTextToken;
+
+        return redirect()->route('developers.index')
+            ->with('token', $token)
+            ->with('websiteIntegration', [
+                'consumer_name' => $consumer->name,
+                'branch_id' => $branch->id,
+                'branch_name' => $branch->name,
+                'token' => $token,
+                'webhook_secret' => $webhookSecret,
+                'base_url' => url('/api/v1'),
+            ])
+            ->with('toast', ['type' => 'success', 'message' => "Website integration ready for {$branch->name}."]);
+    }
+
     public function issueToken(Request $request, ApiConsumer $consumer): RedirectResponse
     {
         $this->ensureConsumerAccess($consumer);

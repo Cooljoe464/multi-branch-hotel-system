@@ -82,6 +82,8 @@ const beoForm = useForm({
 });
 
 const importForm = useForm({ file: null as File | null });
+const releaseForm = useForm();
+const beoPostForm = useForm();
 
 function submitImport() {
     importForm.post(`${base}/rooming-list`, {
@@ -111,7 +113,8 @@ function printBeo() {
             <div class="flex gap-2">
                 <Button
                     variant="outline"
-                    @click="router.post(`${base}/release`)"
+                    :disabled="releaseForm.processing"
+                    @click="releaseForm.post(`${base}/release`)"
                     >Release unpicked + cancel</Button
                 >
             </div>
@@ -316,8 +319,9 @@ function printBeo() {
                         v-if="beo.status !== 'posted'"
                         class="print:hidden"
                         size="sm"
+                        :disabled="beoPostForm.processing"
                         @click="
-                            router.post(
+                            beoPostForm.post(
                                 `/branches/${branch.id}/groups/beos/${beo.id}/post`,
                             )
                         "

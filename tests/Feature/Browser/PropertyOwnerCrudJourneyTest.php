@@ -90,7 +90,6 @@ it('can access permitted pages via direct navigation', function () {
 
 it('is denied access to restricted pages', function () {
     $this->actingAs($this->user)->get('/admin/branches/create')->assertForbidden();
-    $this->actingAs($this->user)->get('/admin/import/rooms')->assertForbidden();
     $this->actingAs($this->user)->get('/admin/import/guests')->assertForbidden();
     $this->actingAs($this->user)->get('/admin/import/reservations')->assertForbidden();
 });

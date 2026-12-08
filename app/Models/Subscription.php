@@ -5,15 +5,26 @@ namespace App\Models;
 use App\Services\EntitlementService;
 use Database\Factories\SubscriptionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
  * @property int $tenant_id
+ * @property int|null $branch_id
  * @property int $plan_id
+ * @property int|null $plan_version_id
+ * @property int|null $plan_price_id
+ * @property int|null $scheduled_plan_id
+ * @property int|null $scheduled_plan_version_id
+ * @property int|null $scheduled_plan_price_id
+ * @property Carbon|null $scheduled_change_at
+ * @property string|null $external_subscription_id
+ * @property string $billing_cycle
  * @property string $status
  * @property Carbon|null $trial_ends_at
  * @property Carbon|null $current_period_ends_at
@@ -25,9 +36,18 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property-read Tenant $tenant
  * @property-read Plan $plan
+ * @property-read PlanVersion|null $planVersion
+ * @property-read PlanPrice|null $planPrice
+ * @property-read Plan|null $scheduledPlan
+ * @property-read PlanVersion|null $scheduledPlanVersion
+ * @property-read PlanPrice|null $scheduledPlanPrice
+ * @property-read Collection<int, SubscriptionItem> $items
  */
 #[Fillable([
-    'tenant_id', 'plan_id', 'status', 'trial_ends_at', 'current_period_ends_at',
+    'tenant_id', 'branch_id', 'plan_id', 'plan_version_id', 'plan_price_id',
+    'scheduled_plan_id', 'scheduled_plan_version_id', 'scheduled_plan_price_id',
+    'scheduled_change_at', 'external_subscription_id',
+    'billing_cycle', 'status', 'trial_ends_at', 'current_period_ends_at',
     'past_due_at', 'grace_ends_at', 'restricted_at', 'cancelled_at',
 ])]
 class Subscription extends Model
@@ -72,6 +92,7 @@ class Subscription extends Model
         return [
             'trial_ends_at' => 'datetime',
             'current_period_ends_at' => 'datetime',
+            'scheduled_change_at' => 'datetime',
             'past_due_at' => 'datetime',
             'grace_ends_at' => 'datetime',
             'restricted_at' => 'datetime',
@@ -90,9 +111,56 @@ class Subscription extends Model
         return $this->belongsTo(Tenant::class);
     }
 
+    /** @return BelongsTo<Branch, $this> */
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
+    }
+
     /** @return BelongsTo<Plan, $this> */
     public function plan(): BelongsTo
     {
         return $this->belongsTo(Plan::class);
+    }
+
+    /** @return BelongsTo<PlanVersion, $this> */
+    public function planVersion(): BelongsTo
+    {
+        return $this->belongsTo(PlanVersion::class);
+    }
+
+    /** @return BelongsTo<PlanPrice, $this> */
+    public function planPrice(): BelongsTo
+    {
+        return $this->belongsTo(PlanPrice::class);
+    }
+
+    /** @return BelongsTo<Plan, $this> */
+    public function scheduledPlan(): BelongsTo
+    {
+        return $this->belongsTo(Plan::class, 'scheduled_plan_id');
+    }
+
+    /** @return BelongsTo<PlanVersion, $this> */
+    public function scheduledPlanVersion(): BelongsTo
+    {
+        return $this->belongsTo(PlanVersion::class, 'scheduled_plan_version_id');
+    }
+
+    /** @return BelongsTo<PlanPrice, $this> */
+    public function scheduledPlanPrice(): BelongsTo
+    {
+        return $this->belongsTo(PlanPrice::class, 'scheduled_plan_price_id');
+    }
+
+    /**
+     * The billed or granted line items of this subscription: the base plan,
+     * add-ons and metered bundles with their effective date windows.
+     *
+     * @return HasMany<SubscriptionItem, $this>
+     */
+    public function items(): HasMany
+    {
+        return $this->hasMany(SubscriptionItem::class);
     }
 }

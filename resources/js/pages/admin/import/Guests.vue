@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -27,7 +27,8 @@ defineProps<{
 
 const file = ref<File | null>(null);
 const isDragging = ref(false);
-const isSubmitting = ref(false);
+
+const importForm = useForm({ file: null as File | null });
 
 const handleDrop = (e: DragEvent) => {
     isDragging.value = false;
@@ -46,14 +47,8 @@ const handleFileSelect = (e: Event) => {
 
 const submit = () => {
     if (!file.value) return;
-    isSubmitting.value = true;
-    const formData = new FormData();
-    formData.append('file', file.value);
-    router.post('/admin/import/guests', formData, {
-        onFinish: () => {
-            isSubmitting.value = false;
-        },
-    });
+    importForm.file = file.value;
+    importForm.post('/admin/import/guests');
 };
 </script>
 
@@ -151,13 +146,15 @@ const submit = () => {
                         >
                             Cancel
                         </Link>
-                        <Button type="submit" :disabled="!file || isSubmitting">
+                        <Button type="submit" :disabled="!file || importForm.processing">
                             <CheckCircle2
-                                v-if="!isSubmitting"
+                                v-if="!importForm.processing"
                                 class="mr-2 h-4 w-4"
                             />
                             {{
-                                isSubmitting ? 'Importing...' : 'Import Guests'
+                                importForm.processing
+                                    ? 'Importing...'
+                                    : 'Import Guests'
                             }}
                         </Button>
                     </div>

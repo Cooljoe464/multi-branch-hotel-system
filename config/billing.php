@@ -43,4 +43,16 @@ return [
 
     'overage_rate_minor' => (int) env('BILLING_OVERAGE_RATE_MINOR', 0),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Annual add-on discount
+    |--------------------------------------------------------------------------
+    |
+    | Annual add-on prices are derived from twelve monthly payments less this
+    | discount, in basis points (1500 = 15%).
+    |
+    */
+
+    'annual_discount_basis_points' => (int) env('BILLING_ANNUAL_DISCOUNT_BASIS_POINTS', 1500),
+
 ];

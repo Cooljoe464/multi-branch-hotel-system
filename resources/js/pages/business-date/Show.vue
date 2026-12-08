@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Head } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { useIdempotentForm } from '@/lib/idempotency';
 
@@ -27,11 +27,11 @@ defineOptions({
     },
 });
 
+const { form: advanceForm, withKey } = useIdempotentForm({});
+
 function advance() {
-    const { withKey } = useIdempotentForm({});
-    router.post(
+    advanceForm.post(
         `/branches/${props.branch.id}/business-date/advance`,
-        {},
         withKey,
     );
 }
@@ -56,7 +56,9 @@ function advance() {
                 >
                     {{ current.business_date }} · {{ current.status }}
                 </span>
-                <Button @click="advance">Advance to next day</Button>
+                <Button @click="advance" :disabled="advanceForm.processing">
+                    Advance to next day
+                </Button>
             </div>
         </div>
 

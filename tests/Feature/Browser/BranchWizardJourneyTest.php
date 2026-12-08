@@ -21,58 +21,46 @@ beforeEach(function () {
 });
 
 it('navigates to branch creation wizard from sidebar', function () {
-    visit('/login')
-        ->type('email', 'admin@test.com')
-        ->type('password', 'password')
-        ->press('Log in')
-        ->wait(3)
+    $page = visit('/login');
+
+    loginThroughBrowser($page, $this->user)
         ->assertPathIs('/dashboard')
         ->click('[data-testid="nav-group-administration"]')
-        ->wait(1)
         ->click('[data-testid="nav-link-new-branch"]')
-        ->wait(3)
+        ->assertPathIs('/admin/branches/create')
         ->assertSee('New Branch');
 });
 
 it('shows step 1 branch info form', function () {
-    visit('/login')
-        ->type('email', 'admin@test.com')
-        ->type('password', 'password')
-        ->press('Log in')
-        ->wait(3)
+    $page = visit('/login');
+
+    loginThroughBrowser($page, $this->user)
         ->assertPathIs('/dashboard')
         ->click('[data-testid="nav-group-administration"]')
-        ->wait(1)
         ->click('[data-testid="nav-link-new-branch"]')
-        ->wait(3)
+        ->assertPathIs('/admin/branches/create')
         ->assertSee('Branch Name')
         ->assertSee('Branch Code');
 });
 
 it('shows wizard step navigation', function () {
-    visit('/login')
-        ->type('email', 'admin@test.com')
-        ->type('password', 'password')
-        ->press('Log in')
-        ->wait(3)
+    $page = visit('/login');
+
+    loginThroughBrowser($page, $this->user)
         ->assertPathIs('/dashboard')
         ->click('[data-testid="nav-group-administration"]')
-        ->wait(1)
         ->click('[data-testid="nav-link-new-branch"]')
-        ->wait(3)
+        ->assertPathIs('/admin/branches/create')
         ->assertSee('Next')
         ->assertSee('Room Types');
 });
 
 it('shows import nav items in sidebar after login', function () {
-    visit('/login')
-        ->type('email', 'admin@test.com')
-        ->type('password', 'password')
-        ->press('Log in')
-        ->wait(3)
+    $page = visit('/login');
+
+    loginThroughBrowser($page, $this->user)
         ->assertPathIs('/dashboard')
         ->click('[data-testid="nav-group-administration"]')
-        ->wait(1)
         ->assertSee('Import Rooms')
         ->assertSee('Import Guests')
         ->assertSee('Import Reservations');

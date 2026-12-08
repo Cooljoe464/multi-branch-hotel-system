@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -55,7 +55,7 @@ defineOptions({
 });
 
 const showModal = ref(false);
-const form = ref({
+const form = useForm({
     branch_id: '',
     guest_name: '',
     guest_email: '',
@@ -69,22 +69,20 @@ const form = ref({
     special_requests: '',
 });
 
+form.transform((data) => ({
+    ...data,
+    room_type_id: parseInt(data.room_type_id) || 0,
+    adults: parseInt(data.adults) || 2,
+    children: parseInt(data.children) || 0,
+    room_rate: parseInt(data.room_rate) || 0,
+}));
+
 const submit = () => {
-    router.post(
-        '/crs/reservations',
-        {
-            ...form.value,
-            room_type_id: parseInt(form.value.room_type_id) || 0,
-            adults: parseInt(form.value.adults) || 2,
-            children: parseInt(form.value.children) || 0,
-            room_rate: parseInt(form.value.room_rate) || 0,
+    form.post('/crs/reservations', {
+        onSuccess: () => {
+            showModal.value = false;
         },
-        {
-            onSuccess: () => {
-                showModal.value = false;
-            },
-        },
-    );
+    });
 };
 const goToPage = (page: number) =>
     router.get('/crs', { page }, { preserveState: true, replace: true });

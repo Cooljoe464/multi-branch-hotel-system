@@ -37,6 +37,11 @@ class ChannelProviderModel extends Model
 
     protected $table = 'channel_providers';
 
+    protected static function newFactory(): ChannelProviderFactory
+    {
+        return ChannelProviderFactory::new();
+    }
+
     protected function casts(): array
     {
         return [

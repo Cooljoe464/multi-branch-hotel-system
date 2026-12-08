@@ -31,14 +31,14 @@ class FrontDeskDashboardController extends Controller
         $todayArrivals = Reservation::forBranch($branchId)
             ->whereIn('status', ['pending', 'confirmed', 'reserved'])
             ->where('check_in_date', $today)
-            ->with('room:id,number,name,branch_id')
+            ->with('room:id,number,branch_id')
             ->orderBy('check_in_date')
             ->get();
 
         $todayDepartures = Reservation::forBranch($branchId)
             ->checkedIn()
             ->where('check_out_date', $today)
-            ->with('room:id,number,name,branch_id')
+            ->with('room:id,number,branch_id')
             ->orderBy('check_out_date')
             ->get();
 
@@ -46,7 +46,7 @@ class FrontDeskDashboardController extends Controller
             ->checkedIn()
             ->where('check_in_date', '<=', $today)
             ->where('check_out_date', '>', $today)
-            ->with('room:id,number,name,branch_id')
+            ->with('room:id,number,branch_id')
             ->orderBy('check_out_date')
             ->get();
 

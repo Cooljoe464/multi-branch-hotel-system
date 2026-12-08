@@ -3,6 +3,7 @@
 use App\Exceptions\AvailabilityException;
 use App\Exceptions\StaleModelException;
 use App\Http\Controllers\Api\V1\PublicBookingController;
+use App\Http\Controllers\Api\V1\PublicGuestController;
 use App\Http\Controllers\Api\V1\PublicInventoryHoldController;
 use App\Http\Controllers\PaymentConnectionWebhookController;
 use App\Http\Middleware\ApiBranchScope;
@@ -11,14 +12,19 @@ use App\Http\Middleware\AuthenticateEdgeAgent;
 use App\Http\Middleware\AuthenticatePublicApiKey;
 use App\Http\Middleware\EnforceMfa;
 use App\Http\Middleware\EnsureEntitled;
+use App\Http\Middleware\EnsurePlatformAccess;
+use App\Http\Middleware\EnsurePlatformOwner;
+use App\Http\Middleware\GuestPortalAccess;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\ReadFromReplica;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequirePublicApiScope;
+use App\Http\Middleware\ResolveSupportSession;
 use App\Http\Middleware\SetBranchContext;
 use App\Http\Middleware\SetSanctumActorContext;
 use App\Http\Middleware\SetWebActorContext;
+use App\Services\Navigation\NavigationBuilder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
@@ -34,6 +40,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Laravel\Sanctum\Http\Middleware\CheckAbilities;
 use Laravel\Sanctum\Http\Middleware\CheckForAnyAbility;
+use Spatie\Permission\Exceptions\UnauthorizedException as PermissionDeniedException;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Middleware\RoleMiddleware;
 use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
@@ -52,6 +59,9 @@ return Application::configure(basePath: dirname(__DIR__))
                 Route::get('/properties/{propertyId}', [PublicBookingController::class, 'property'])
                     ->middleware('public-api.scope:availability.view')
                     ->name('public.v1.properties.show');
+                Route::get('/properties/{propertyId}/branding', [PublicGuestController::class, 'branding'])
+                    ->middleware('public-api.scope:availability.view')
+                    ->name('public.v1.properties.branding');
                 Route::get('/room-types', [PublicBookingController::class, 'roomTypes'])
                     ->middleware('public-api.scope:availability.view')
                     ->name('public.v1.room-types.index');
@@ -64,6 +74,9 @@ return Application::configure(basePath: dirname(__DIR__))
                 Route::post('/payments/intents', [PublicBookingController::class, 'paymentIntent'])
                     ->middleware(['public-api.scope:payments.create', RequireIdempotencyKey::class])
                     ->name('public.v1.payments.intents.store');
+                Route::get('/payments/intents/{intentId}', [PublicBookingController::class, 'paymentIntentStatus'])
+                    ->middleware('public-api.scope:payments.create')
+                    ->name('public.v1.payments.intents.show');
                 Route::post('/reservations', [PublicBookingController::class, 'store'])
                     ->middleware(['public-api.scope:reservations.create', RequireIdempotencyKey::class])
                     ->name('public.v1.reservations.store');
@@ -84,12 +97,44 @@ return Application::configure(basePath: dirname(__DIR__))
                 Route::delete('/holds/{hold}', [PublicInventoryHoldController::class, 'destroy'])
                     ->middleware(['public-api.scope:holds.release', RequireIdempotencyKey::class])
                     ->name('public.v1.holds.destroy');
+
+                Route::get('/reservations/{confirmationNumber}/folio', [PublicGuestController::class, 'folio'])
+                    ->middleware('public-api.scope:reservations.view')
+                    ->name('public.v1.guest.folio');
+                Route::post('/reservations/{confirmationNumber}/self-checkout', [PublicGuestController::class, 'selfCheckout'])
+                    ->middleware(['public-api.scope:reservations.create', RequireIdempotencyKey::class])
+                    ->name('public.v1.guest.self-checkout');
+
+                Route::get('/spa/services', [PublicGuestController::class, 'spaServices'])
+                    ->middleware('public-api.scope:availability.view')
+                    ->name('public.v1.spa.services');
+                Route::get('/reservations/{confirmationNumber}/spa/appointments', [PublicGuestController::class, 'spaAppointments'])
+                    ->middleware('public-api.scope:reservations.view')
+                    ->name('public.v1.spa.appointments.index');
+                Route::post('/reservations/{confirmationNumber}/spa/appointments', [PublicGuestController::class, 'bookSpaAppointment'])
+                    ->middleware(['public-api.scope:reservations.create', RequireIdempotencyKey::class])
+                    ->name('public.v1.spa.appointments.store');
+                Route::post('/reservations/{confirmationNumber}/spa/appointments/{appointmentId}/cancel', [PublicGuestController::class, 'cancelSpaAppointment'])
+                    ->middleware(['public-api.scope:reservations.cancel', RequireIdempotencyKey::class])
+                    ->name('public.v1.spa.appointments.cancel');
+
+                Route::get('/reservations/{confirmationNumber}/upsells', [PublicGuestController::class, 'upsells'])
+                    ->middleware('public-api.scope:reservations.view')
+                    ->name('public.v1.guest.upsells.index');
+                Route::post('/reservations/{confirmationNumber}/upsells', [PublicGuestController::class, 'acceptUpsell'])
+                    ->middleware(['public-api.scope:reservations.create', RequireIdempotencyKey::class])
+                    ->name('public.v1.guest.upsells.accept');
             });
 
-            Route::middleware(['api', 'throttle:120,1'])->prefix('webhooks')->post('/{provider}/{connectionId}', [PaymentConnectionWebhookController::class, 'handle'])
-                ->whereIn('provider', ['paystack', 'flutterwave'])
-                ->whereNumber('connectionId')
-                ->name('webhooks.payment.connection');
+            Route::middleware(['api', 'throttle:120,1'])->prefix('webhooks')->group(function (): void {
+                Route::post('/{provider}/platform', [PaymentConnectionWebhookController::class, 'handlePlatform'])
+                    ->whereIn('provider', ['stripe', 'paypal'])
+                    ->name('webhooks.payment.platform');
+                Route::post('/{provider}/{connectionId}', [PaymentConnectionWebhookController::class, 'handle'])
+                    ->whereIn('provider', ['paystack', 'flutterwave', 'stripe', 'paypal'])
+                    ->whereNumber('connectionId')
+                    ->name('webhooks.payment.connection');
+            });
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
@@ -111,6 +156,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'edge.agent' => AuthenticateEdgeAgent::class,
             'public-api.scope' => RequirePublicApiScope::class,
             'mfa' => EnforceMfa::class,
+            'platform.access' => EnsurePlatformAccess::class,
+            'platform.owner' => EnsurePlatformOwner::class,
+            'guest.portal' => GuestPortalAccess::class,
         ]);
 
         $middleware->prependToPriorityList(
@@ -134,6 +182,7 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleAppearance::class,
             HandleInertiaRequests::class,
             SetBranchContext::class,
+            ResolveSupportSession::class,
             SetWebActorContext::class,
             RequireIdempotencyKey::class,
             AddLinkHeadersForPreloadedAssets::class,
@@ -207,9 +256,27 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         $exceptions->respond(function (Response $response, Throwable $exception, Request $request) {
-            if (! $request->expectsJson()
+            $isInertiaVisit = ! $request->expectsJson()
                 && ! $request->is('api/*')
-                && $request->header('X-Inertia')) {
+                && $request->header('X-Inertia');
+
+            // A page the user cannot access is never shown as an error: send
+            // them to the first page their permissions allow instead.
+            if ($isInertiaVisit
+                && $request->user() !== null
+                && ($exception instanceof AuthorizationException || $exception instanceof PermissionDeniedException)) {
+                try {
+                    $target = app(NavigationBuilder::class)->homeFor($request->user());
+                } catch (Throwable) {
+                    $target = '/dashboard';
+                }
+
+                Inertia::flash('toast', ['type' => 'error', 'message' => 'You do not have access to that workspace.']);
+
+                return redirect()->to($target);
+            }
+
+            if ($isInertiaVisit) {
                 if ($response->getStatusCode() === 403) {
                     return Inertia::render('errors/403')->toResponse($request)->setStatusCode(403);
                 }

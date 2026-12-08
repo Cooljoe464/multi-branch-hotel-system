@@ -17,7 +17,10 @@ use Illuminate\Support\Carbon;
  *
  * @property int $id
  * @property int $tenant_id
+ * @property int|null $branch_id
  * @property int $subscription_id
+ * @property int|null $plan_version_id
+ * @property int|null $plan_price_id
  * @property string $number
  * @property Carbon $period_start
  * @property Carbon $period_end
@@ -36,7 +39,7 @@ use Illuminate\Support\Carbon;
  * @property-read Collection<int, BillingInvoiceLine> $lines
  */
 #[Fillable([
-    'tenant_id', 'subscription_id', 'number', 'period_start', 'period_end', 'currency',
+    'tenant_id', 'branch_id', 'subscription_id', 'plan_version_id', 'plan_price_id', 'number', 'period_start', 'period_end', 'currency',
     'subtotal_minor', 'tax_minor', 'total_minor', 'status', 'issued_at', 'due_at',
     'paid_at', 'payment_reference',
 ])]
@@ -50,6 +53,8 @@ class BillingInvoice extends Model
     public const STATUS_PAID = 'paid';
 
     public const STATUS_VOID = 'void';
+
+    public const STATUS_FROZEN = 'frozen';
 
     protected function casts(): array
     {
@@ -66,6 +71,12 @@ class BillingInvoice extends Model
     public function subscription(): BelongsTo
     {
         return $this->belongsTo(Subscription::class);
+    }
+
+    /** @return BelongsTo<Branch, $this> */
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
     }
 
     /** @return HasMany<BillingInvoiceLine, $this> */

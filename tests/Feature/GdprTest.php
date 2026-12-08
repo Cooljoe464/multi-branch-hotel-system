@@ -27,7 +27,7 @@ class GdprTest extends TestCase
 
     public function test_can_anonymize_guest(): void
     {
-        $guest = Guest::factory()->create([
+        $guest = Guest::factory()->forBranch($this->branch)->create([
             'first_name' => 'John',
             'last_name' => 'Doe',
             'email' => 'john.doe@example.com',
@@ -65,7 +65,7 @@ class GdprTest extends TestCase
 
     public function test_anonymize_logs_activity(): void
     {
-        $guest = Guest::factory()->create(['email' => 'jane.doe@example.com']);
+        $guest = Guest::factory()->forBranch($this->branch)->create(['email' => 'jane.doe@example.com']);
 
         Reservation::factory()->forBranch($this->branch->id)->create([
             'guest_id' => $guest->id,
@@ -83,7 +83,7 @@ class GdprTest extends TestCase
 
     public function test_can_export_guest_data(): void
     {
-        $guest = Guest::factory()->create([
+        $guest = Guest::factory()->forBranch($this->branch)->create([
             'email' => 'export.me@example.com',
             'first_name' => 'Export',
             'last_name' => 'Me',
@@ -108,7 +108,7 @@ class GdprTest extends TestCase
 
     public function test_export_returns_guest_reservations(): void
     {
-        $guest = Guest::factory()->create(['email' => 'with.reservations@example.com']);
+        $guest = Guest::factory()->forBranch($this->branch)->create(['email' => 'with.reservations@example.com']);
 
         Reservation::factory()->forBranch($this->branch->id)->create([
             'guest_id' => $guest->id,

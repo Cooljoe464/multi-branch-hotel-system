@@ -4,9 +4,11 @@ import { toast } from 'vue-sonner';
 import {
     getOfflineDatabase,
     legacyOfflineDatabaseName,
+    offlineDatabaseName,
     OfflineCommandRecord,
     OfflineDeviceRecord,
     offlineColumn,
+    resetOfflineDatabaseConnection,
 } from '@/lib/offlineDatabase';
 
 export type OfflineCommandStatus =
@@ -50,8 +52,14 @@ function rawValue<T extends string | number>(record: Model, column: string): T {
 function commandValue(record: OfflineCommandRecord): StoredOfflineCommand {
     return {
         command_uuid: rawValue(record, 'command_uuid'),
-        command_type: rawValue(record, 'command_type') as OfflineCommand['command_type'],
-        payload: JSON.parse(rawValue(record, 'payload_json')) as Record<string, unknown>,
+        command_type: rawValue(
+            record,
+            'command_type',
+        ) as OfflineCommand['command_type'],
+        payload: JSON.parse(rawValue(record, 'payload_json')) as Record<
+            string,
+            unknown
+        >,
         status: rawValue(record, 'status') as OfflineCommandStatus,
         outage_id: rawValue(record, 'outage_id'),
         created_at: rawValue(record, 'created_at'),
@@ -140,7 +148,9 @@ export async function queueOfflineCommand(
     const database = await getOfflineDatabase();
     const outageId = await activeOutageId();
     const serializedPayload = JSON.stringify(command.payload);
-    const bytesRequired = new TextEncoder().encode(serializedPayload).byteLength;
+    const bytesRequired = new TextEncoder().encode(
+        serializedPayload,
+    ).byteLength;
     const stored = await database
         .get<OfflineCommandRecord>('offline_commands')
         .query(Q.sortBy('created_at', Q.asc))
@@ -154,7 +164,9 @@ export async function queueOfflineCommand(
     );
 
     if (bytesUsed + bytesRequired > offlineBudgetBytes) {
-        throw new Error('Offline storage is full. Sync before adding more work.');
+        throw new Error(
+            'Offline storage is full. Sync before adding more work.',
+        );
     }
 
     if (command.command_type === 'check_in.provisional') {
@@ -163,7 +175,8 @@ export async function queueOfflineCommand(
             .query(Q.where('outage_id', outageId))
             .fetch();
         const checkIns = outageCommands.filter(
-            (record) => rawValue(record, 'command_type') === 'check_in.provisional',
+            (record) =>
+                rawValue(record, 'command_type') === 'check_in.provisional',
         ).length;
 
         if (checkIns >= maxProvisionalCheckInsPerOutage) {
@@ -208,7 +221,9 @@ export async function provisionalStatusForReservation(
     for (const record of records) {
         let payload: Record<string, unknown>;
         try {
-            payload = JSON.parse(rawValue<string>(record, 'payload_json')) as Record<string, unknown>;
+            payload = JSON.parse(
+                rawValue<string>(record, 'payload_json'),
+            ) as Record<string, unknown>;
         } catch {
             continue;
         }
@@ -284,7 +299,9 @@ export async function syncOfflineCommands(
                 await purgeOfflineData('remote_revoke');
             }
 
-            throw new Error(`Offline sync failed with status ${response.status}.`);
+            throw new Error(
+                `Offline sync failed with status ${response.status}.`,
+            );
         }
 
         const result = (await response.json()) as {
@@ -301,9 +318,13 @@ export async function syncOfflineCommands(
         if (
             results.length === 0 ||
             returnedCommandUuids.size !== results.length ||
-            commands.some((command) => !returnedCommandUuids.has(command.command_uuid))
+            commands.some(
+                (command) => !returnedCommandUuids.has(command.command_uuid),
+            )
         ) {
-            throw new Error('Offline sync returned an incomplete command result set.');
+            throw new Error(
+                'Offline sync returned an incomplete command result set.',
+            );
         }
         await updateStatuses(results);
         allResults.push(...results);
@@ -350,35 +371,88 @@ async function updateStatuses(
     window.dispatchEvent(new Event('hospitality:offline-command-updated'));
 }
 
-function clearLegacyOfflineDatabase(): Promise<void> {
+const pendingBranchPurgeKey = 'hospitality:pending_branch_purge';
+
+function deleteIndexedDb(name: string): Promise<void> {
+    if (typeof indexedDB === 'undefined') {
+        return Promise.resolve();
+    }
+
     return new Promise((resolve) => {
-        const request = indexedDB.deleteDatabase(legacyOfflineDatabaseName);
-        request.onsuccess = () => resolve();
-        request.onerror = () => resolve();
-        request.onblocked = () => resolve();
+        try {
+            const request = indexedDB.deleteDatabase(name);
+            request.onsuccess = () => resolve();
+            request.onerror = () => resolve();
+            request.onblocked = () => resolve();
+        } catch {
+            resolve();
+        }
     });
+}
+
+async function clearShellCaches(): Promise<void> {
+    try {
+        navigator.serviceWorker?.controller?.postMessage({
+            type: 'purge-offline-data',
+        });
+    } catch {
+        // Ignore service worker messaging errors in restricted contexts.
+    }
+
+    if (typeof window !== 'undefined' && 'caches' in window) {
+        try {
+            const cacheNames = await caches.keys();
+            await Promise.all(
+                cacheNames
+                    .filter((name) => name.startsWith('hospitality-os-shell-'))
+                    .map((name) => caches.delete(name)),
+            );
+        } catch {
+            // Ignore Cache API errors on non-secure or restricted origins.
+        }
+    }
+}
+
+function hasPendingPosOfflineItems(): boolean {
+    if (typeof localStorage === 'undefined') {
+        return false;
+    }
+
+    for (let index = 0; index < localStorage.length; index += 1) {
+        const key = localStorage.key(index);
+        if (!key?.startsWith('pos_offline_')) {
+            continue;
+        }
+
+        try {
+            const queued = JSON.parse(
+                localStorage.getItem(key) ?? '[]',
+            ) as unknown[];
+            if (Array.isArray(queued) && queued.length > 0) {
+                return true;
+            }
+        } catch {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 export async function purgeOfflineData(
     reason: PurgeReason = 'manual',
     broadcast = true,
 ): Promise<number> {
-    navigator.serviceWorker?.controller?.postMessage({ type: 'purge-offline-data' });
-    if ('caches' in window) {
-        const cacheNames = await caches.keys();
-        await Promise.all(
-            cacheNames
-                .filter((name) => name.startsWith('hospitality-os-shell-'))
-                .map((name) => caches.delete(name)),
-        );
-    }
+    await clearShellCaches();
 
     let unsyncedCount = 0;
     for (let index = localStorage.length - 1; index >= 0; index -= 1) {
         const key = localStorage.key(index);
         if (key?.startsWith('pos_offline_')) {
             try {
-                const queued = JSON.parse(localStorage.getItem(key) ?? '[]') as unknown[];
+                const queued = JSON.parse(
+                    localStorage.getItem(key) ?? '[]',
+                ) as unknown[];
                 unsyncedCount += queued.length;
             } catch {
                 unsyncedCount += 1;
@@ -386,6 +460,7 @@ export async function purgeOfflineData(
             localStorage.removeItem(key);
         }
     }
+    localStorage.removeItem(pendingBranchPurgeKey);
 
     try {
         const database = await getOfflineDatabase();
@@ -394,9 +469,16 @@ export async function purgeOfflineData(
             .query(Q.where('status', Q.oneOf(['pending', 'conflict'])))
             .fetch();
         unsyncedCount += records.length;
-        await database.unsafeResetDatabase();
+        // WatermelonDB requires a reset to run inside a Writer; calling it
+        // directly throws "can only be called from inside of a Writer".
+        await database.write(async () => {
+            await database.unsafeResetDatabase();
+        });
+    } catch {
+        resetOfflineDatabaseConnection();
+        await deleteIndexedDb(offlineDatabaseName);
     } finally {
-        await clearLegacyOfflineDatabase();
+        await deleteIndexedDb(legacyOfflineDatabaseName);
     }
 
     window.dispatchEvent(
@@ -415,20 +497,64 @@ export async function purgeOfflineData(
     return unsyncedCount;
 }
 
+/**
+ * Prepare offline storage before switching properties:
+ * 1. Clear UI shell caches so the new branch loads fresh views.
+ * 2. If online, attempt to sync pending offline commands first.
+ * 3. Only purge offline data once all pending commands and POS items are synced;
+ *    otherwise preserve them until sync succeeds when back online.
+ */
+export async function prepareForBranchSwitch(
+    csrfToken?: string,
+): Promise<void> {
+    await clearShellCaches();
+
+    if (typeof navigator !== 'undefined' && navigator.onLine && csrfToken) {
+        try {
+            await withSyncLeadership(() => syncOfflineCommands(csrfToken));
+        } catch {
+            // Preserve unsynced data if sync cannot complete right now.
+        }
+    }
+
+    let remainingPending = 0;
+    try {
+        const database = await getOfflineDatabase();
+        const pending = await database
+            .get<OfflineCommandRecord>('offline_commands')
+            .query(Q.where('status', Q.oneOf(['pending', 'conflict'])))
+            .fetch();
+        remainingPending = pending.length;
+    } catch {
+        remainingPending = 0;
+    }
+
+    if (remainingPending === 0 && !hasPendingPosOfflineItems()) {
+        await purgeOfflineData('tenant_switch');
+        return;
+    }
+
+    localStorage.setItem(pendingBranchPurgeKey, '1');
+}
+
 export function registerOfflinePurgeHooks(): void {
     if (typeof BroadcastChannel === 'undefined' || purgeChannel) {
         return;
     }
 
     purgeChannel = new BroadcastChannel(purgeChannelName);
-    purgeChannel.onmessage = (event: MessageEvent<{ type?: string; reason?: PurgeReason }>) => {
+    purgeChannel.onmessage = (
+        event: MessageEvent<{ type?: string; reason?: PurgeReason }>,
+    ) => {
         if (event.data?.type === 'purge') {
             void purgeOfflineData(event.data.reason ?? 'manual', false);
         }
     };
 }
 
-export async function registerOfflineWorker(): Promise<ServiceWorkerRegistration | undefined> {
+export async function registerOfflineWorker(): Promise<
+    ServiceWorkerRegistration | undefined
+> {
     if (!('serviceWorker' in navigator)) {
         return undefined;
     }
@@ -439,6 +565,9 @@ export async function registerOfflineWorker(): Promise<ServiceWorkerRegistration
 export function initOfflineSync(): void {
     window.addEventListener('online', syncOfflineQueue);
     window.setInterval(syncOfflineQueue, 30_000);
+    if (typeof navigator !== 'undefined' && navigator.onLine) {
+        void syncOfflineQueue();
+    }
     window.addEventListener('hospitality:offline-purged', (event) => {
         const detail = (event as CustomEvent<{ unsyncedCount: number }>).detail;
         if (detail.unsyncedCount > 0) {
@@ -451,7 +580,9 @@ export function initOfflineSync(): void {
         toast.warning('Offline storage is full. Sync before adding more work.');
     });
     window.addEventListener('hospitality:offline-storage-error', () => {
-        toast.error('Offline storage could not be opened. Reload before checking in offline.');
+        toast.error(
+            'Offline storage could not be opened. Reload before checking in offline.',
+        );
     });
     window.addEventListener('hospitality:offline-database-reset', () => {
         window.location.reload();
@@ -477,6 +608,14 @@ async function syncOfflineQueue(): Promise<void> {
             .filter((reason): reason is string => Boolean(reason));
         if (rejectedReasons?.length) {
             toast.warning(rejectedReasons.join(' '));
+        }
+
+        if (
+            localStorage.getItem(pendingBranchPurgeKey) === '1' &&
+            (await pendingCommands()).length === 0 &&
+            !hasPendingPosOfflineItems()
+        ) {
+            await purgeOfflineData('tenant_switch');
         }
     } catch {
         // Keep queued work for the next network or scheduled sync attempt.

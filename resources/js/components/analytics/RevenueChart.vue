@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { usePage } from '@inertiajs/vue3';
 import VueApexCharts from 'vue3-apexcharts';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import ChartCard from '@/components/analytics/ChartCard.vue';
 import { useAppearance } from '@/composables/useAppearance';
+import { getCommandCenterPalette } from '@/lib/brand-colors';
 import { formatDateShort } from '@/lib/dates';
 import { formatCurrency } from '@/lib/format';
 
@@ -18,8 +20,16 @@ const props = defineProps<{
     currencySymbol?: string;
 }>();
 
+const page = usePage();
 const { resolvedAppearance } = useAppearance();
 const chartKey = ref(0);
+
+const palette = computed(() =>
+    getCommandCenterPalette(
+        page.props.branding?.primary_color,
+        resolvedAppearance.value === 'dark',
+    ),
+);
 
 const chartOptions = computed(() => {
     const isDark = resolvedAppearance.value === 'dark';
@@ -34,7 +44,11 @@ const chartOptions = computed(() => {
             toolbar: { show: false },
             background: 'transparent',
         },
-        colors: ['#6366f1', '#10b981', '#f59e0b'],
+        colors: [
+            palette.value.secondary,
+            palette.value.primary,
+            palette.value.accent,
+        ],
         dataLabels: { enabled: false },
         stroke: { curve: 'smooth' as const, width: 2 },
         fill: {
@@ -51,9 +65,11 @@ const chartOptions = computed(() => {
         },
         xaxis: {
             categories: props.data.map((d) => formatDateShort(d.date)),
+            tickAmount: 7,
             labels: {
                 style: { colors: textColor, fontSize: '11px' },
-                rotate: -45,
+                rotate: 0,
+                hideOverlappingLabels: true,
             },
             axisBorder: { show: false },
             axisTicks: { show: false },
@@ -95,7 +111,7 @@ const series = computed(() => [
 ]);
 
 watch(
-    () => props.data,
+    () => [props.data, palette.value.primary],
     () => {
         chartKey.value++;
     },
@@ -106,20 +122,13 @@ watch(resolvedAppearance, () => {
 </script>
 
 <template>
-    <Card class="border-border shadow-xs">
-        <CardHeader class="pb-2">
-            <CardTitle class="text-foreground text-base font-semibold"
-                >Revenue Trend</CardTitle
-            >
-        </CardHeader>
-        <CardContent class="pt-0">
-            <VueApexCharts
-                :key="chartKey"
-                type="area"
-                :height="height || 320"
-                :options="chartOptions"
-                :series="series"
-            />
-        </CardContent>
-    </Card>
+    <ChartCard title="Revenue Trend" subtitle="Daily room, net, and tax revenue">
+        <VueApexCharts
+            :key="chartKey"
+            type="area"
+            :height="height || 320"
+            :options="chartOptions"
+            :series="series"
+        />
+    </ChartCard>
 </template>

@@ -103,7 +103,8 @@ class UsageMeterService
 
     /**
      * Monthly allowance for a plan: the metered daily API-call ceiling
-     * carried forward for every day of the billing month.
+     * carried forward for every day of the billing cycle. The cycle is
+     * modeled as at most 30 days.
      */
     public function monthlyAllowance(Plan $plan, CarbonInterface $periodStart): int
     {
@@ -115,7 +116,7 @@ class UsageMeterService
 
         $daysInMonth = (int) $periodStart->copy()->endOfMonth()->day;
 
-        return $dailyLimit * max(1, $daysInMonth);
+        return $dailyLimit * max(1, min($daysInMonth, 30));
     }
 
     public function planApiDailyLimit(Plan $plan): int

@@ -59,13 +59,13 @@ class PublicApiKeyService
         $result = $this->tenantContext->run(null, $branch->tenant_id, function () use ($branch, $attributes, $environment, $type): array {
             $this->tenantContext->setBranchId($branch->id);
 
-            if (! $this->entitlements->allows($branch->tenant_id, 'api.public')) {
+            if (! $this->entitlements->allowsForBranch($branch, 'api.public')) {
                 throw new DomainException('The public API entitlement is not active for this property.');
             }
 
             return DB::transaction(function () use ($branch, $attributes, $environment, $type): array {
                 Tenant::query()->whereKey($branch->tenant_id)->lockForUpdate()->firstOrFail();
-                $keyLimit = $this->entitlements->limit($branch->tenant_id, 'limits.api.keys.max');
+                $keyLimit = $this->entitlements->limitForBranch($branch, 'limits.api.keys.max');
 
                 if ($keyLimit !== null && ApiKey::query()->where('tenant_id', $branch->tenant_id)->whereNull('revoked_at')->count() >= $keyLimit) {
                     throw new DomainException('The public API key limit has been reached.');

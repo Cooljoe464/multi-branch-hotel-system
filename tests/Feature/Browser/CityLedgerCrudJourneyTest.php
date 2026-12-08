@@ -32,14 +32,10 @@ beforeEach(function () {
 });
 
 it('loads the city ledger page via browser', function () {
-    visit('/login')
-        ->type('email', 'globaladmin@test.com')
-        ->type('password', 'password')
-        ->press('Log in')
-        ->wait(3);
+    $page = visit('/login');
 
-    visit('/city-ledger')
-        ->wait(2)
+    loginThroughBrowser($page, $this->admin)
+        ->navigate('/city-ledger')
         ->assertSee('City Ledger');
 });
 

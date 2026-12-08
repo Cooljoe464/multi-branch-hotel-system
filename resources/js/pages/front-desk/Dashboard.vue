@@ -1,15 +1,11 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { computed } from 'vue';
-import { usePage } from '@inertiajs/vue3';
+import { useCurrency } from '@/composables/useCurrency';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDate } from '@/lib/dates';
-import {
-    formatCurrency as formatCurrencyRaw,
-    getCurrencySymbol,
-} from '@/lib/format';
+import { formatCurrency as formatCurrencyRaw } from '@/lib/format';
 import { BedDouble, LogIn, LogOut, Users, ArrowRight } from '@lucide/vue';
 
 defineOptions({
@@ -57,29 +53,10 @@ defineProps<{
     inHouseGuests: Reservation[];
 }>();
 
-const page = usePage();
-const branchSymbol = computed(
-    () => (page.props.branch?.current as any)?.currency_symbol || '₦',
-);
-
-function resolveCurrencySymbol(code?: string): string {
-    const currencyCode = code || 'NGN';
-    const symbols: Record<string, string> = {
-        NGN: '₦',
-        USD: '$',
-        EUR: '€',
-        GBP: '£',
-        CAD: 'C$',
-        AUD: 'A$',
-        SGD: 'S$',
-        INR: '₹',
-        AED: 'د.إ',
-    };
-    return symbols[currencyCode] || branchSymbol.value;
-}
+const { symbolFor } = useCurrency();
 
 function formatPrice(cents: number, currencyCode?: string): string {
-    return formatCurrencyRaw(cents, resolveCurrencySymbol(currencyCode));
+    return formatCurrencyRaw(cents, symbolFor(currencyCode));
 }
 
 const statusColors: Record<string, string> = {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { router } from '@inertiajs/vue3';
+import { router, useForm } from '@inertiajs/vue3';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import Pagination from '@/components/ui/pagination/Pagination.vue';
@@ -39,10 +39,13 @@ const severityBadge: Record<string, string> = {
     critical: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300',
 };
 
-const review = (id: number) => router.post(`/audit/flags/${id}/review`);
+const reviewForm = useForm();
+const suppressForm = useForm();
+
+const review = (id: number) => reviewForm.post(`/audit/flags/${id}/review`);
 const suppress = (id: number) => {
     if (confirm('Suppress this flag?'))
-        router.post(`/audit/flags/${id}/suppress`);
+        suppressForm.post(`/audit/flags/${id}/suppress`);
 };
 const goToPage = (page: number) =>
     router.get(
@@ -125,6 +128,7 @@ const goToPage = (page: number) =>
                                     v-if="!flag.is_reviewed"
                                     variant="outline"
                                     size="sm"
+                                    :disabled="reviewForm.processing"
                                     @click="review(flag.id)"
                                     >Review</Button
                                 >
@@ -132,6 +136,7 @@ const goToPage = (page: number) =>
                                     v-if="!flag.is_reviewed"
                                     variant="destructive"
                                     size="sm"
+                                    :disabled="suppressForm.processing"
                                     @click="suppress(flag.id)"
                                     >Suppress</Button
                                 >

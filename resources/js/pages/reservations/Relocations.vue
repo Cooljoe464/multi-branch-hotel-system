@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -38,17 +38,23 @@ const props = defineProps<{
 }>();
 
 const selectedId = ref<number | null>(null);
-const form = ref({
+const form = useForm({
     destination_branch_id: props.destinations[0]?.id ?? '',
     destination_room_id: '' as number | '',
     compensation: '',
     reason: '',
 });
 const errors = ref<Record<string, string>>({});
-const saving = ref(false);
+
+form.transform((data) => ({
+    destination_branch_id: data.destination_branch_id,
+    destination_room_id: data.destination_room_id,
+    compensation_minor: Math.round(Number(data.compensation) * 100),
+    reason: data.reason,
+}));
 
 const rooms = computed(
-    () => props.destinations.find((d) => d.id === Number(form.value.destination_branch_id))?.rooms ?? [],
+    () => props.destinations.find((d) => d.id === Number(form.destination_branch_id))?.rooms ?? [],
 );
 
 const money = (minor: number, currency: string) =>
@@ -59,31 +65,18 @@ const relocate = () => {
         return;
     }
 
-    saving.value = true;
-    router.post(
-        `/reservations/${selectedId.value}/relocate`,
-        {
-            destination_branch_id: form.value.destination_branch_id,
-            destination_room_id: form.value.destination_room_id,
-            compensation_minor: Math.round(Number(form.value.compensation) * 100),
-            reason: form.value.reason,
+    form.post(`/reservations/${selectedId.value}/relocate`, {
+        preserveScroll: true,
+        onSuccess: () => {
+            selectedId.value = null;
+            form.compensation = '';
+            form.reason = '';
+            errors.value = {};
         },
-        {
-            preserveScroll: true,
-            onSuccess: () => {
-                selectedId.value = null;
-                form.value.compensation = '';
-                form.value.reason = '';
-                errors.value = {};
-            },
-            onError: (e) => {
-                errors.value = e;
-            },
-            onFinish: () => {
-                saving.value = false;
-            },
+        onError: (e) => {
+            errors.value = e;
         },
-    );
+    });
 };
 </script>
 
@@ -182,8 +175,8 @@ const relocate = () => {
 
             <div class="flex justify-end gap-2 md:col-span-2">
                 <Button type="button" variant="outline" @click="selectedId = null">Cancel</Button>
-                <Button type="submit" :disabled="saving">
-                    {{ saving ? 'Saving…' : 'Record relocation' }}
+                <Button type="submit" :disabled="form.processing">
+                    {{ form.processing ? 'Saving…' : 'Record relocation' }}
                 </Button>
             </div>
         </form>

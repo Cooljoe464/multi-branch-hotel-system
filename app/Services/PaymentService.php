@@ -11,7 +11,9 @@ use App\Models\PaymentMethod;
 use App\Models\PaymentTransaction;
 use App\Models\Reservation;
 use App\Services\Payments\FlutterwaveDriver;
+use App\Services\Payments\PayPalDriver;
 use App\Services\Payments\PaystackDriver;
+use App\Services\Payments\StripeDriver;
 use App\Support\TenantDatabaseContext;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
@@ -92,15 +94,49 @@ class PaymentService
             throw new RuntimeException('The payment connection is inactive or uses an unsupported provider.');
         }
 
-        if (trim($connection->secret_key) === '') {
+        if ($connection->auth_mode === 'oauth') {
+            if ($connection->provider === 'stripe') {
+                $platformSecret = config('services.stripe.secret_key');
+                $feeBps = config('services.stripe.application_fee_bps', 0);
+                if (! is_string($platformSecret) || trim($platformSecret) === '' || ! is_string($connection->connected_account_id) || $connection->connected_account_id === '') {
+                    throw new RuntimeException('Stripe Connect OAuth connection is missing platform secret or connected account ID.');
+                }
+
+                $this->driver = new StripeDriver(
+                    secretKey: $platformSecret,
+                    connectedAccountId: $connection->connected_account_id,
+                    applicationFeeBps: is_int($feeBps) ? $feeBps : 0,
+                );
+                $this->paymentConnectionId = $connection->id;
+                $this->paymentConnection = $connection;
+
+                return $this;
+            }
+
+            if ($connection->provider === 'paypal') {
+                $token = $connection->oauth_access_token ?? $connection->secret_key;
+                if (! is_string($token) || trim($token) === '') {
+                    throw new RuntimeException('PayPal OAuth connection has no access token configured.');
+                }
+
+                $this->driver = new PayPalDriver($token, $connection->mode);
+                $this->paymentConnectionId = $connection->id;
+                $this->paymentConnection = $connection;
+
+                return $this;
+            }
+        }
+
+        if (! is_string($connection->secret_key) || trim($connection->secret_key) === '') {
             throw new RuntimeException('The payment connection has no secret key configured.');
         }
 
-        if ($connection->provider === 'paystack') {
-            $this->driver = new PaystackDriver($connection->secret_key);
-        } else {
-            $this->driver = new FlutterwaveDriver($connection->secret_key);
-        }
+        $this->driver = match ($connection->provider) {
+            'paystack' => new PaystackDriver($connection->secret_key),
+            'flutterwave' => new FlutterwaveDriver($connection->secret_key),
+            'stripe' => new StripeDriver($connection->secret_key),
+            'paypal' => new PayPalDriver($connection->secret_key, $connection->mode),
+        };
         $this->paymentConnectionId = $connection->id;
         $this->paymentConnection = $connection;
 
@@ -118,11 +154,13 @@ class PaymentService
      */
     public function forSecret(string $provider, string $secretKey): self
     {
-        $driver = $provider === 'flutterwave' ? new FlutterwaveDriver($secretKey) : new PaystackDriver($secretKey);
-
-        if (! $driver instanceof PaymentDriver) {
-            throw new RuntimeException("Payment driver [{$provider}] did not resolve.");
-        }
+        $driver = match ($provider) {
+            'paystack' => new PaystackDriver($secretKey),
+            'flutterwave' => new FlutterwaveDriver($secretKey),
+            'stripe' => new StripeDriver($secretKey),
+            'paypal' => new PayPalDriver($secretKey),
+            default => throw new RuntimeException("Payment driver [{$provider}] did not resolve."),
+        };
 
         $this->driver = $driver;
         $this->paymentConnectionId = null;
@@ -222,7 +260,13 @@ class PaymentService
     public function verifiedConnectionPayment(PaymentConnection $connection, PaymentTransaction $transaction): bool
     {
         $this->forConnection($connection);
-        $verification = $this->driver->verify($transaction->paystack_reference);
+        $lookupReference = in_array($connection->provider, ['stripe', 'paypal'], true)
+            && is_string($transaction->paystack_access_code)
+            && $transaction->paystack_access_code !== ''
+                ? $transaction->paystack_access_code
+                : $transaction->paystack_reference;
+
+        $verification = $this->driver->verify($lookupReference);
         $status = $verification['status'] ?? null;
         $currency = $verification['currency'] ?? null;
         $amount = $verification['amount'] ?? null;
@@ -235,13 +279,13 @@ class PaymentService
             return false;
         }
 
-        if ($connection->provider === 'paystack') {
-            return $status === 'success' && is_numeric($amount) && (int) $amount === $transaction->amount;
+        if ($connection->provider === 'flutterwave') {
+            return $status === 'successful'
+                && is_numeric($amount)
+                && (int) round((float) $amount * 100) === $transaction->amount;
         }
 
-        return $status === 'successful'
-            && is_numeric($amount)
-            && (int) round((float) $amount * 100) === $transaction->amount;
+        return $status === 'success' && is_numeric($amount) && (int) $amount === $transaction->amount;
     }
 
     /**
@@ -487,7 +531,7 @@ class PaymentService
                 $folioService->postCredit(
                     $folio,
                     'payment',
-                    "Paystack payment: {$paymentTx->paystack_reference}",
+                    ucfirst($this->driver->name())." payment: {$paymentTx->paystack_reference}",
                     $paymentTx->amount,
                     null,
                     PaymentTransaction::class,

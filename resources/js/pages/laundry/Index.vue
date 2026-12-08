@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import Pagination from '@/components/ui/pagination/Pagination.vue';
@@ -42,8 +42,11 @@ const statusBadge: Record<string, string> = {
         'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300',
 };
 
-const pickup = (id: number) => router.post(`/laundry/${id}/pickup`);
-const deliver = (id: number) => router.post(`/laundry/${id}/deliver`);
+const pickupForm = useForm();
+const deliverForm = useForm();
+
+const pickup = (id: number) => pickupForm.post(`/laundry/${id}/pickup`);
+const deliver = (id: number) => deliverForm.post(`/laundry/${id}/deliver`);
 const goToPage = (page: number) =>
     router.get('/laundry', { page }, { preserveState: true, replace: true });
 </script>
@@ -120,6 +123,7 @@ const goToPage = (page: number) =>
                                     v-if="order.status === 'pending'"
                                     variant="outline"
                                     size="sm"
+                                    :disabled="pickupForm.processing"
                                     @click="pickup(order.id)"
                                     >Pickup</Button
                                 >
@@ -130,6 +134,7 @@ const goToPage = (page: number) =>
                                     "
                                     variant="outline"
                                     size="sm"
+                                    :disabled="deliverForm.processing"
                                     @click="deliver(order.id)"
                                     >Deliver</Button
                                 >

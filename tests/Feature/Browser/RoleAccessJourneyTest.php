@@ -104,3 +104,27 @@ it('denies unauthenticated access to staff pages', function () {
     $this->get('/folios')->assertRedirect('/login');
     $this->get('/tape-chart')->assertRedirect('/login');
 });
+
+it('logs each role in through the browser and lands on its workspace home', function (string $role, string $homePath) {
+    $user = User::factory()->create([
+        'branch_id' => $this->branch->id,
+        'email' => str($role)->slug().'@test.com',
+        'password' => 'password',
+    ]);
+    $user->assignRole($role);
+    $user->branches()->syncWithoutDetaching([$this->branch->id]);
+
+    $page = visit('/login');
+
+    loginThroughBrowser($page, $user)->assertPathIs($homePath);
+})->with([
+    'Global Admin' => ['Global Admin', '/dashboard'],
+    'Property Owner' => ['Property Owner', '/dashboard'],
+    'Branch GM' => ['Branch GM', '/dashboard'],
+    'Auditor' => ['Auditor', '/audit/flags'],
+    'Front Desk' => ['Front Desk', '/front-desk'],
+    'Cashier' => ['Cashier', '/pos'],
+    'Housekeeper' => ['Housekeeper', '/housekeeping'],
+    'Kitchen Staff' => ['Kitchen Staff', '/kds'],
+    'Laundry Attendant' => ['Laundry Attendant', '/laundry'],
+]);

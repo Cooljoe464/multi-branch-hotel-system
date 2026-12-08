@@ -43,7 +43,19 @@ class SetSanctumActorContext
         $response = app(TenantDatabaseContext::class)->run(
             $actorId,
             null,
-            fn (): Response => $this->next($request, $next),
+            function () use ($request, $next, $actorType, $actorId): Response {
+                // A consumer acts inside the tenant that owns it; row-level
+                // security reads that tenant, never the consumer's id as a user.
+                if ($actorType === 'api_consumer') {
+                    $tenantId = ApiConsumer::query()->whereKey($actorId)->value('tenant_id');
+
+                    if (is_numeric($tenantId)) {
+                        app(TenantDatabaseContext::class)->setTenantId((int) $tenantId);
+                    }
+                }
+
+                return $this->next($request, $next);
+            },
             actorType: $actorType,
         );
 

@@ -4,8 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Branch;
 use App\Models\Folio;
-use App\Models\Guest;
 use App\Models\Reservation;
+use App\Services\GuestCheckinToken;
+use App\Services\GuestPortalUnlock;
 use App\Services\IdentityService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -14,6 +15,11 @@ use Inertia\Response;
 
 class GuestPortalController extends Controller
 {
+    public function __construct(
+        private readonly GuestCheckinToken $checkinToken,
+        private readonly GuestPortalUnlock $unlock,
+    ) {}
+
     public function index(): Response
     {
         return Inertia::render('guest/Index', [
@@ -38,20 +44,15 @@ class GuestPortalController extends Controller
             ])
             ->first();
 
-        if (! $folio) {
-            return Inertia::render('guest/Folio', [
-                'folio' => null,
-                'reservation' => $reservation,
-                'guest' => $reservation->guest,
-                'transactions' => collect(),
-            ]);
-        }
-
         return Inertia::render('guest/Folio', [
-            'folio' => $folio,
-            'reservation' => $reservation,
-            'guest' => $reservation->guest,
-            'transactions' => $folio->transactions->sortByDesc('created_at')->values(),
+            'folio' => $folio === null
+                ? null
+                : $folio->only(['id', 'folio_number', 'type', 'status', 'balance']),
+            'reservation' => $this->reservationPayload($reservation),
+            'guest' => $this->guestPayload($reservation),
+            'transactions' => $folio === null
+                ? collect()
+                : $folio->transactions->sortByDesc('created_at')->values(),
         ]);
     }
 
@@ -76,31 +77,70 @@ class GuestPortalController extends Controller
             ]);
         }
 
+        // Prove ownership once; subsequent portal pages (ordering, payment,
+        // check-in) are unlocked for the configured TTL.
+        $this->unlock->unlock($request, $reservation);
+
         return Inertia::render('guest/Folio', [
             'folio' => null,
-            'reservation' => $reservation,
-            'guest' => $reservation->guest,
+            'reservation' => $this->reservationPayload($reservation),
+            'guest' => $this->guestPayload($reservation),
             'transactions' => collect(),
         ]);
     }
 
-    public function guestProfile(string $email): Response
+    /**
+     * @return array<string, mixed>
+     */
+    private function reservationPayload(Reservation $reservation): array
     {
-        $guest = Guest::where('email', $email)->first();
+        return [
+            'confirmation_number' => $reservation->confirmation_number,
+            'status' => $reservation->status,
+            'check_in_date' => $reservation->check_in_date?->toDateString(),
+            'check_out_date' => $reservation->check_out_date?->toDateString(),
+            'actual_check_in_at' => $reservation->actual_check_in_at?->toIso8601String(),
+            'actual_check_out_at' => $reservation->actual_check_out_at?->toIso8601String(),
+            'guest_name' => $reservation->guest_name,
+            'guest_email' => $reservation->guest_email,
+            'guest_phone' => $reservation->guest_phone,
+            'adults' => $reservation->adults,
+            'children' => $reservation->children,
+            'total_amount' => $reservation->total_amount,
+            'amount_paid' => $reservation->amount_paid,
+            'payment_status' => $reservation->payment_status,
+            'room_rate' => $reservation->room_rate,
+            'special_requests' => $reservation->special_requests,
+            'created_at' => $reservation->created_at?->toIso8601String(),
+            'nights' => $reservation->nights,
+            'branch' => $reservation->branch?->only([
+                'id', 'name', 'city', 'phone', 'email', 'currency_symbol',
+            ]),
+            'room' => $reservation->room?->only(['id', 'number']),
+            'room_type' => $reservation->roomType?->only(['id', 'name']),
+        ];
+    }
 
-        if (! $guest) {
-            abort(404, 'Guest not found.');
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function guestPayload(Reservation $reservation): ?array
+    {
+        $guest = $reservation->guest;
+
+        if ($guest === null) {
+            return null;
         }
 
-        $reservations = $guest->reservations()
-            ->with(['branch', 'roomType'])
-            ->orderBy('check_in_date', 'desc')
-            ->get();
-
-        return Inertia::render('guest/Profile', [
-            'guest' => $guest,
-            'preferences' => $guest->preferences,
-            'reservations' => $reservations,
+        return $guest->only([
+            'first_name',
+            'last_name',
+            'email',
+            'phone',
+            'vip_status',
+            'total_stays',
+            'total_nights',
+            'total_spent',
         ]);
     }
 
@@ -111,18 +151,12 @@ class GuestPortalController extends Controller
      */
     public function checkinToken(Reservation $reservation): string
     {
-        $expiresAt = ($reservation->check_in_date ?? now())->addDay()->startOfDay();
-
-        return hash_hmac('sha256', 'hms-checkin:'.$reservation->confirmation_number.':'.$expiresAt->toDateString(), (string) config('app.key'));
+        return $this->checkinToken->make($reservation);
     }
 
     public function checkinTokenValid(Reservation $reservation, ?string $token): bool
     {
-        if (! is_string($token) || $token === '') {
-            return false;
-        }
-
-        return hash_equals($this->checkinToken($reservation), $token);
+        return $this->checkinToken->isValid($reservation, $token);
     }
 
     public function checkin(Request $request, string $confirmationNumber): Response
@@ -131,35 +165,11 @@ class GuestPortalController extends Controller
             ->with(['branch', 'room', 'roomType', 'guest'])
             ->firstOrFail();
 
-        if (! $this->checkinTokenValid($reservation, $request->input('token') ?? $request->query('token'))) {
+        if (! $this->checkinTokenValid($reservation, $this->checkinTokenFromRequest($request))) {
             abort(403, 'Invalid or expired check-in link.');
         }
 
-        return Inertia::render('guest/Checkin', [
-            'branch' => $reservation->branch->only(['id', 'name', 'currency_code']),
-            'room' => $reservation->room?->only(['id', 'number', 'status']),
-            'roomType' => $reservation->roomType?->only(['id', 'name', 'code']),
-            'reservation' => [
-                'confirmation_number' => $reservation->confirmation_number,
-                'status' => $reservation->status,
-                'check_in_date' => $reservation->check_in_date?->toDateString(),
-                'check_out_date' => $reservation->check_out_date?->toDateString(),
-                'guest_name' => $reservation->guest_name,
-                'guest_email' => $reservation->guest_email,
-                'adults' => $reservation->adults,
-                'children' => $reservation->children,
-                'total_amount' => $reservation->total_amount,
-            ],
-            'guest' => $reservation->guest?->only([
-                'id',
-                'first_name',
-                'last_name',
-                'email',
-                'phone',
-                'id_type',
-                'id_number',
-            ]),
-        ]);
+        return Inertia::render('guest/Checkin', $this->checkinPayload($reservation));
     }
 
     public function checkinSubmit(Request $request, string $confirmationNumber): Response
@@ -168,7 +178,7 @@ class GuestPortalController extends Controller
             ->with(['branch', 'room', 'roomType', 'guest'])
             ->firstOrFail();
 
-        if (! $this->checkinTokenValid($reservation, $request->input('token') ?? $request->query('token'))) {
+        if (! $this->checkinTokenValid($reservation, $this->checkinTokenFromRequest($request))) {
             abort(403, 'Invalid or expired check-in link.');
         }
 
@@ -202,7 +212,15 @@ class GuestPortalController extends Controller
             ]),
         ]);
 
-        return Inertia::render('guest/Checkin', [
+        return Inertia::render('guest/Checkin', $this->checkinPayload($reservation));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function checkinPayload(Reservation $reservation): array
+    {
+        return [
             'branch' => $reservation->branch->only(['id', 'name', 'currency_code']),
             'room' => $reservation->room?->only(['id', 'number', 'status']),
             'roomType' => $reservation->roomType?->only(['id', 'name', 'code']),
@@ -217,6 +235,8 @@ class GuestPortalController extends Controller
                 'children' => $reservation->children,
                 'total_amount' => $reservation->total_amount,
             ],
+            // The guest's own check-in form may pre-fill their identity, but
+            // the scan/document is never echoed back.
             'guest' => $reservation->guest?->only([
                 'id',
                 'first_name',
@@ -226,6 +246,13 @@ class GuestPortalController extends Controller
                 'id_type',
                 'id_number',
             ]),
-        ]);
+        ];
+    }
+
+    private function checkinTokenFromRequest(Request $request): ?string
+    {
+        $token = $request->input('token') ?? $request->query('token');
+
+        return is_string($token) ? $token : null;
     }
 }

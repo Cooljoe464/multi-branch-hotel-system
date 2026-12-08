@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -37,15 +37,12 @@ const accessToken = ref('');
 const appSecret = ref('');
 const clearAccessToken = ref(false);
 const clearAppSecret = ref(false);
-const saving = ref(false);
+const saveForm = useForm();
 const copied = ref(false);
 
 const save = () => {
-    saving.value = true;
-
-    router.put(
-        '/settings/whatsapp',
-        {
+    saveForm
+        .transform(() => ({
             enabled: enabled.value,
             phone_number_id: phoneNumberId.value,
             waba_id: wabaId.value,
@@ -54,8 +51,8 @@ const save = () => {
             app_secret: appSecret.value,
             clear_access_token: clearAccessToken.value,
             clear_app_secret: clearAppSecret.value,
-        },
-        {
+        }))
+        .put('/settings/whatsapp', {
             preserveScroll: true,
             onSuccess: () => {
                 accessToken.value = '';
@@ -63,11 +60,7 @@ const save = () => {
                 clearAccessToken.value = false;
                 clearAppSecret.value = false;
             },
-            onFinish: () => {
-                saving.value = false;
-            },
-        },
-    );
+        });
 };
 
 const copyWebhook = async () => {
@@ -80,7 +73,9 @@ const copyWebhook = async () => {
 <template>
     <Head title="WhatsApp Cloud API" />
 
-    <div class="flex h-full flex-1 flex-col gap-6 overflow-x-auto rounded-xl p-4">
+    <div
+        class="flex h-full flex-1 flex-col gap-6 overflow-x-auto rounded-xl p-4"
+    >
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
                 <h1 class="text-foreground text-2xl font-bold">
@@ -109,31 +104,39 @@ const copyWebhook = async () => {
         </div>
 
         <div class="border-border rounded-lg border p-4">
-            <h2 class="text-foreground mb-2 text-lg font-semibold">
-                Webhook
-            </h2>
+            <h2 class="text-foreground mb-2 text-lg font-semibold">Webhook</h2>
             <p class="text-muted-foreground mb-2 text-sm">
-                In Meta → WhatsApp → Configuration, set this callback URL and the verify token below, then subscribe to the <code>messages</code> field.
+                In Meta → WhatsApp → Configuration, set this callback URL and
+                the verify token below, then subscribe to the
+                <code>messages</code> field.
             </p>
             <div class="flex flex-wrap items-center gap-2">
-                <code class="bg-muted text-foreground rounded px-3 py-2 text-sm">
+                <code
+                    class="bg-muted text-foreground rounded px-3 py-2 text-sm"
+                >
                     {{ webhook_url }}
                 </code>
                 <Button size="sm" variant="outline" @click="copyWebhook">
-                    <component :is="copied ? Check : Copy" class="mr-1 size-4" />
+                    <component
+                        :is="copied ? Check : Copy"
+                        class="mr-1 size-4"
+                    />
                     {{ copied ? 'Copied' : 'Copy' }}
                 </Button>
             </div>
         </div>
 
-        <div class="border-border grid gap-4 rounded-lg border p-4 md:grid-cols-2">
+        <div
+            class="border-border grid gap-4 rounded-lg border p-4 md:grid-cols-2"
+        >
             <div class="md:col-span-2">
                 <label class="flex items-center gap-2 text-sm font-medium">
                     <input v-model="enabled" type="checkbox" />
                     AI concierge enabled (kill switch)
                 </label>
                 <p class="text-muted-foreground mt-1 text-xs">
-                    When off, inbound messages still appear in the inbox but the AI never replies.
+                    When off, inbound messages still appear in the inbox but the
+                    AI never replies.
                 </p>
             </div>
 
@@ -148,7 +151,11 @@ const copyWebhook = async () => {
 
             <div>
                 <Label for="waba-id">WhatsApp Business Account ID</Label>
-                <Input id="waba-id" v-model="wabaId" placeholder="098765432109876" />
+                <Input
+                    id="waba-id"
+                    v-model="wabaId"
+                    placeholder="098765432109876"
+                />
             </div>
 
             <div>
@@ -163,7 +170,10 @@ const copyWebhook = async () => {
             <div>
                 <Label for="access-token">
                     Permanent access token
-                    <span v-if="whatsapp.has_access_token" class="text-muted-foreground">
+                    <span
+                        v-if="whatsapp.has_access_token"
+                        class="text-muted-foreground"
+                    >
                         (stored)
                     </span>
                 </Label>
@@ -185,7 +195,10 @@ const copyWebhook = async () => {
             <div>
                 <Label for="app-secret">
                     App secret (webhook signature)
-                    <span v-if="whatsapp.has_app_secret" class="text-muted-foreground">
+                    <span
+                        v-if="whatsapp.has_app_secret"
+                        class="text-muted-foreground"
+                    >
                         (stored)
                     </span>
                 </Label>
@@ -206,8 +219,8 @@ const copyWebhook = async () => {
         </div>
 
         <div class="flex justify-end">
-            <Button :disabled="saving" @click="save">
-                {{ saving ? 'Saving…' : 'Save settings' }}
+            <Button :disabled="saveForm.processing" @click="save">
+                {{ saveForm.processing ? 'Saving…' : 'Save settings' }}
             </Button>
         </div>
     </div>

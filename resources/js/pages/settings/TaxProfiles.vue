@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -47,8 +47,10 @@ function submit() {
     form.post(`/branches/${props.branch.id}/tax-profiles`);
 }
 
+const deactivateForm = useForm();
+
 function deactivate(id: number) {
-    router.post(`/branches/${props.branch.id}/tax-profiles/${id}/deactivate`);
+    deactivateForm.post(`/branches/${props.branch.id}/tax-profiles/${id}/deactivate`);
 }
 </script>
 
@@ -91,6 +93,7 @@ function deactivate(id: number) {
                         v-if="profile.active"
                         variant="outline"
                         size="sm"
+                        :disabled="deactivateForm.processing"
                         @click="deactivate(profile.id)"
                         >Deactivate</Button
                     >

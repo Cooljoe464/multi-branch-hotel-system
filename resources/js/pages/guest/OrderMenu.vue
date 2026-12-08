@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import LocaleSwitcher from '@/components/LocaleSwitcher.vue';
 import { t } from '@/lib/locale';
 
@@ -23,6 +23,9 @@ interface MenuItem {
     price: number;
     category: string;
     description: string | null;
+    is_available?: boolean;
+    quantity?: number;
+    stock_status?: 'available' | 'almost_empty' | 'out_of_stock';
 }
 
 interface CartItem {
@@ -42,7 +45,14 @@ const props = defineProps<{
 const cart = ref<CartItem[]>([]);
 const orderNotes = ref('');
 const showCart = ref(false);
-const isSubmitting = ref(false);
+const orderForm = useForm({
+    outlet_code: props.outlet.code,
+    items: [] as {
+        menu_item_id: number;
+        quantity: number;
+        notes: string | null;
+    }[],
+});
 
 const groupedMenu = computed(() => {
     const groups: Record<string, MenuItem[]> = {};
@@ -63,7 +73,7 @@ const cartCount = computed(() =>
 import { formatCurrency, getCurrencySymbol } from '@/lib/format';
 const page = usePage();
 const branchSymbol = computed(
-    () => (page.props.branch?.current as any)?.currency_symbol || '$',
+    () => page.props.branch?.current?.currency_symbol || '$',
 );
 const resolveSymbol = (code?: string) =>
     getCurrencySymbol(code || 'NGN') || branchSymbol.value;
@@ -71,6 +81,8 @@ const formatPrice = (cents: number, currencyCode?: string) =>
     formatCurrency(cents, resolveSymbol(currencyCode));
 
 const addToCart = (menuItem: MenuItem) => {
+    if (menuItem.is_available === false) return;
+    if (menuItem.stock_status === 'out_of_stock') return;
     const existing = cart.value.find((i) => i.menu_item_id === menuItem.id);
     if (existing) {
         existing.quantity++;
@@ -99,25 +111,15 @@ const removeFromCart = (menuItemId: number) => {
 };
 
 const submitOrder = () => {
-    if (cart.value.length === 0 || isSubmitting.value) return;
-    isSubmitting.value = true;
+    if (cart.value.length === 0 || orderForm.processing) return;
 
-    router.post(
-        `/guest/order/${props.reservation.confirmation_number}`,
-        {
-            outlet_code: props.outlet.code,
-            items: cart.value.map((i) => ({
-                menu_item_id: i.menu_item_id,
-                quantity: i.quantity,
-                notes: i.notes || null,
-            })),
-        },
-        {
-            onFinish: () => {
-                isSubmitting.value = false;
-            },
-        },
-    );
+    orderForm.items = cart.value.map((i) => ({
+        menu_item_id: i.menu_item_id,
+        quantity: i.quantity,
+        notes: i.notes || null,
+    }));
+
+    orderForm.post(`/guest/order/${props.reservation.confirmation_number}`);
 };
 
 const typeIcon: Record<string, string> = {
@@ -204,6 +206,12 @@ const typeIcon: Record<string, string> = {
                                     class="text-foreground mt-1 text-sm font-semibold"
                                 >
                                     {{ formatPrice(item.price) }}
+                                </div>
+                                <div
+                                    v-if="item.stock_status === 'almost_empty'"
+                                    class="mt-1 text-xs font-medium text-amber-600"
+                                >
+                                    Only {{ item.quantity }} left
                                 </div>
                             </div>
                             <button
@@ -315,11 +323,11 @@ const typeIcon: Record<string, string> = {
 
                     <button
                         @click="submitOrder"
-                        :disabled="isSubmitting"
+                        :disabled="orderForm.processing"
                         class="bg-primary text-primary-foreground hover:bg-primary/90 w-full rounded-lg py-3 text-sm font-medium disabled:opacity-50"
                     >
                         {{
-                            isSubmitting
+                            orderForm.processing
                                 ? t('portal.placing')
                                 : t('portal.place_order')
                         }}

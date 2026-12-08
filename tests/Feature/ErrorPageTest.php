@@ -125,3 +125,26 @@ it('renders 500 Inertia error page via exception handler', function () {
         ->assertStatus(500)
         ->assertJson(['component' => 'errors/500']);
 });
+
+it('redirects an unauthorized Inertia page visit to the permitted home', function () {
+    Route::get('test-inertia-permission-denied', function () {
+        return 'ok';
+    })->middleware(['web', 'auth', 'permission:rooms.view']);
+
+    $this->actingAs($this->user)
+        ->get('test-inertia-permission-denied', [
+            'X-Inertia' => true,
+            'X-Inertia-Version' => getInertiaVersion(),
+        ])
+        ->assertRedirect('/dashboard');
+});
+
+it('still returns 403 for unauthorized JSON requests', function () {
+    Route::get('test-json-permission-denied', function () {
+        return 'ok';
+    })->middleware(['web', 'auth', 'permission:rooms.view']);
+
+    $this->actingAs($this->user)
+        ->get('test-json-permission-denied', ['Accept' => 'application/json'])
+        ->assertForbidden();
+});

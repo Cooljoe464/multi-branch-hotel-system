@@ -3,26 +3,35 @@ import '@vuepic/vue-datepicker/dist/main.css';
 import { initializeTheme } from '@/composables/useAppearance';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
+import MarketingLayout from '@/layouts/marketing/MarketingLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
 import { initIdempotencyHeader } from '@/lib/idempotency';
-import {
-    initOfflineSync,
-    registerOfflinePurgeHooks,
-    registerOfflineWorker,
-} from '@/lib/offlineSync';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = 'HospitalityOS';
 
 void createInertiaApp({
-    title: (title) => (title ? `${title} - ${appName}` : appName),
+    title: (title) => {
+        const base = title || appName;
+
+        if (
+            base === appName ||
+            base.toLowerCase().includes(appName.toLowerCase())
+        ) {
+            return base;
+        }
+
+        return `${base} - ${appName}`;
+    },
     layout: (name) => {
         switch (true) {
             case name === 'Welcome':
-            case name === 'booking/Index':
+            case name.startsWith('booking/'):
             case name.startsWith('guest/'):
             case name?.startsWith('errors/'):
                 return null;
+            case name.startsWith('marketing/'):
+                return MarketingLayout;
             case name.startsWith('auth/'):
                 return AuthLayout;
             case name.startsWith('settings/') ||
@@ -57,7 +66,18 @@ configureEcho({
 
 if (typeof window !== 'undefined') {
     window.initEcho = initEcho;
-    void registerOfflineWorker();
-    initOfflineSync();
-    registerOfflinePurgeHooks();
+
+    // Offline support pulls in WatermelonDB; defer it so it stays out of the
+    // entry chunk (it is only needed once the shell has painted).
+    void import('@/lib/offlineSync').then(
+        ({
+            initOfflineSync,
+            registerOfflinePurgeHooks,
+            registerOfflineWorker,
+        }) => {
+            void registerOfflineWorker();
+            initOfflineSync();
+            registerOfflinePurgeHooks();
+        },
+    );
 }

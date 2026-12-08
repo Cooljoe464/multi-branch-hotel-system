@@ -27,13 +27,11 @@ beforeEach(function () {
 });
 
 it('logs in and reaches the dashboard', function () {
-    visit('/login')
-        ->type('email', 'gm@test.com')
-        ->type('password', 'password')
-        ->press('Log in')
-        ->wait(3)
+    $page = visit('/login');
+
+    loginThroughBrowser($page, $this->user)
         ->assertPathIs('/dashboard')
-        ->assertSee('Revenue Dashboard');
+        ->assertSee('Dashboard');
 });
 
 it('shows correct sidebar nav items for branch gm', function () {
@@ -99,4 +97,33 @@ it('is denied access to admin-only pages', function () {
     $this->actingAs($this->user)->get('/admin/import/rooms')->assertForbidden();
     $this->actingAs($this->user)->get('/admin/import/guests')->assertForbidden();
     $this->actingAs($this->user)->get('/admin/import/reservations')->assertForbidden();
+});
+
+it('shows the property switcher when the branch gm has multiple properties', function () {
+    $secondBranch = Branch::factory()
+        ->for($this->branch->tenant)
+        ->create();
+    $this->user->branches()->syncWithoutDetaching([$secondBranch->id]);
+
+    $page = visit('/login');
+
+    $loggedIn = loginThroughBrowser($page, $this->user)
+        ->assertPathIs('/dashboard')
+        ->assertPresent('[data-testid="property-switcher"]');
+
+    // Playwright's actionability check cannot settle on the sticky header
+    // trigger in this environment, so dispatch the pointer sequence a real
+    // mouse produces and assert the menu opened.
+    $loggedIn->script(<<<'JS'
+        (() => {
+            const el = document.querySelector('[data-testid="property-switcher"]');
+            const opts = { bubbles: true, cancelable: true, composed: true, button: 0, pointerType: 'mouse', isPrimary: true };
+            el.dispatchEvent(new PointerEvent('pointerdown', opts));
+            el.dispatchEvent(new PointerEvent('pointerup', opts));
+            el.dispatchEvent(new MouseEvent('click', opts));
+        })()
+    JS);
+
+    $loggedIn->assertScript("document.querySelector('[role=\"menu\"]') !== null")
+        ->assertSee($secondBranch->name);
 });

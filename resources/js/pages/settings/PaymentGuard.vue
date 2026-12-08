@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
+import { Head, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
@@ -19,7 +19,7 @@ const props = defineProps<{
 }>();
 
 const selectedMode = ref(props.currentMode);
-const saving = ref(false);
+const saveForm = useForm({ payment_guard_mode: props.currentMode });
 
 const modes = [
     {
@@ -41,18 +41,8 @@ const modes = [
 ];
 
 const save = () => {
-    saving.value = true;
-    router.put(
-        '/settings/payment-guard',
-        {
-            payment_guard_mode: selectedMode.value,
-        },
-        {
-            onFinish: () => {
-                saving.value = false;
-            },
-        },
-    );
+    saveForm.payment_guard_mode = selectedMode.value;
+    saveForm.put('/settings/payment-guard');
 };
 </script>
 
@@ -106,10 +96,10 @@ const save = () => {
 
         <div class="flex justify-end">
             <Button
-                :disabled="saving || selectedMode === currentMode"
+                :disabled="saveForm.processing || selectedMode === currentMode"
                 @click="save"
             >
-                {{ saving ? 'Saving...' : 'Save Changes' }}
+                {{ saveForm.processing ? 'Saving...' : 'Save Changes' }}
             </Button>
         </div>
     </div>

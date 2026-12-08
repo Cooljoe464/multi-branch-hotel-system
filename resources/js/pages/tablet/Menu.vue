@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue';
-import { Head, router, usePage } from '@inertiajs/vue3';
+import { Head, usePage, useForm } from '@inertiajs/vue3';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
@@ -12,6 +12,8 @@ interface MenuItem {
     dietary_flags: string[] | null;
     image_url: string | null;
     is_available?: boolean;
+    quantity?: number;
+    stock_status?: 'available' | 'almost_empty' | 'out_of_stock';
 }
 interface TabletSession {
     id: number;
@@ -38,6 +40,7 @@ const activeCategory = ref(Object.keys(props.menuItems)[0] || 'food');
 
 const addToCart = (item: MenuItem) => {
     if (item.is_available === false) return;
+    if (item.stock_status === 'out_of_stock') return;
     const existing = cart.value.find((c) => c.menu_item_id === item.id);
     if (existing) {
         existing.quantity++;
@@ -58,22 +61,29 @@ const removeFromCart = (index: number) => {
 const total = () =>
     cart.value.reduce((sum, item) => sum + item.unit_price * item.quantity, 0);
 
+const orderForm = useForm({
+    session_id: props.session.id,
+    items: [] as Array<{ menu_item_id: number; quantity: number }>,
+    payment_method: 'room_charge',
+});
+
+orderForm.transform((data) => ({
+    ...data,
+    items: cart.value.map((c) => ({
+        menu_item_id: c.menu_item_id,
+        quantity: c.quantity,
+    })),
+}));
+
 const submitOrder = () => {
     if (cart.value.length === 0) return;
-    router.post('/tablet/orders', {
-        session_id: props.session.id,
-        items: cart.value.map((c) => ({
-            menu_item_id: c.menu_item_id,
-            quantity: c.quantity,
-        })),
-        payment_method: 'room_charge',
-    });
+    orderForm.post('/tablet/orders');
 };
 
 import { formatCurrency, getCurrencySymbol } from '@/lib/format';
 const page = usePage();
 const branchSymbol = computed(
-    () => (page.props.branch?.current as any)?.currency_symbol || '$',
+    () => page.props.branch?.current?.currency_symbol || '$',
 );
 const resolveSymbol = (code?: string) =>
     getCurrencySymbol(code || 'NGN') || branchSymbol.value;
@@ -93,7 +103,11 @@ onMounted(() => {
             (data: any) => {
                 const categories = Object.values(props.menuItems).flat();
                 const item = categories.find((m: MenuItem) => m.id === data.id);
-                if (item) item.is_available = data.is_available;
+                if (item) {
+                    item.is_available = data.is_available;
+                    item.quantity = data.quantity;
+                    item.stock_status = data.stock_status;
+                }
             },
         );
     }
@@ -129,11 +143,21 @@ onUnmounted(() => {
                 v-for="item in menuItems[activeCategory] || []"
                 :key="item.id"
                 @click="addToCart(item)"
-                class="bg-card border-border rounded-lg border p-3 text-left transition-shadow hover:shadow-md"
+                :disabled="
+                    item.is_available === false ||
+                    item.stock_status === 'out_of_stock'
+                "
+                class="bg-card border-border rounded-lg border p-3 text-left transition-shadow hover:shadow-md disabled:opacity-50"
             >
                 <div class="text-foreground font-medium">{{ item.name }}</div>
                 <div class="text-muted-foreground text-sm">
                     {{ formatPrice(item.price) }}
+                </div>
+                <div
+                    v-if="item.stock_status === 'almost_empty'"
+                    class="mt-1 text-xs font-medium text-amber-600"
+                >
+                    Only {{ item.quantity }} left
                 </div>
                 <div v-if="item.dietary_flags?.length" class="mt-1 flex gap-1">
                     <Badge
@@ -177,7 +201,10 @@ onUnmounted(() => {
                 >
                     <span>Total</span><span>{{ formatPrice(total()) }}</span>
                 </div>
-                <Button class="mt-2 w-full" @click="submitOrder"
+                <Button
+                    class="mt-2 w-full"
+                    :disabled="orderForm.processing"
+                    @click="submitOrder"
                     >Order & Charge to Room</Button
                 >
             </div>

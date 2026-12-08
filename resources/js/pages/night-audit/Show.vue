@@ -28,13 +28,14 @@ defineOptions({
 });
 
 const form = useForm({ business_date: new Date().toISOString().slice(0, 10) });
+const retryForm = useForm();
 
 function run() {
     form.post(`/branches/${props.branch.id}/night-audit/run`);
 }
 
 function retry(id: number) {
-    router.post(`/branches/${props.branch.id}/night-audit/${id}/retry`);
+    retryForm.post(`/branches/${props.branch.id}/night-audit/${id}/retry`);
 }
 </script>
 
@@ -95,6 +96,7 @@ function retry(id: number) {
                                 "
                                 variant="outline"
                                 size="sm"
+                                :disabled="retryForm.processing"
                                 @click="retry(r.id)"
                                 >Resume</Button
                             >

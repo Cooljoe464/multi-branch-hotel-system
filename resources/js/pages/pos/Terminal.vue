@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -31,6 +31,8 @@ interface MenuItem {
     name: string;
     price: number;
     category: string;
+    quantity?: number;
+    stock_status?: 'available' | 'almost_empty' | 'out_of_stock';
 }
 interface OrderItem {
     menu_item_id: number | null;
@@ -95,7 +97,7 @@ const categoryBadgeClass: Record<string, string> = {
 import { formatCurrency, getCurrencySymbol } from '@/lib/format';
 const page = usePage();
 const branchSymbol = computed(
-    () => (page.props.branch?.current as any)?.currency_symbol || '$',
+    () => page.props.branch?.current?.currency_symbol || '$',
 );
 const currencySymbol = computed(() => branchSymbol.value);
 const resolveSymbol = (code?: string) =>
@@ -103,8 +105,16 @@ const resolveSymbol = (code?: string) =>
 const formatPrice = (cents: number, currencyCode?: string) =>
     formatCurrency(cents, resolveSymbol(currencyCode));
 
+const addDisabled = computed(
+    () =>
+        !selectedItem.value ||
+        quantity.value < 1 ||
+        selectedItem.value.stock_status === 'out_of_stock',
+);
+
 const addItemFromCatalog = () => {
     if (!selectedItem.value) return;
+    if (selectedItem.value.stock_status === 'out_of_stock') return;
     orderItems.value.push({
         menu_item_id: selectedItem.value.id,
         name: selectedItem.value.name,
@@ -138,6 +148,8 @@ const canSubmit = computed(() => {
     return guestName.value.trim().length > 0;
 });
 
+const chargeForm = useForm();
+
 const submit = () => {
     if (!canSubmit.value) return;
     const payload: {
@@ -166,13 +178,15 @@ const submit = () => {
         payload.guest_title = guestTitle.value;
         payload.guest_name = guestName.value.trim();
     }
-    router.post(`/pos/${props.outlet.id}/charge`, payload, {
-        onSuccess: () => {
-            selectedReservationId.value = '';
-            guestName.value = '';
-            orderItems.value = [];
-        },
-    });
+    chargeForm
+        .transform(() => payload)
+        .post(`/pos/${props.outlet.id}/charge`, {
+            onSuccess: () => {
+                selectedReservationId.value = '';
+                guestName.value = '';
+                orderItems.value = [];
+            },
+        });
 };
 </script>
 
@@ -316,6 +330,9 @@ const submit = () => {
                                         v-for="item in menuItems"
                                         :key="item.id"
                                         :value="String(item.id)"
+                                        :disabled="
+                                            item.stock_status === 'out_of_stock'
+                                        "
                                     >
                                         <span class="flex items-center gap-2">
                                             <span>{{ item.name }}</span>
@@ -330,6 +347,15 @@ const submit = () => {
                                             >
                                                 {{ item.category }}
                                             </Badge>
+                                            <span
+                                                v-if="
+                                                    item.stock_status ===
+                                                    'almost_empty'
+                                                "
+                                                class="text-amber-600"
+                                            >
+                                                Only {{ item.quantity }} left
+                                            </span>
                                             <span
                                                 class="text-muted-foreground ml-auto"
                                                 >{{
@@ -358,7 +384,7 @@ const submit = () => {
                         </div>
                         <Button
                             @click="addItemFromCatalog"
-                            :disabled="!selectedItem || quantity < 1"
+                            :disabled="addDisabled"
                             >Add</Button
                         >
                     </div>
@@ -568,7 +594,7 @@ const submit = () => {
                 </template>
                 <Button
                     class="mt-4 w-full"
-                    :disabled="!canSubmit"
+                    :disabled="!canSubmit || chargeForm.processing"
                     @click="submit"
                     >Post Charge</Button
                 >

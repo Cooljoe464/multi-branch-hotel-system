@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -57,8 +57,9 @@ const saveTier = () =>
         preserveScroll: true,
         onSuccess: () => tierForm.reset(),
     });
+const removeTierForm = useForm();
 const removeTier = (id: number) =>
-    router.delete(`${base}/tiers/${id}`, { preserveScroll: true });
+    removeTierForm.delete(`${base}/tiers/${id}`, { preserveScroll: true });
 </script>
 
 <template>
@@ -99,18 +100,39 @@ const removeTier = (id: number) =>
         >
             <div>
                 <Label for="tier-name">Tier name</Label>
-                <Input id="tier-name" v-model="tierForm.name" placeholder="gold" />
-                <p v-if="tierForm.errors.name" class="text-destructive mt-1 text-xs">{{ tierForm.errors.name }}</p>
+                <Input
+                    id="tier-name"
+                    v-model="tierForm.name"
+                    placeholder="gold"
+                />
+                <p
+                    v-if="tierForm.errors.name"
+                    class="text-destructive mt-1 text-xs"
+                >
+                    {{ tierForm.errors.name }}
+                </p>
             </div>
             <div>
                 <Label for="tier-nights">Nights to qualify</Label>
-                <Input id="tier-nights" v-model="tierForm.threshold_nights" type="number" min="0" />
+                <Input
+                    id="tier-nights"
+                    v-model="tierForm.threshold_nights"
+                    type="number"
+                    min="0"
+                />
             </div>
             <div>
                 <Label for="tier-bps">Earn rate (bps, 10000 = 1×)</Label>
-                <Input id="tier-bps" v-model="tierForm.earn_bps" type="number" min="0" />
+                <Input
+                    id="tier-bps"
+                    v-model="tierForm.earn_bps"
+                    type="number"
+                    min="0"
+                />
             </div>
-            <Button type="submit" :disabled="tierForm.processing">Save tier</Button>
+            <Button type="submit" :disabled="tierForm.processing"
+                >Save tier</Button
+            >
         </form>
 
         <section class="grid gap-6 md:grid-cols-2">

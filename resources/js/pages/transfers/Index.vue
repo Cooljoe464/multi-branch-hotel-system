@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { Head, router, Link } from '@inertiajs/vue3';
+import { Head, router, Link, useForm } from '@inertiajs/vue3';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -55,13 +55,13 @@ defineOptions({
 });
 
 const showModal = ref(false);
-const form = ref({
+const form = useForm({
     to_branch_id: '',
     items: [{ name: '', quantity: 1 }],
     notes: '',
 });
-const addItem = () => form.value.items.push({ name: '', quantity: 1 });
-const removeItem = (i: number) => form.value.items.splice(i, 1);
+const addItem = () => form.items.push({ name: '', quantity: 1 });
+const removeItem = (i: number) => form.items.splice(i, 1);
 
 const statusBadge: Record<string, string> = {
     pending:
@@ -75,14 +75,10 @@ const statusBadge: Record<string, string> = {
 };
 
 const submit = () => {
-    router.post('/transfers', form.value, {
+    form.post('/transfers', {
         onSuccess: () => {
             showModal.value = false;
-            form.value = {
-                to_branch_id: '',
-                items: [{ name: '', quantity: 1 }],
-                notes: '',
-            };
+            form.reset();
         },
     });
 };

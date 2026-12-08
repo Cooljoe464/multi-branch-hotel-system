@@ -29,6 +29,8 @@ class RequireIdempotencyKey
         'login',
         'logout',
         'register',
+        'register.store',
+        'onboarding.store',
         'password.*',
         'verification.*',
         'two-factor.*',

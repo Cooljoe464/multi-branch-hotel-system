@@ -56,16 +56,19 @@ function store() {
     });
 }
 
+const deleteForm = useForm();
+const toggleForm = useForm();
+
 function destroy(id: number) {
     if (confirm('Delete this yield rule?')) {
-        router.delete(`/yield-rules/${id}`);
+        deleteForm.delete(`/yield-rules/${id}`);
     }
 }
 
 function toggleActive(rule: YieldRule) {
-    router.put(`/yield-rules/${rule.id}`, {
-        is_active: !rule.is_active,
-    });
+    toggleForm
+        .transform(() => ({ is_active: !rule.is_active }))
+        .put(`/yield-rules/${rule.id}`);
 }
 
 function goToPage(page: number) {
@@ -205,6 +208,7 @@ function goToPage(page: number) {
                                     : 'bg-muted text-muted-foreground'
                             "
                             class="cursor-pointer"
+                            :disabled="toggleForm.processing"
                             @click="toggleActive(rule)"
                         >
                             {{ rule.is_active ? 'Active' : 'Inactive' }}
@@ -256,6 +260,7 @@ function goToPage(page: number) {
                     <div class="flex justify-end border-t pt-2">
                         <button
                             class="text-sm text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
+                            :disabled="deleteForm.processing"
                             @click="destroy(rule.id)"
                         >
                             Delete

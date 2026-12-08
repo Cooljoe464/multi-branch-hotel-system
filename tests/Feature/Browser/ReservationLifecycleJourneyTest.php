@@ -35,16 +35,15 @@ it('creates a reservation via the staff form', function () {
     $checkIn = now()->addDays(7)->format('Y-m-d');
     $checkOut = now()->addDays(10)->format('Y-m-d');
 
-    $page = visit('/login')
-        ->type('email', 'frontdesk@test.com')
-        ->type('password', 'password')
-        ->press('Log in')
-        ->wait(3)
+    $page = visit('/login');
+
+    $page = loginThroughBrowser($page, $this->user)
         ->assertPathIs('/dashboard');
 
-    $page->click('[data-testid="nav-group-operations"]')->wait(1)->click('[data-testid="nav-link-reservations"]')->wait(2);
+    $page->click('[data-testid="nav-group-front-office"]')->click('[data-testid="nav-link-reservations"]')->assertPathIs('/reservations');
 
-    $page->click('New Reservation')->wait(2)
+    $page->click('New Reservation')
+        ->assertPathIs('/reservations/create')
         ->assertSee('New Reservation')
         ->assertSee('Guest Information');
 
@@ -67,7 +66,7 @@ it('creates a reservation via the staff form', function () {
 
     $page->wait(1)
         ->click('Create Reservation')
-        ->wait(3);
+        ->assertPathIsNot('/reservations/create');
 
     $this->assertDatabaseHas('reservations', [
         'branch_id' => $this->branch->id,
@@ -84,19 +83,17 @@ it('navigates from reservation list to detail page', function () {
         'status' => 'confirmed',
     ]);
 
-    $page = visit('/login')
-        ->type('email', 'frontdesk@test.com')
-        ->type('password', 'password')
-        ->press('Log in')
-        ->wait(3)
-        ->click('[data-testid="nav-group-operations"]')
-        ->wait(1)
+    $page = visit('/login');
+
+    $page = loginThroughBrowser($page, $this->user)
+        ->click('[data-testid="nav-group-front-office"]')
         ->click('[data-testid="nav-link-reservations"]')
-        ->wait(2)
+        ->assertPathIs('/reservations')
         ->assertSee($reservation->confirmation_number)
         ->assertSee('John Doe');
 
-    $page->click('View')->wait(3)
+    $page->click('View')
+        ->assertPathIs("/reservations/{$reservation->id}")
         ->assertSee($reservation->confirmation_number)
         ->assertSee('John Doe')
         ->assertSee('Guest Information')
@@ -112,17 +109,14 @@ it('checks in a reservation with room assignment via HTTP', function () {
         'status' => 'confirmed',
     ]);
 
-    visit('/login')
-        ->type('email', 'frontdesk@test.com')
-        ->type('password', 'password')
-        ->press('Log in')
-        ->wait(3)
-        ->click('[data-testid="nav-group-operations"]')
-        ->wait(1)
+    $page = visit('/login');
+
+    loginThroughBrowser($page, $this->user)
+        ->click('[data-testid="nav-group-front-office"]')
         ->click('[data-testid="nav-link-reservations"]')
-        ->wait(2)
+        ->assertPathIs('/reservations')
         ->click('View')
-        ->wait(3)
+        ->assertPathIs("/reservations/{$reservation->id}")
         ->assertSee('Check In')
         ->assertSee('Alice Brown');
 
@@ -150,17 +144,14 @@ it('shows check out button only when reservation is checked in', function () {
         'guest_name' => 'Bob Wilson',
     ]);
 
-    visit('/login')
-        ->type('email', 'frontdesk@test.com')
-        ->type('password', 'password')
-        ->press('Log in')
-        ->wait(3)
-        ->click('[data-testid="nav-group-operations"]')
-        ->wait(1)
+    $page = visit('/login');
+
+    loginThroughBrowser($page, $this->user)
+        ->click('[data-testid="nav-group-front-office"]')
         ->click('[data-testid="nav-link-reservations"]')
-        ->wait(2)
+        ->assertPathIs('/reservations')
         ->click('View')
-        ->wait(3)
+        ->assertPathIs("/reservations/{$reservation->id}")
         ->assertSee('Check Out')
         ->assertSee('checked in');
 });
@@ -170,17 +161,14 @@ it('completes full reservation lifecycle from create to check out', function () 
     $checkOut = now()->addDays(5)->format('Y-m-d');
 
     // Step 1: Login and create reservation via form
-    $page = visit('/login')
-        ->type('email', 'frontdesk@test.com')
-        ->type('password', 'password')
-        ->press('Log in')
-        ->wait(3)
-        ->click('[data-testid="nav-group-operations"]')
-        ->wait(1)
+    $page = visit('/login');
+
+    $page = loginThroughBrowser($page, $this->user)
+        ->click('[data-testid="nav-group-front-office"]')
         ->click('[data-testid="nav-link-reservations"]')
-        ->wait(2)
+        ->assertPathIs('/reservations')
         ->click('New Reservation')
-        ->wait(2)
+        ->assertPathIs('/reservations/create')
         ->type('guest_name', 'E2E Lifecycle Test')
         ->wait(1);
 
@@ -197,14 +185,14 @@ it('completes full reservation lifecycle from create to check out', function () 
         json_encode($checkOut)
     ));
 
-    $page->wait(1)->click('Create Reservation')->wait(3);
+    $page->wait(1)->click('Create Reservation')->assertPathIsNot('/reservations/create');
 
     $reservation = Reservation::where('guest_name', 'E2E Lifecycle Test')->first();
     expect($reservation)->not->toBeNull();
     expect($reservation->status)->toBe('confirmed');
 
     // Step 2: Navigate to detail page and check in via HTTP
-    visit("/reservations/{$reservation->id}")->wait(3)
+    $page->navigate("/reservations/{$reservation->id}")
         ->assertSee('Check In')
         ->assertSee('E2E Lifecycle Test');
 
@@ -217,7 +205,7 @@ it('completes full reservation lifecycle from create to check out', function () 
     expect($reservation->status)->toBe('checked_in');
 
     // Step 3: Check out via HTTP
-    visit("/reservations/{$reservation->id}")->wait(3)
+    $page->navigate("/reservations/{$reservation->id}")
         ->assertSee('Check Out');
 
     $this->actingAs($this->user)
@@ -245,17 +233,14 @@ it('cancels a confirmed reservation and releases room', function () {
 
     $this->room->update(['status' => 'reserved']);
 
-    $page = visit('/login')
-        ->type('email', 'frontdesk@test.com')
-        ->type('password', 'password')
-        ->press('Log in')
-        ->wait(3)
-        ->click('[data-testid="nav-group-operations"]')
-        ->wait(1)
+    $page = visit('/login');
+
+    $page = loginThroughBrowser($page, $this->user)
+        ->click('[data-testid="nav-group-front-office"]')
         ->click('[data-testid="nav-link-reservations"]')
-        ->wait(2)
+        ->assertPathIs('/reservations')
         ->click('View')
-        ->wait(3)
+        ->assertPathIs("/reservations/{$reservation->id}")
         ->assertSee('Cancel')
         ->assertSee('Cancel Test');
 

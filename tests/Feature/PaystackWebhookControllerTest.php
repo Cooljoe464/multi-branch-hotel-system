@@ -62,6 +62,58 @@ class PaystackWebhookControllerTest extends TestCase
         $response->assertJson(['message' => 'Invalid signature.']);
     }
 
+    public function test_empty_secret_key_fails_closed(): void
+    {
+        config(['services.paystack.secret_key' => '']);
+
+        $content = json_encode([
+            'event' => 'charge.success',
+            'data' => ['reference' => 'HMS-FORGED', 'amount' => 100, 'currency' => 'NGN'],
+        ]);
+
+        $response = $this->call('POST', '/api/webhooks/paystack', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_PAYSTACK_SIGNATURE' => hash_hmac('sha512', $content, ''),
+        ], $content);
+
+        $response->assertStatus(500);
+    }
+
+    public function test_charge_success_with_mismatched_amount_does_not_settle(): void
+    {
+        $folio = Folio::create([
+            'branch_id' => $this->branch->id,
+            'folio_number' => 'FOL-PAY-SHORT',
+            'type' => 'individual',
+            'status' => 'open',
+            'balance' => 0,
+        ]);
+
+        $paymentTx = PaymentTransaction::create([
+            'branch_id' => $this->branch->id,
+            'folio_id' => $folio->id,
+            'paystack_reference' => 'HMS-PAY-SHORT-001',
+            'type' => 'charge',
+            'status' => 'pending',
+            'amount' => 50000,
+            'currency' => 'NGN',
+        ]);
+
+        $response = $this->postWebhook([
+            'event' => 'charge.success',
+            'data' => [
+                'reference' => 'HMS-PAY-SHORT-001',
+                'amount' => 1000,
+                'currency' => 'NGN',
+            ],
+        ]);
+
+        $response->assertStatus(422);
+
+        $paymentTx->refresh();
+        $this->assertEquals('pending', $paymentTx->status);
+    }
+
     public function test_valid_charge_success_event_processes_payment(): void
     {
         $reservation = Reservation::factory()->checkedIn()->create([
@@ -93,6 +145,7 @@ class PaystackWebhookControllerTest extends TestCase
             'data' => [
                 'reference' => 'HMS-PAY-TEST-001',
                 'amount' => 50000,
+                'currency' => 'NGN',
                 'authorization' => ['authorization_code' => 'AUTH_TEST123'],
                 'metadata' => ['folio_id' => $folio->id],
             ],
@@ -137,6 +190,7 @@ class PaystackWebhookControllerTest extends TestCase
             'data' => [
                 'reference' => 'HMS-PAY-TEST-002',
                 'amount' => 30000,
+                'currency' => 'NGN',
                 'authorization' => ['authorization_code' => 'AUTH_TEST456'],
                 'metadata' => ['folio_id' => $folio->id],
             ],
@@ -238,6 +292,7 @@ class PaystackWebhookControllerTest extends TestCase
             'data' => [
                 'reference' => 'HMS-PAY-IDEM-001',
                 'amount' => 40000,
+                'currency' => 'NGN',
                 'authorization' => ['authorization_code' => 'AUTH_IDEM'],
                 'metadata' => ['folio_id' => $folio->id],
             ],

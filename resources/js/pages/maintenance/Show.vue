@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -51,7 +51,7 @@ interface MaintenanceTicket {
 
 const page = usePage();
 const branchSymbol = computed(
-    () => (page.props.branch?.current as any)?.currency_symbol || '$',
+    () => page.props.branch?.current?.currency_symbol || '$',
 );
 const resolveSymbol = (code?: string) =>
     getCurrencySymbol(code || 'NGN') || branchSymbol.value;
@@ -62,18 +62,23 @@ const props = defineProps<{
     ticket: MaintenanceTicket;
 }>();
 
-const startWork = () => router.post(`/maintenance/${props.ticket.id}/start`);
+const startForm = useForm();
+const completeForm = useForm({ resolution_notes: '' });
+const lockForm = useForm();
+const unlockForm = useForm();
+
+const startWork = () => startForm.post(`/maintenance/${props.ticket.id}/start`);
 const completeWork = () => {
     const notes = prompt('Resolution notes (optional):');
     if (notes !== null) {
-        router.post(`/maintenance/${props.ticket.id}/complete`, {
-            resolution_notes: notes,
-        });
+        completeForm.resolution_notes = notes;
+        completeForm.post(`/maintenance/${props.ticket.id}/complete`);
     }
 };
-const lockRoom = () => router.post(`/maintenance/${props.ticket.id}/lock-room`);
+const lockRoom = () =>
+    lockForm.post(`/maintenance/${props.ticket.id}/lock-room`);
 const unlockRoom = () =>
-    router.post(`/maintenance/${props.ticket.id}/unlock-room`);
+    unlockForm.post(`/maintenance/${props.ticket.id}/unlock-room`);
 
 const getStatusBadgeClass = (status: string) => {
     const classes: Record<string, string> = {
@@ -116,6 +121,7 @@ const getPriorityBadgeClass = (priority: string) => {
                 </Link>
                 <Button
                     v-if="ticket.status === 'open'"
+                    :disabled="startForm.processing"
                     @click="startWork"
                     variant="default"
                     class="bg-blue-600 hover:bg-blue-700"
@@ -123,6 +129,7 @@ const getPriorityBadgeClass = (priority: string) => {
                 >
                 <Button
                     v-if="ticket.status === 'in_progress'"
+                    :disabled="completeForm.processing"
                     @click="completeWork"
                     variant="default"
                     class="bg-green-600 hover:bg-green-700"
@@ -130,12 +137,14 @@ const getPriorityBadgeClass = (priority: string) => {
                 >
                 <Button
                     v-if="ticket.room && !ticket.is_room_locked"
+                    :disabled="lockForm.processing"
                     @click="lockRoom"
                     variant="destructive"
                     >Lock Room</Button
                 >
                 <Button
                     v-if="ticket.room && ticket.is_room_locked"
+                    :disabled="unlockForm.processing"
                     @click="unlockRoom"
                     variant="default"
                     class="bg-yellow-600 hover:bg-yellow-700"

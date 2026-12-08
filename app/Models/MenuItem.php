@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\MenuItemFactory;
+use Illuminate\Database\Eloquent\Attributes\Appends;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -26,11 +27,14 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property array<string, mixed>|null $dietary_flags
  * @property int $sort_order
  * @property array<string, mixed>|null $metadata
+ * @property int $quantity
+ * @property int $low_stock_threshold
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
  * @property-read Branch $branch
  */
+#[Appends(['stock_status'])]
 #[Fillable([
     'branch_id',
     'currency_code',
@@ -44,6 +48,8 @@ use Spatie\Activitylog\Support\LogOptions;
     'dietary_flags',
     'sort_order',
     'metadata',
+    'quantity',
+    'low_stock_threshold',
 ])]
 class MenuItem extends Model
 {
@@ -62,13 +68,15 @@ class MenuItem extends Model
             'dietary_flags' => 'array',
             'sort_order' => 'integer',
             'metadata' => 'array',
+            'quantity' => 'integer',
+            'low_stock_threshold' => 'integer',
         ];
     }
 
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['name', 'category', 'price', 'is_available', 'is_active'])
+            ->logOnly(['name', 'category', 'price', 'quantity', 'low_stock_threshold', 'is_available', 'is_active'])
             ->logOnlyDirty()
             ->dontLogEmptyChanges();
     }
@@ -110,6 +118,22 @@ class MenuItem extends Model
      * @param  Builder<static>  $query
      * @return Builder<static>
      */
+    public function scopeForStockStatus(Builder $query, string $status): Builder
+    {
+        return match ($status) {
+            'available' => $query->whereColumn('quantity', '>', 'low_stock_threshold'),
+            'almost_empty' => $query
+                ->where('quantity', '>', 0)
+                ->whereColumn('quantity', '<=', 'low_stock_threshold'),
+            'out_of_stock' => $query->where('quantity', '<=', 0),
+            default => $query,
+        };
+    }
+
+    /**
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
@@ -117,11 +141,57 @@ class MenuItem extends Model
 
     public function markOutOfStock(): bool
     {
-        return $this->update(['is_available' => false]);
+        return $this->update([
+            'quantity' => 0,
+            'is_available' => false,
+        ]);
     }
 
     public function markInStock(): bool
     {
-        return $this->update(['is_available' => true]);
+        return $this->update([
+            'quantity' => max(1, (int) $this->quantity),
+            'is_available' => true,
+        ]);
+    }
+
+    /**
+     * Sellable portions left before the item is flagged out of stock.
+     */
+    public function availableQuantity(): int
+    {
+        return max(0, (int) $this->quantity);
+    }
+
+    /**
+     * Derived kitchen status: almost empty, out of stock or available.
+     */
+    public function stockStatus(): string
+    {
+        if ($this->availableQuantity() <= 0) {
+            return 'out_of_stock';
+        }
+
+        if ($this->availableQuantity() <= max(0, (int) $this->low_stock_threshold)) {
+            return 'almost_empty';
+        }
+
+        return 'available';
+    }
+
+    /**
+     * Whether the menu item can serve the requested number of portions.
+     */
+    public function canFulfill(int $quantity): bool
+    {
+        return $quantity >= 1 && $this->availableQuantity() >= $quantity;
+    }
+
+    /**
+     * Appended accessor so serialized models expose the derived stock status.
+     */
+    public function getStockStatusAttribute(): string
+    {
+        return $this->stockStatus();
     }
 }

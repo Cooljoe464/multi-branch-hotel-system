@@ -59,8 +59,9 @@ class CrsController extends Controller
             abort(403, 'You do not have access to this branch.');
         }
 
-        $guest = Guest::firstOrCreate(
-            ['email' => $request->string('guest_email')->value()],
+        $guest = Guest::firstOrCreateForTenant(
+            $branch->tenant_id,
+            $request->string('guest_email')->value(),
             [
                 'first_name' => explode(' ', $request->string('guest_name')->value())[0],
                 'last_name' => implode(' ', array_slice(explode(' ', $request->string('guest_name')->value()), 1)) ?: '',

@@ -36,7 +36,7 @@ class BranchWizardController extends Controller
         $user = Auth::user();
         abort_unless($user !== null, 401);
 
-        $existingTenantId = $user->currentBranch?->tenant_id;
+        $existingTenantId = $user->currentBranch?->tenant_id ?? (int) ($data['tenant_id'] ?? 0) ?: null;
 
         if ($existingTenantId !== null) {
             $entitlements = app(EntitlementService::class);
@@ -56,23 +56,30 @@ class BranchWizardController extends Controller
             }
         }
 
-        $tenantWasNew = $user->currentBranch?->tenant === null;
-
         $branch = DB::transaction(function () use ($data, $user) {
-            $tenant = $user->currentBranch?->tenant;
+            $tenant = $user->currentBranch?->tenant
+                ?? (isset($data['tenant_id']) ? Tenant::query()->find($data['tenant_id']) : null);
 
             if ($tenant === null) {
+                $hotelName = (string) ($data['hotel_name'] ?? $data['name']);
+
                 $tenant = Tenant::create([
-                    'name' => $data['name'],
-                    'slug' => Str::slug(is_string($data['code'] ?? null) ? $data['code'] : ''),
+                    'name' => $hotelName,
+                    'slug' => Str::slug($hotelName, '-'),
                     'billing_email' => $data['email'] ?? null,
                     'country' => $data['country'],
                 ]);
             }
 
+            $branchName = (string) $data['name'];
+
+            if ($branchName !== $tenant->name && ! str_contains(Str::lower($branchName), Str::lower($tenant->name))) {
+                $branchName = $tenant->name.' — '.$branchName;
+            }
+
             $branch = Branch::create([
                 'tenant_id' => $tenant->id,
-                'name' => $data['name'],
+                'name' => $branchName,
                 'code' => $data['code'],
                 'slug' => Str::slug(is_string($data['code'] ?? null) ? $data['code'] : ''),
                 'address' => $data['address'] ?? null,
@@ -134,8 +141,8 @@ class BranchWizardController extends Controller
             return $branch;
         });
 
-        if ($tenantWasNew) {
-            app(SubscriptionService::class)->startTrial($branch->tenant, 'starter', (int) config('billing.trial_days'));
+        if ($branch->subscription === null) {
+            app(SubscriptionService::class)->startTrialForBranch($branch, 'starter', (int) config('billing.trial_days'));
         }
 
         return redirect()->route('rooms.index')->with([

@@ -16,7 +16,7 @@ beforeEach(function () {
 test('roles are created with correct permissions', function () {
     $this->seed(RoleSeeder::class);
 
-    expect(Role::count())->toBe(9);
+    expect(Role::count())->toBe(27);
     expect(Permission::count())->toBeGreaterThan(0);
 
     $globalAdmin = Role::findByName('Global Admin');

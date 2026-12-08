@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ref } from 'vue';
@@ -71,20 +71,26 @@ const openStopModal = (run: GeneratorRun) => {
 
 const submitStart = () => {
     if (!selectedGen.value) return;
-    startForm.post(`/branches/${props.branch.id}/facilities/generators/${selectedGen.value.id}/start`, {
-        onSuccess: () => {
-            selectedGen.value = null;
+    startForm.post(
+        `/branches/${props.branch.id}/facilities/generators/${selectedGen.value.id}/start`,
+        {
+            onSuccess: () => {
+                selectedGen.value = null;
+            },
         },
-    });
+    );
 };
 
 const submitStop = () => {
     if (!selectedRun.value) return;
-    stopForm.post(`/branches/${props.branch.id}/facilities/generator-runs/${selectedRun.value.id}/stop`, {
-        onSuccess: () => {
-            selectedRun.value = null;
+    stopForm.post(
+        `/branches/${props.branch.id}/facilities/generator-runs/${selectedRun.value.id}/stop`,
+        {
+            onSuccess: () => {
+                selectedRun.value = null;
+            },
         },
-    });
+    );
 };
 </script>
 
@@ -94,29 +100,58 @@ const submitStop = () => {
 
         <div class="mb-6 flex items-center justify-between">
             <div>
-                <h1 class="text-2xl font-bold text-foreground">Generators & Energy Management</h1>
-                <p class="text-sm text-muted-foreground">{{ branch.name }} ({{ branch.code }})</p>
+                <h1 class="text-foreground text-2xl font-bold">
+                    Generators & Energy Management
+                </h1>
+                <p class="text-muted-foreground text-sm">
+                    {{ branch.name }} ({{ branch.code }})
+                </p>
             </div>
             <div class="flex gap-2">
-                <a :href="`/branches/${branch.id}/facilities/fuel`">
-                    <Button variant="outline">Fuel Tracking</Button>
-                </a>
-                <a :href="`/branches/${branch.id}/facilities/meters`">
-                    <Button variant="outline">Utility Meters</Button>
-                </a>
+                <Button as-child variant="outline">
+                    <Link :href="`/branches/${branch.id}/facilities/fuel`">
+                        Fuel Tracking
+                    </Link>
+                </Button>
+                <Button as-child variant="outline">
+                    <Link :href="`/branches/${branch.id}/facilities/meters`">
+                        Utility Meters
+                    </Link>
+                </Button>
             </div>
         </div>
 
         <!-- Active Runs Banner -->
-        <div v-if="activeRuns.length > 0" class="mb-6 rounded-lg border border-amber-300 bg-amber-50 p-4 dark:border-amber-700 dark:bg-amber-950/40">
-            <h2 class="text-sm font-semibold text-amber-800 dark:text-amber-200">Active Generator Runs (Running Now)</h2>
+        <div
+            v-if="activeRuns.length > 0"
+            class="mb-6 rounded-lg border border-amber-300 bg-amber-50 p-4 dark:border-amber-700 dark:bg-amber-950/40"
+        >
+            <h2
+                class="text-sm font-semibold text-amber-800 dark:text-amber-200"
+            >
+                Active Generator Runs (Running Now)
+            </h2>
             <div class="mt-2 space-y-2">
-                <div v-for="run in activeRuns" :key="run.id" class="flex items-center justify-between text-sm">
+                <div
+                    v-for="run in activeRuns"
+                    :key="run.id"
+                    class="flex items-center justify-between text-sm"
+                >
                     <div>
-                        <span class="font-medium text-amber-900 dark:text-amber-100">{{ run.generator?.name }}</span>
-                        — Started at {{ new Date(run.started_at).toLocaleTimeString() }} ({{ run.reason }}) by {{ run.operator?.name }}
+                        <span
+                            class="font-medium text-amber-900 dark:text-amber-100"
+                            >{{ run.generator?.name }}</span
+                        >
+                        — Started at
+                        {{ new Date(run.started_at).toLocaleTimeString() }} ({{
+                            run.reason
+                        }}) by {{ run.operator?.name }}
                     </div>
-                    <Button size="sm" variant="destructive" @click="openStopModal(run)">
+                    <Button
+                        size="sm"
+                        variant="destructive"
+                        @click="openStopModal(run)"
+                    >
                         Stop Run
                     </Button>
                 </div>
@@ -128,30 +163,45 @@ const submitStop = () => {
             <div
                 v-for="gen in generators"
                 :key="gen.id"
-                class="rounded-lg border border-border bg-card p-5 shadow-sm"
+                class="border-border bg-card rounded-lg border p-5 shadow-sm"
             >
                 <div class="flex items-start justify-between">
                     <div>
-                        <h3 class="text-lg font-semibold text-foreground">{{ gen.name }}</h3>
-                        <p class="text-xs text-muted-foreground">{{ gen.model || 'Standard Unit' }} &bull; {{ gen.kva_rating }} kVA</p>
+                        <h3 class="text-foreground text-lg font-semibold">
+                            {{ gen.name }}
+                        </h3>
+                        <p class="text-muted-foreground text-xs">
+                            {{ gen.model || 'Standard Unit' }} &bull;
+                            {{ gen.kva_rating }} kVA
+                        </p>
                     </div>
-                    <Badge :variant="gen.status === 'running' ? 'default' : 'secondary'">
+                    <Badge
+                        :variant="
+                            gen.status === 'running' ? 'default' : 'secondary'
+                        "
+                    >
                         {{ gen.status }}
                     </Badge>
                 </div>
 
-                <div class="mt-4 space-y-1 text-sm text-muted-foreground">
+                <div class="text-muted-foreground mt-4 space-y-1 text-sm">
                     <div class="flex justify-between">
                         <span>Current Meter:</span>
-                        <span class="font-medium text-foreground">{{ gen.current_meter_hours }} hrs</span>
+                        <span class="text-foreground font-medium"
+                            >{{ gen.current_meter_hours }} hrs</span
+                        >
                     </div>
                     <div class="flex justify-between">
                         <span>Fuel Capacity:</span>
-                        <span class="font-medium text-foreground">{{ gen.fuel_capacity_liters }} L</span>
+                        <span class="text-foreground font-medium"
+                            >{{ gen.fuel_capacity_liters }} L</span
+                        >
                     </div>
                     <div class="flex justify-between">
                         <span>Rated Consumption:</span>
-                        <span class="font-medium text-foreground">{{ gen.liters_per_hour_rated }} L/hr</span>
+                        <span class="text-foreground font-medium"
+                            >{{ gen.liters_per_hour_rated }} L/hr</span
+                        >
                     </div>
                 </div>
 
@@ -168,58 +218,94 @@ const submitStop = () => {
         </div>
 
         <!-- Start Run Dialog -->
-        <div v-if="selectedGen" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-            <div class="w-full max-w-md rounded-lg border border-border bg-background p-6 shadow-xl">
-                <h3 class="text-lg font-semibold">Start Generator: {{ selectedGen.name }}</h3>
+        <div
+            v-if="selectedGen"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        >
+            <div
+                class="border-border bg-background w-full max-w-md rounded-lg border p-6 shadow-xl"
+            >
+                <h3 class="text-lg font-semibold">
+                    Start Generator: {{ selectedGen.name }}
+                </h3>
                 <form @submit.prevent="submitStart" class="mt-4 space-y-4">
                     <div>
-                        <label class="text-sm font-medium">Reason for Run</label>
+                        <label class="text-sm font-medium"
+                            >Reason for Run</label
+                        >
                         <input
                             v-model="startForm.reason"
                             type="text"
                             required
-                            class="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                            class="border-input bg-background mt-1 w-full rounded-md border px-3 py-2 text-sm"
                             placeholder="e.g. Power Outage, Regular Testing"
                         />
                     </div>
                     <div class="flex justify-end gap-2">
-                        <Button type="button" variant="outline" @click="selectedGen = null">Cancel</Button>
-                        <Button type="submit" :disabled="startForm.processing">Start Generator</Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            @click="selectedGen = null"
+                            >Cancel</Button
+                        >
+                        <Button type="submit" :disabled="startForm.processing"
+                            >Start Generator</Button
+                        >
                     </div>
                 </form>
             </div>
         </div>
 
         <!-- Stop Run Dialog -->
-        <div v-if="selectedRun" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-            <div class="w-full max-w-md rounded-lg border border-border bg-background p-6 shadow-xl">
+        <div
+            v-if="selectedRun"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        >
+            <div
+                class="border-border bg-background w-full max-w-md rounded-lg border p-6 shadow-xl"
+            >
                 <h3 class="text-lg font-semibold">Stop Generator Run</h3>
                 <form @submit.prevent="submitStop" class="mt-4 space-y-4">
                     <div>
-                        <label class="text-sm font-medium">End Meter Hours (Start was {{ selectedRun.start_meter_hours }})</label>
+                        <label class="text-sm font-medium"
+                            >End Meter Hours (Start was
+                            {{ selectedRun.start_meter_hours }})</label
+                        >
                         <input
                             v-model.number="stopForm.end_meter_hours"
                             type="number"
                             step="0.1"
                             :min="selectedRun.start_meter_hours"
                             required
-                            class="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                            class="border-input bg-background mt-1 w-full rounded-md border px-3 py-2 text-sm"
                         />
                     </div>
                     <div>
-                        <label class="text-sm font-medium">Fuel Consumed (Liters, optional)</label>
+                        <label class="text-sm font-medium"
+                            >Fuel Consumed (Liters, optional)</label
+                        >
                         <input
                             v-model.number="stopForm.fuel_consumed_liters"
                             type="number"
                             step="0.1"
                             min="0"
-                            class="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                            class="border-input bg-background mt-1 w-full rounded-md border px-3 py-2 text-sm"
                             placeholder="Optional"
                         />
                     </div>
                     <div class="flex justify-end gap-2">
-                        <Button type="button" variant="outline" @click="selectedRun = null">Cancel</Button>
-                        <Button type="submit" variant="destructive" :disabled="stopForm.processing">Stop Run</Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            @click="selectedRun = null"
+                            >Cancel</Button
+                        >
+                        <Button
+                            type="submit"
+                            variant="destructive"
+                            :disabled="stopForm.processing"
+                            >Stop Run</Button
+                        >
                     </div>
                 </form>
             </div>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
@@ -33,14 +33,18 @@ defineOptions({
     },
 });
 
+const rescoreForm = useForm();
+const publishForm = useForm();
+const discardForm = useForm();
+
 const rescore = () =>
-    router.post(`/branches/${props.branch.id}/maintenance/health/rescore`);
+    rescoreForm.post(`/branches/${props.branch.id}/maintenance/health/rescore`);
 const publish = (id: number) =>
-    router.post(
+    publishForm.post(
         `/branches/${props.branch.id}/maintenance/drafts/${id}/publish`,
     );
 const discard = (id: number) =>
-    router.delete(`/branches/${props.branch.id}/maintenance/drafts/${id}`);
+    discardForm.delete(`/branches/${props.branch.id}/maintenance/drafts/${id}`);
 
 const riskClass = (p: number | null) =>
     p === null
@@ -59,7 +63,12 @@ const riskClass = (p: number | null) =>
             <h1 class="text-foreground text-2xl font-bold">
                 Asset Health — {{ branch.name }}
             </h1>
-            <Button variant="outline" @click="rescore">Re-score Now</Button>
+            <Button
+                variant="outline"
+                :disabled="rescoreForm.processing"
+                @click="rescore"
+                >Re-score Now</Button
+            >
         </div>
 
         <div class="border-border rounded-lg border">
@@ -149,12 +158,14 @@ const riskClass = (p: number | null) =>
                             >
                                 <Button
                                     size="sm"
+                                    :disabled="publishForm.processing"
                                     @click="publish(a.draft_ticket_id)"
                                     >Publish</Button
                                 >
                                 <Button
                                     size="sm"
                                     variant="outline"
+                                    :disabled="discardForm.processing"
                                     @click="discard(a.draft_ticket_id)"
                                     >Discard</Button
                                 >

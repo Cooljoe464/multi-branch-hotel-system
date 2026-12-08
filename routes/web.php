@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccessRequestController;
 use App\Http\Controllers\AccountingExportController;
 use App\Http\Controllers\Admin\BranchWizardController;
 use App\Http\Controllers\Admin\DatabaseController;
@@ -17,6 +18,7 @@ use App\Http\Controllers\BeoController;
 use App\Http\Controllers\BookingEngineController;
 use App\Http\Controllers\BranchController;
 use App\Http\Controllers\BusinessDateController;
+use App\Http\Controllers\CalendarSyncController;
 use App\Http\Controllers\CashierShiftController;
 use App\Http\Controllers\ChannelManagerController;
 use App\Http\Controllers\ChannelMappingController;
@@ -31,6 +33,7 @@ use App\Http\Controllers\ConsentController;
 use App\Http\Controllers\CrsController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DevelopersController;
+use App\Http\Controllers\DevQuickLoginController;
 use App\Http\Controllers\DiningTableController;
 use App\Http\Controllers\DoNotRentController;
 use App\Http\Controllers\DsarController;
@@ -58,11 +61,13 @@ use App\Http\Controllers\HkScheduleController;
 use App\Http\Controllers\HotspotController;
 use App\Http\Controllers\HousekeepingController;
 use App\Http\Controllers\HousekeepingTaskController;
+use App\Http\Controllers\IcalExportController;
 use App\Http\Controllers\IdempotencyController;
 use App\Http\Controllers\IdentityDocumentController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\ImportTemplateController;
 use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\InviteController;
 use App\Http\Controllers\JournalController;
 use App\Http\Controllers\KdsController;
 use App\Http\Controllers\KitchenWasteController;
@@ -71,20 +76,38 @@ use App\Http\Controllers\LinenController;
 use App\Http\Controllers\LostFoundController;
 use App\Http\Controllers\LoyaltyController;
 use App\Http\Controllers\MaintenanceController;
+use App\Http\Controllers\Marketing\ContactController as MarketingContactController;
+use App\Http\Controllers\Marketing\DemoRequestController as MarketingDemoRequestController;
+use App\Http\Controllers\Marketing\HomeController as MarketingHomeController;
+use App\Http\Controllers\Marketing\LegalController as MarketingLegalController;
+use App\Http\Controllers\Marketing\PricingController as MarketingPricingController;
+use App\Http\Controllers\Marketing\RobotsController as MarketingRobotsController;
+use App\Http\Controllers\Marketing\SecurityController as MarketingSecurityController;
+use App\Http\Controllers\Marketing\SitemapController as MarketingSitemapController;
 use App\Http\Controllers\MenuItemController;
 use App\Http\Controllers\MinibarController;
 use App\Http\Controllers\MobileKeyController;
 use App\Http\Controllers\NightAuditController;
 use App\Http\Controllers\NlReportController;
 use App\Http\Controllers\OfflineConflictController;
+use App\Http\Controllers\OnboardingApplicationController;
+use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\OperationalChecklistController;
 use App\Http\Controllers\OutletController;
 use App\Http\Controllers\OverbookingAllowanceController;
+use App\Http\Controllers\PlatformCatalogController;
+use App\Http\Controllers\PlatformConsoleController;
+use App\Http\Controllers\PlatformIntegrationController;
+use App\Http\Controllers\PlatformReportController;
+use App\Http\Controllers\PlatformSecurityController;
 use App\Http\Controllers\PlatformSubscriptionController;
+use App\Http\Controllers\PlatformSupportController;
+use App\Http\Controllers\PlatformTenantController;
 use App\Http\Controllers\PosModifierController;
 use App\Http\Controllers\PosTabController;
 use App\Http\Controllers\PosTerminalController;
 use App\Http\Controllers\PriceRecommendationController;
+use App\Http\Controllers\PublicCheckoutController;
 use App\Http\Controllers\PurchaseOrderController;
 use App\Http\Controllers\RateOverrideController;
 use App\Http\Controllers\RatePlanController;
@@ -97,6 +120,7 @@ use App\Http\Controllers\ReservationRelocationController;
 use App\Http\Controllers\RetentionPolicyController;
 use App\Http\Controllers\RevenueReportController;
 use App\Http\Controllers\RoomController;
+use App\Http\Controllers\RoomTypeController;
 use App\Http\Controllers\SpaController;
 use App\Http\Controllers\SsoController;
 use App\Http\Controllers\StatutoryReportController;
@@ -109,6 +133,7 @@ use App\Http\Controllers\TabletSessionController;
 use App\Http\Controllers\TapeChartController;
 use App\Http\Controllers\TaxProfileController;
 use App\Http\Controllers\TelecomController;
+use App\Http\Controllers\TenantPlatformAccessController;
 use App\Http\Controllers\TransferController;
 use App\Http\Controllers\TrialBalanceController;
 use App\Http\Controllers\UpsellAcceptanceController;
@@ -118,10 +143,27 @@ use App\Http\Controllers\WarehouseController;
 use App\Http\Controllers\WhatsAppWebhookController;
 use App\Http\Controllers\WorkOrderController;
 use App\Http\Controllers\YieldRuleController;
+use App\Http\Middleware\EnsureWebGuestPortalEnabled;
 use App\Http\Middleware\RequireIdempotencyKey;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn () => inertia('Welcome'))->name('home');
+// Public marketing site
+Route::get('/', MarketingHomeController::class)->name('home');
+
+// Public OTA iCal feed export (per-room secret token, managed in Calendar Sync)
+Route::get('ical/rooms/{room}/{token}.ics', [IcalExportController::class, 'feed'])->name('ical.feed');
+
+Route::get('pricing', MarketingPricingController::class)->name('marketing.pricing');
+Route::get('security', MarketingSecurityController::class)->name('marketing.security');
+Route::get('contact', MarketingContactController::class)->name('marketing.contact');
+Route::post('contact', [MarketingDemoRequestController::class, 'store'])
+    ->middleware('throttle:demo-requests')
+    ->name('marketing.demo.store');
+Route::get('legal/privacy', [MarketingLegalController::class, 'privacy'])->name('marketing.legal.privacy');
+Route::get('legal/terms', [MarketingLegalController::class, 'terms'])->name('marketing.legal.terms');
+Route::get('legal/dpa', [MarketingLegalController::class, 'dpa'])->name('marketing.legal.dpa');
+Route::get('sitemap.xml', MarketingSitemapController::class)->name('sitemap');
+Route::get('robots.txt', MarketingRobotsController::class)->name('robots');
 
 // Liveness / readiness (unauthenticated, rate-limited for monitors)
 Route::middleware('throttle:60,1')->group(function () {
@@ -136,35 +178,72 @@ Route::middleware('throttle:booking')->group(function () {
     Route::match(['get', 'post'], 'book/search', [BookingEngineController::class, 'search'])->name('booking.search');
     Route::post('book', [BookingEngineController::class, 'store'])->name('booking.store');
     Route::get('book/availability', [BookingEngineController::class, 'availability'])->name('booking.availability');
+    Route::get('book/{branch}/{room_type}', [BookingEngineController::class, 'showRoomType'])->name('booking.room-type');
 });
 
 Route::middleware('throttle:guest-portal')->group(function () {
-    // Public routes - Guest Portal
-    Route::get('guest', [GuestPortalController::class, 'index'])->name('guest.index');
-    Route::get('guest/folio/{confirmationNumber}', [GuestPortalController::class, 'folio'])->name('guest.folio');
-    Route::post('guest/lookup', [GuestPortalController::class, 'searchGuest'])->name('guest.lookup');
-    Route::get('guest/checkin/{confirmationNumber}', [GuestPortalController::class, 'checkin'])->name('guest.checkin');
-    Route::post('guest/checkin/{confirmationNumber}/submit', [GuestPortalController::class, 'checkinSubmit'])->name('guest.checkin.submit');
+    // Public routes - Guest Portal (feature-flagged; API endpoints remain active for native mobile apps)
+    Route::middleware(EnsureWebGuestPortalEnabled::class)->group(function () {
+        Route::get('guest', [GuestPortalController::class, 'index'])->name('guest.index');
 
-    // Guest Ordering
-    Route::get('guest/order/{confirmationNumber}', [GuestOrderController::class, 'outlets'])->name('guest.order.outlets');
-    Route::get('guest/order/{confirmationNumber}/{outletCode}', [GuestOrderController::class, 'menu'])->name('guest.order.menu');
-    Route::post('guest/order/{confirmationNumber}', [GuestOrderController::class, 'store'])->name('guest.order.store');
-    Route::get('guest/order/{confirmationNumber}/track/{orderId}', [GuestOrderController::class, 'track'])->name('guest.order.track');
+        // Booking lookup: proves ownership of the booking email and opens a
+        // short-lived session unlock for the reservation's portal pages.
+        Route::post('guest/lookup', [GuestPortalController::class, 'searchGuest'])
+            ->middleware('throttle:guest-lookup')
+            ->name('guest.lookup');
 
-    // Public routes - Post-stay surveys (guest link, no account needed)
-    Route::get('surveys/{reservation}', [SurveyController::class, 'show'])->name('surveys.show');
-    Route::post('surveys/{reservation}', [SurveyController::class, 'store'])->name('surveys.store');
+        Route::middleware('guest.portal')->group(function () {
+            Route::get('guest/folio/{confirmationNumber}', [GuestPortalController::class, 'folio'])->name('guest.folio');
+            Route::get('guest/checkin/{confirmationNumber}', [GuestPortalController::class, 'checkin'])->name('guest.checkin');
+            Route::post('guest/checkin/{confirmationNumber}/submit', [GuestPortalController::class, 'checkinSubmit'])->name('guest.checkin.submit');
 
-    // Guest Payment
-    Route::post('guest/folio/{confirmationNumber}/pay', [GuestPaymentController::class, 'initiate'])->name('guest.payment.initiate');
-    Route::get('guest/folio/{confirmationNumber}/pay/callback', [GuestPaymentController::class, 'callback'])->name('guest.payment.callback');
+            // Guest Ordering
+            Route::get('guest/order/{confirmationNumber}', [GuestOrderController::class, 'outlets'])->name('guest.order.outlets');
+            Route::get('guest/order/{confirmationNumber}/{outletCode}', [GuestOrderController::class, 'menu'])->name('guest.order.menu');
+            Route::post('guest/order/{confirmationNumber}', [GuestOrderController::class, 'store'])->name('guest.order.store');
+            Route::get('guest/order/{confirmationNumber}/track/{orderId}', [GuestOrderController::class, 'track'])->name('guest.order.track');
+
+            // Guest Payment
+            Route::post('guest/folio/{confirmationNumber}/pay', [GuestPaymentController::class, 'initiate'])->name('guest.payment.initiate');
+            Route::get('guest/folio/{confirmationNumber}/pay/callback', [GuestPaymentController::class, 'callback'])->name('guest.payment.callback');
+        });
+    });
+
+    // Public routes - Post-stay surveys (signed guest link, no account needed)
+    Route::middleware('guest.portal')->group(function () {
+        Route::get('surveys/{confirmationNumber}', [SurveyController::class, 'show'])->name('surveys.show');
+        Route::post('surveys/{confirmationNumber}', [SurveyController::class, 'store'])->name('surveys.store');
+    });
 });
 
 // WhatsApp Cloud API webhook (Meta calls these; signature-verified per branch)
 Route::middleware('throttle:inbound-webhook')->group(function () {
     Route::get('webhooks/whatsapp', [WhatsAppWebhookController::class, 'verify'])->name('webhooks.whatsapp.verify');
     Route::post('webhooks/whatsapp', [WhatsAppWebhookController::class, 'store'])->name('webhooks.whatsapp.store');
+});
+
+// Platform-hosted checkout wrapper for tenant mobile/web SDKs
+Route::middleware('throttle:60,1')->group(function () {
+    Route::get('checkout/{intent}', [PublicCheckoutController::class, 'show'])->name('public.checkout.show');
+    Route::get('checkout/{intent}/callback', [PublicCheckoutController::class, 'callback'])->name('public.checkout.callback');
+});
+
+// Public self-serve onboarding: email request, tokenised property form,
+// submission and status lookup (no platform account required yet).
+Route::middleware('throttle:onboarding')->group(function () {
+    Route::get('onboarding/apply', [OnboardingApplicationController::class, 'index'])->name('onboarding.apply');
+    Route::post('onboarding/apply', [OnboardingApplicationController::class, 'request'])->name('onboarding.apply.store');
+    Route::get('onboarding/apply/{token}', [OnboardingApplicationController::class, 'show'])->name('onboarding.apply.token');
+    Route::post('onboarding/apply/{token}', [OnboardingApplicationController::class, 'submit'])->name('onboarding.apply.token.submit');
+    Route::get('onboarding/apply/{token}/status', [OnboardingApplicationController::class, 'status'])->name('onboarding.apply.token.status');
+});
+
+// Invite-gated access: the self-service registration flow is replaced by the
+// invite acceptance flow, so an account can only be created with a valid,
+// unexpired invite token.
+Route::middleware('guest')->group(function () {
+    Route::get('register', [AccessRequestController::class, 'show'])->name('register');
+    Route::post('register', [AccessRequestController::class, 'store'])->name('register.store');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
@@ -514,6 +593,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('tape-chart', [TapeChartController::class, 'index'])
         ->middleware('permission:tape_chart.view')
         ->name('tape-chart.index');
+    Route::patch('tape-chart/reservations/{reservation}', [TapeChartController::class, 'move'])
+        ->middleware('permission:reservations.move_room')
+        ->name('tape-chart.move');
+    Route::post('tape-chart/reservations/{reservation}/quote', [TapeChartController::class, 'quote'])
+        ->middleware('permission:reservations.move_room')
+        ->name('tape-chart.quote');
 
     // Rooms
     Route::get('rooms', [RoomController::class, 'index'])
@@ -522,6 +607,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('rooms', [RoomController::class, 'store'])
         ->middleware('permission:rooms.manage')
         ->name('rooms.store');
+    Route::post('rooms/bulk', [RoomController::class, 'bulkStore'])
+        ->middleware('permission:rooms.manage')
+        ->name('rooms.bulk-store');
     Route::put('rooms/{room}', [RoomController::class, 'update'])
         ->middleware('permission:rooms.manage')
         ->name('rooms.update');
@@ -531,6 +619,34 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('rooms/{room}', [RoomController::class, 'destroy'])
         ->middleware('permission:rooms.manage')
         ->name('rooms.destroy');
+
+    // Room types (per-property catalogue)
+    Route::get('room-types', [RoomTypeController::class, 'index'])
+        ->middleware('permission:rooms.view')
+        ->name('room-types.index');
+    Route::post('room-types', [RoomTypeController::class, 'store'])
+        ->middleware('permission:rooms.manage')
+        ->name('room-types.store');
+    Route::put('room-types/{roomType}', [RoomTypeController::class, 'update'])
+        ->middleware('permission:rooms.manage')
+        ->name('room-types.update');
+    Route::delete('room-types/{roomType}', [RoomTypeController::class, 'destroy'])
+        ->middleware('permission:rooms.manage')
+        ->name('room-types.destroy');
+    Route::post('room-types/bulk-price', [RoomTypeController::class, 'bulkPrice'])
+        ->middleware('permission:rooms.manage')
+        ->name('room-types.bulk-price');
+    Route::post('room-types/copy', [RoomTypeController::class, 'copy'])
+        ->middleware('permission:rooms.manage')
+        ->name('room-types.copy');
+
+    // Room-type photos (shown on the public booking engine)
+    Route::post('room-types/{roomType}/images', [RoomController::class, 'storeRoomTypeImages'])
+        ->middleware('permission:rooms.manage')
+        ->name('room-types.images.store');
+    Route::delete('room-types/{roomType}/images', [RoomController::class, 'destroyRoomTypeImage'])
+        ->middleware('permission:rooms.manage')
+        ->name('room-types.images.destroy');
 
     // Cross-Branch Search (must be defined before the {reservation} wildcard)
     Route::get('reservations/cross-branch/search', [ReservationController::class, 'crossBranchSearch'])
@@ -765,19 +881,23 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware(['permission:analytics.view', 'replica'])
         ->name('analytics.index');
 
-    Route::get('analytics/portfolio', [AnalyticsController::class, 'portfolio'])
-        ->middleware('permission:analytics.view')
+    Route::get('analytics/portfolio', [AnalyticsController::class, 'portfolioIndex'])
+        ->middleware(['permission:analytics.view', 'replica'])
         ->name('analytics.portfolio');
 
-    // Warehouse feed (R2 snapshots + manifests)
+    Route::get('analytics/portfolio/data', [AnalyticsController::class, 'portfolio'])
+        ->middleware('permission:analytics.view')
+        ->name('analytics.portfolio.data');
+
+    // Warehouse feed (R2 snapshots + manifests, platform-wide)
     Route::get('analytics/warehouse', [WarehouseController::class, 'index'])
-        ->middleware(['permission:analytics.view', 'replica'])
+        ->middleware(['permission:platform.access.view', 'replica'])
         ->name('warehouse.index');
     Route::post('analytics/warehouse/exports', [WarehouseController::class, 'export'])
-        ->middleware('permission:analytics.export_warehouse')
+        ->middleware('permission:platform.access.view')
         ->name('warehouse.exports.store');
     Route::post('analytics/warehouse/manifests/{manifest}/verify', [WarehouseController::class, 'verify'])
-        ->middleware('permission:analytics.export_warehouse')
+        ->middleware('permission:platform.access.view')
         ->name('warehouse.manifests.verify');
 
     // Natural-language reporting (governed SQL, replica only)
@@ -1172,6 +1292,29 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware(['permission:channels.manage_mapping', 'entitled:channels.sync'])
         ->name('channels.mappings.destroy');
 
+    // Calendar sync (iCal export per room, import of OTA feeds)
+    Route::get('calendar-sync', [CalendarSyncController::class, 'index'])
+        ->middleware('permission:channels.view')
+        ->name('calendar-sync.index');
+    Route::post('calendar-sync/feeds', [CalendarSyncController::class, 'storeFeed'])
+        ->middleware('permission:channels.manage')
+        ->name('calendar-sync.feeds.store');
+    Route::patch('calendar-sync/feeds/{feed}', [CalendarSyncController::class, 'updateFeed'])
+        ->middleware('permission:channels.manage')
+        ->name('calendar-sync.feeds.update');
+    Route::delete('calendar-sync/feeds/{feed}', [CalendarSyncController::class, 'destroyFeed'])
+        ->middleware('permission:channels.manage')
+        ->name('calendar-sync.feeds.destroy');
+    Route::post('calendar-sync/feeds/{feed}/sync', [CalendarSyncController::class, 'syncFeed'])
+        ->middleware('permission:channels.manage')
+        ->name('calendar-sync.feeds.sync');
+    Route::post('calendar-sync/sync-all', [CalendarSyncController::class, 'syncAll'])
+        ->middleware('permission:channels.manage')
+        ->name('calendar-sync.sync-all');
+    Route::post('calendar-sync/rooms/{room}/regenerate-token', [CalendarSyncController::class, 'regenerateToken'])
+        ->middleware('permission:channels.manage')
+        ->name('calendar-sync.regenerate-token');
+
     // CRS
     Route::get('crs', [CrsController::class, 'index'])
         ->middleware('permission:crs.view')
@@ -1179,13 +1322,173 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Platform owner: tenant plans, overrides, invoice reconciliation
     Route::get('platform/subscriptions', [PlatformSubscriptionController::class, 'index'])
+        ->middleware(['permission:platform.access.view'])
         ->name('platform.subscriptions.index');
+    Route::post('platform/console/enter', [PlatformConsoleController::class, 'enter'])
+        ->name('platform.console.enter');
+    Route::post('platform/console/exit', [PlatformConsoleController::class, 'exit'])
+        ->name('platform.console.exit');
     Route::post('platform/tenants/{tenant}/plan', [PlatformSubscriptionController::class, 'assignPlan'])
+        ->middleware(['permission:platform.billing.manage', 'mfa'])
         ->name('platform.tenants.plan');
+    Route::delete('platform/tenants/{tenant}/scheduled-plan', [PlatformSubscriptionController::class, 'cancelScheduledPlan'])
+        ->middleware(['permission:platform.billing.manage', 'mfa'])
+        ->name('platform.tenants.scheduled-plan.cancel');
     Route::post('platform/tenants/{tenant}/overrides', [PlatformSubscriptionController::class, 'storeOverride'])
+        ->middleware(['permission:platform.entitlements.manage', 'mfa'])
         ->name('platform.tenants.overrides.store');
     Route::post('platform/invoices/{invoice}/payments', [PlatformSubscriptionController::class, 'recordPayment'])
+        ->middleware(['permission:platform.billing.manage', 'mfa'])
         ->name('platform.invoices.payments.store');
+    Route::post('platform/tenants/{tenant}/support/access', [PlatformSupportController::class, 'store'])
+        ->middleware(['permission:platform.support.manage', 'mfa'])
+        ->name('platform.support.access.store');
+    Route::post('platform/support/access/{session}/enter', [PlatformSupportController::class, 'enter'])
+        ->middleware(['mfa'])
+        ->name('platform.support.access.enter');
+    Route::post('platform/support/access/exit', [PlatformSupportController::class, 'exit'])
+        ->name('platform.support.access.exit');
+    Route::post('platform/support/access/{session}/revoke', [PlatformSupportController::class, 'destroy'])
+        ->middleware(['permission:platform.support.manage', 'mfa'])
+        ->name('platform.support.access.revoke');
+
+    // Platform owner: tenant lifecycle (suspend / reactivate / cancel / deletion)
+    Route::get('platform/tenants', [PlatformTenantController::class, 'index'])
+        ->middleware(['permission:platform.tenants.view'])
+        ->name('platform.tenants.index');
+    Route::get('platform/tenants/{tenant}', [PlatformTenantController::class, 'show'])
+        ->middleware(['permission:platform.tenants.view'])
+        ->name('platform.tenants.show');
+    Route::get('platform/tenants/{tenant}/statement', [PlatformTenantController::class, 'statement'])
+        ->middleware(['permission:platform.tenants.view'])
+        ->name('platform.tenants.statement');
+    Route::post('platform/branches/{branch}/plan', [PlatformSubscriptionController::class, 'assignBranchPlan'])
+        ->middleware(['permission:platform.billing.manage', 'mfa'])
+        ->name('platform.branches.plan');
+    Route::delete('platform/branches/{branch}/scheduled-plan', [PlatformSubscriptionController::class, 'cancelBranchScheduledPlan'])
+        ->middleware(['permission:platform.billing.manage', 'mfa'])
+        ->name('platform.branches.scheduled-plan.cancel');
+    Route::post('platform/branches/{branch}/addons', [PlatformSubscriptionController::class, 'attachAddon'])
+        ->middleware(['permission:platform.billing.manage', 'mfa'])
+        ->name('platform.branches.addons.store');
+    Route::delete('platform/branches/{branch}/addons/{addon}', [PlatformSubscriptionController::class, 'detachAddon'])
+        ->middleware(['permission:platform.billing.manage', 'mfa'])
+        ->name('platform.branches.addons.destroy');
+    Route::post('platform/tenants/{tenant}/suspend', [PlatformTenantController::class, 'suspend'])
+        ->middleware(['permission:platform.tenants.manage', 'mfa'])
+        ->name('platform.tenants.suspend');
+    Route::post('platform/tenants/{tenant}/reactivate', [PlatformTenantController::class, 'reactivate'])
+        ->middleware(['permission:platform.tenants.manage', 'mfa'])
+        ->name('platform.tenants.reactivate');
+    Route::post('platform/tenants/{tenant}/cancel', [PlatformTenantController::class, 'cancel'])
+        ->middleware(['permission:platform.tenants.manage', 'mfa'])
+        ->name('platform.tenants.cancel');
+    Route::post('platform/tenants/{tenant}/deletion', [PlatformTenantController::class, 'requestDeletion'])
+        ->middleware(['permission:platform.tenants.manage', 'mfa'])
+        ->name('platform.tenants.deletion');
+
+    // Platform owner: onboarding invites sent to prospective property users
+    Route::get('platform/tenants/{tenant}/invites', [InviteController::class, 'index'])
+        ->middleware(['permission:platform.onboarding.manage'])
+        ->name('platform.tenants.invites.index');
+    Route::post('platform/tenants/{tenant}/invites', [InviteController::class, 'store'])
+        ->middleware(['permission:platform.onboarding.manage'])
+        ->name('platform.tenants.invites.store');
+    Route::delete('platform/tenants/{tenant}/invites/{invite}', [InviteController::class, 'destroy'])
+        ->middleware(['permission:platform.onboarding.manage'])
+        ->name('platform.tenants.invites.destroy');
+
+    // Platform owner: self-serve onboarding applications awaiting a decision
+    Route::get('platform/onboarding/applications', [PlatformSubscriptionController::class, 'onboardingApplications'])
+        ->middleware(['permission:platform.billing.manage'])
+        ->name('platform.onboarding.applications.index');
+
+    // Platform owner: onboarding application approval / rejection
+    Route::post('platform/onboarding/approvals/{approval}/approve', [PlatformSubscriptionController::class, 'approveOnboarding'])
+        ->middleware(['permission:platform.billing.manage', 'mfa'])
+        ->name('platform.onboarding.approvals.approve');
+    Route::post('platform/onboarding/approvals/{approval}/reject', [PlatformSubscriptionController::class, 'rejectOnboarding'])
+        ->middleware(['permission:platform.billing.manage', 'mfa'])
+        ->name('platform.onboarding.approvals.reject');
+
+    // Platform owner: integrations / edge agent fleet across tenants
+    Route::get('platform/integrations', [PlatformIntegrationController::class, 'index'])
+        ->middleware(['permission:platform.integrations.view'])
+        ->name('platform.integrations.index');
+
+    // Platform security: immutable audit trail of privileged platform actions
+    Route::get('platform/security/audit', [PlatformSecurityController::class, 'index'])
+        ->middleware(['permission:platform.security.view'])
+        ->name('platform.security.audit');
+    Route::get('platform/security/audit/export', [PlatformSecurityController::class, 'export'])
+        ->middleware(['permission:platform.security.manage', 'mfa'])
+        ->name('platform.security.audit.export');
+
+    // Platform catalog: modules, features, plans, add-ons and effective-dated prices
+    Route::get('platform/catalog', [PlatformCatalogController::class, 'index'])
+        ->middleware(['permission:platform.catalog.view'])
+        ->name('platform.catalog.index');
+    Route::post('platform/catalog/plans', [PlatformCatalogController::class, 'storePlan'])
+        ->middleware(['permission:platform.catalog.manage', 'mfa'])
+        ->name('platform.catalog.plans.store');
+    Route::put('platform/catalog/plans/{plan}', [PlatformCatalogController::class, 'updatePlan'])
+        ->middleware(['permission:platform.catalog.manage', 'mfa'])
+        ->name('platform.catalog.plans.update');
+    Route::post('platform/catalog/plans/{plan}/versions', [PlatformCatalogController::class, 'storePlanVersion'])
+        ->middleware(['permission:platform.catalog.manage', 'mfa'])
+        ->name('platform.catalog.plans.versions.store');
+    Route::put('platform/catalog/plan-versions/{planVersion}/features', [PlatformCatalogController::class, 'syncVersionFeatures'])
+        ->middleware(['permission:platform.catalog.manage', 'mfa'])
+        ->name('platform.catalog.plan-versions.features.sync');
+    Route::post('platform/catalog/plan-versions/{planVersion}/publish', [PlatformCatalogController::class, 'publishVersion'])
+        ->middleware(['permission:platform.catalog.manage', 'mfa'])
+        ->name('platform.catalog.plan-versions.publish');
+    Route::post('platform/catalog/plan-versions/{planVersion}/rollout', [PlatformCatalogController::class, 'rolloutVersion'])
+        ->middleware(['permission:platform.catalog.manage', 'mfa'])
+        ->name('platform.catalog.plan-versions.rollout');
+    Route::post('platform/catalog/plans/{plan}/retire', [PlatformCatalogController::class, 'retirePlan'])
+        ->middleware(['permission:platform.catalog.manage', 'mfa'])
+        ->name('platform.catalog.plans.retire');
+    Route::post('platform/catalog/plan-versions/{planVersion}/prices', [PlatformCatalogController::class, 'storePlanPrice'])
+        ->middleware(['permission:platform.catalog.manage', 'mfa'])
+        ->name('platform.catalog.plan-versions.prices.store');
+    Route::post('platform/catalog/plan-prices/{planPrice}/migrate', [PlatformCatalogController::class, 'migratePlanPrice'])
+        ->middleware(['permission:platform.catalog.manage', 'mfa'])
+        ->name('platform.catalog.plan-prices.migrate');
+    Route::post('platform/catalog/addons', [PlatformCatalogController::class, 'storeAddon'])
+        ->middleware(['permission:platform.catalog.manage', 'mfa'])
+        ->name('platform.catalog.addons.store');
+    Route::post('platform/catalog/addons/{addon}/prices', [PlatformCatalogController::class, 'storeAddonPrice'])
+        ->middleware(['permission:platform.catalog.manage', 'mfa'])
+        ->name('platform.catalog.addons.prices.store');
+    Route::post('platform/catalog/features/{feature}/priceability', [PlatformCatalogController::class, 'updateFeaturePriceability'])
+        ->middleware(['permission:platform.catalog.manage', 'mfa'])
+        ->name('platform.catalog.features.priceability');
+    Route::post('platform/catalog/approvals', [PlatformCatalogController::class, 'requestApproval'])
+        ->middleware(['permission:platform.catalog.manage', 'mfa'])
+        ->name('platform.catalog.approvals.store');
+    Route::post('platform/catalog/approvals/{approval}/approve', [PlatformCatalogController::class, 'approveApproval'])
+        ->middleware(['permission:platform.catalog.manage', 'mfa'])
+        ->name('platform.catalog.approvals.approve');
+    Route::post('platform/catalog/approvals/{approval}/reject', [PlatformCatalogController::class, 'rejectApproval'])
+        ->middleware(['permission:platform.catalog.manage', 'mfa'])
+        ->name('platform.catalog.approvals.reject');
+
+    // Platform reports: recurring revenue, plan mix, receivables and usage
+    Route::get('platform/reports', [PlatformReportController::class, 'index'])
+        ->middleware(['permission:platform.reports.view'])
+        ->name('platform.reports.index');
+    Route::get('platform/reports/export', [PlatformReportController::class, 'export'])
+        ->middleware(['permission:platform.reports.export'])
+        ->name('platform.reports.export');
+
+    // Platform control plane: dashboard, health and the permission-gated console surface
+    Route::get('platform', [PlatformConsoleController::class, 'dashboard'])
+        ->middleware(['permission:platform.access.view'])
+        ->name('platform.dashboard');
+    Route::get('platform/health', [PlatformConsoleController::class, 'health'])
+        ->middleware(['permission:platform.access.view'])
+        ->name('platform.health.index');
 
     // Developers: API consumers, scopes, webhook secrets + delivery log
     Route::get('developers', [DevelopersController::class, 'index'])
@@ -1203,6 +1506,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('developers/consumers', [DevelopersController::class, 'store'])
         ->middleware('permission:api.manage_consumers')
         ->name('developers.store');
+    Route::post('developers/website-integration', [DevelopersController::class, 'setupWebsiteIntegration'])
+        ->middleware('permission:api.manage_consumers')
+        ->name('developers.website-integration.store');
     Route::post('developers/consumers/{consumer}/tokens', [DevelopersController::class, 'issueToken'])
         ->middleware('permission:api.manage_consumers')
         ->name('developers.tokens.store');
@@ -1235,6 +1541,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('audit/flags', [AuditFlagController::class, 'index'])
         ->middleware('permission:audit.view')
         ->name('audit.flags.index');
+    Route::get('audit/platform-access', [TenantPlatformAccessController::class, 'index'])
+        ->middleware('permission:audit.view')
+        ->name('audit.platform-access.index');
     Route::get('audit/flags/{auditFlag}', [AuditFlagController::class, 'show'])
         ->middleware('permission:audit.view')
         ->name('audit.flags.show');
@@ -1442,12 +1751,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('permission:branches.manage')
         ->name('admin.branches.store');
 
+    // Onboarding — detailed property submission with document capture
+    Route::get('onboarding', [OnboardingController::class, 'show'])->name('onboarding.show');
+    Route::post('onboarding', [OnboardingController::class, 'store'])->name('onboarding.store');
+
     // Admin — Data Import
     Route::get('admin/import/rooms', [ImportController::class, 'roomsForm'])
-        ->middleware('permission:branches.manage')
+        ->middleware('permission:branches.manage|rooms.manage')
         ->name('admin.import.rooms');
     Route::post('admin/import/rooms', [ImportController::class, 'roomsImport'])
-        ->middleware('permission:branches.manage')
+        ->middleware('permission:branches.manage|rooms.manage')
         ->name('admin.import.rooms.post');
     Route::get('admin/import/guests', [ImportController::class, 'guestsForm'])
         ->middleware('permission:branches.manage')
@@ -1462,7 +1775,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('permission:branches.manage')
         ->name('admin.import.reservations.post');
     Route::get('admin/import/template/{type}', [ImportTemplateController::class, 'download'])
-        ->middleware('permission:branches.manage')
+        ->middleware('permission:branches.manage|rooms.manage')
         ->name('admin.import.template');
 
     // Admin — Roles & Permissions
@@ -1472,6 +1785,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('admin/roles', [RoleController::class, 'store'])
         ->middleware('permission:roles.assign')
         ->name('admin.roles.store');
+    Route::post('admin/roles/{role}/clone', [RoleController::class, 'cloneRole'])
+        ->middleware('permission:roles.assign')
+        ->name('admin.roles.clone');
     Route::put('admin/roles/{role}', [RoleController::class, 'update'])
         ->middleware('permission:roles.assign')
         ->name('admin.roles.update');
@@ -1559,5 +1875,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 Route::get('tablet/{confirmationNumber}/menu', [TabletMenuController::class, 'index'])
     ->middleware('throttle:guest-portal')
     ->name('tablet.menu');
+
+if (app()->environment(['local', 'testing'])) {
+    Route::post('dev/quick-login', DevQuickLoginController::class)
+        ->middleware('guest')
+        ->name('dev.quick-login');
+}
 
 require __DIR__.'/settings.php';

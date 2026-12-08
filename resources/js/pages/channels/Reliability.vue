@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -83,8 +83,15 @@ const mapForm = useForm({
     channel_rate_code: '',
 });
 
+const replayForm = useForm();
+const deleteMappingForm = useForm();
+
 function replay(id: number) {
-    router.post(`/channels/messages/${id}/replay`);
+    replayForm.post(`/channels/messages/${id}/replay`);
+}
+
+function deleteMapping(id: number) {
+    deleteMappingForm.delete(`/channels/mappings/${id}`);
 }
 </script>
 
@@ -139,7 +146,9 @@ function replay(id: number) {
                     <Label>To</Label
                     ><Input v-model="pushForm.to" type="date" required />
                 </div>
-                <Button type="submit">Queue ARI push</Button>
+                <Button type="submit" :disabled="pushForm.processing">
+                    Queue ARI push
+                </Button>
             </form>
             <div class="rounded-lg border">
                 <table class="w-full text-sm">
@@ -173,6 +182,7 @@ function replay(id: number) {
                                     v-if="m.status !== 'acked'"
                                     variant="outline"
                                     size="sm"
+                                    :disabled="replayForm.processing"
                                     @click="replay(m.id)"
                                     >Replay</Button
                                 >
@@ -232,7 +242,9 @@ function replay(id: number) {
                     ><Input v-model="mapForm.channel_rate_code" required />
                 </div>
                 <div class="col-span-2 flex items-end md:col-span-5">
-                    <Button type="submit">Save mapping</Button>
+                    <Button type="submit" :disabled="mapForm.processing">
+                        Save mapping
+                    </Button>
                 </div>
             </form>
             <div class="rounded-lg border">
@@ -263,11 +275,8 @@ function replay(id: number) {
                                 <Button
                                     variant="outline"
                                     size="sm"
-                                    @click="
-                                        router.delete(
-                                            `/channels/mappings/${m.id}`,
-                                        )
-                                    "
+                                    :disabled="deleteMappingForm.processing"
+                                    @click="deleteMapping(m.id)"
                                     >Delete</Button
                                 >
                             </td>
