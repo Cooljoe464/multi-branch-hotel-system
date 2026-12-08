@@ -1,0 +1,21 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+class EnsureWebGuestPortalEnabled
+{
+    /**
+     * @param  Closure(Request): Response  $next
+     */
+    public function handle(Request $request, Closure $next): Response
+    {
+        abort_unless((bool) config('features.web_guest_portal', true), 404);
+
+        /** @var Response */
+        return $next($request);
+    }
+}

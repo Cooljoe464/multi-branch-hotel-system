@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 208 40" fill="none" role="img" aria-label="HospitalityOS">
+    <rect x="0" y="7" width="7" height="27" rx="2.5" fill="#f4f1ea"/>
+    <rect x="25" y="3" width="7" height="31" rx="2.5" fill="#f4f1ea"/>
+    <rect x="7" y="17" width="18" height="6" rx="2" fill="#f4f1ea"/>
+    <circle cx="28.5" cy="35.5" r="2.5" fill="#d0a566"/>
+    <text x="44" y="27.5" font-family="Georgia, 'Times New Roman', serif" font-size="24" letter-spacing="-0.6" fill="#f4f1ea">Hospitality<tspan fill="#d0a566">OS</tspan></text>
+</svg>

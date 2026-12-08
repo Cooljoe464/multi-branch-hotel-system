@@ -1,0 +1,153 @@
+@theme {
+    --font-display:
+        'Instrument Serif', Georgia, 'Times New Roman', serif;
+
+    --color-canvas: var(--m-canvas);
+    --color-surface: var(--m-surface);
+    --color-ink: var(--m-ink);
+    --color-ink-soft: var(--m-ink-soft);
+    --color-line: var(--m-line);
+    --color-brass: var(--m-brass);
+    --color-brass-soft: var(--m-brass-soft);
+    --color-palm: var(--m-palm);
+}
+
+:root {
+    --m-canvas: #faf8f4;
+    --m-surface: #ffffff;
+    --m-ink: #0f1a17;
+    --m-ink-soft: #5c6660;
+    --m-line: #e3dccf;
+    --m-brass: #a97c3f;
+    --m-brass-soft: #f2e7d6;
+    --m-palm: #1f6f5c;
+}
+
+.dark {
+    --m-canvas: #0b1210;
+    --m-surface: #111a17;
+    --m-ink: #f4f1ea;
+    --m-ink-soft: #a8b2ac;
+    --m-line: #24312c;
+    --m-brass: #d0a566;
+    --m-brass-soft: #2a2418;
+    --m-palm: #6bbfa6;
+}
+
+.marketing-root {
+    background-color: var(--m-canvas);
+    color: var(--m-ink);
+    font-feature-settings: 'ss01' on, 'cv11' on;
+}
+
+.marketing-root ::selection {
+    background: var(--m-brass);
+    color: #fff;
+}
+
+.marketing-grid {
+    background-image:
+        linear-gradient(to right, var(--m-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--m-line) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(ellipse 80% 70% at 50% 20%, black 20%, transparent 75%);
+}
+
+.marketing-hairline {
+    background-image: linear-gradient(
+        to right,
+        transparent,
+        var(--m-line),
+        transparent
+    );
+}
+
+.marketing-skip {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    z-index: 100;
+}
+
+.marketing-skip:focus {
+    left: 1rem;
+    top: 1rem;
+    border-radius: 0.375rem;
+    background: var(--m-ink);
+    color: var(--m-canvas);
+    padding: 0.5rem 0.875rem;
+    font-size: 0.875rem;
+}
+
+.marketing-prose {
+    color: var(--m-ink-soft);
+    font-size: 0.9375rem;
+    line-height: 1.75;
+}
+
+.marketing-prose > * + * {
+    margin-top: 1rem;
+}
+
+.marketing-prose h2 {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    line-height: 1.25;
+    color: var(--m-ink);
+    margin-top: 2.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.marketing-prose h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--m-ink);
+    margin-top: 1.75rem;
+    margin-bottom: 0.5rem;
+}
+
+.marketing-prose ul {
+    list-style: disc;
+    padding-left: 1.25rem;
+}
+
+.marketing-prose li + li {
+    margin-top: 0.375rem;
+}
+
+.marketing-prose a {
+    color: var(--m-palm);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.marketing-prose strong {
+    color: var(--m-ink);
+    font-weight: 600;
+}
+
+.marketing-fade-up {
+    animation: marketing-fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes marketing-fade-up {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .marketing-root *,
+    .marketing-root *::before,
+    .marketing-root *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
