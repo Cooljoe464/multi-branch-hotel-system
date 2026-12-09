@@ -4,6 +4,9 @@ namespace Database\Seeders;
 
 use App\Models\Plan;
 use App\Models\PlanEntitlement;
+use App\Models\PlanPrice;
+use App\Models\PlanVersion;
+use App\Models\PlanVersionFeature;
 use App\Services\EntitlementService;
 use Illuminate\Database\Seeder;
 
@@ -69,13 +72,17 @@ class PlanSeeder extends Seeder
             /** @var array<string, mixed>|null $marketing */
             $marketing = $marketingByKey->get($key);
 
+            $monthlyMinor = $definition['price_minor'];
+            $annualMinor = $monthlyMinor > 0 ? $this->annualMinor($monthlyMinor) : null;
+
             $plan = Plan::updateOrCreate(
                 ['key' => $key],
                 [
                     'name' => $definition['name'],
                     'description' => $marketing['description'] ?? null,
                     'highlights' => $marketing['highlights'] ?? null,
-                    'monthly_price_minor' => $definition['price_minor'],
+                    'monthly_price_minor' => $monthlyMinor,
+                    'annual_price_minor' => $annualMinor,
                     'currency' => 'NGN',
                     'sort_order' => $definition['sort'],
                     'is_active' => true,
@@ -96,6 +103,8 @@ class PlanSeeder extends Seeder
             }
 
             $plan->entitlements()->whereNotIn('entitlement_key', $kept)->delete();
+
+            $this->publishVersion($plan, $monthlyMinor, $annualMinor, $definition['limits']);
         }
 
         app(EntitlementService::class)->flush();
@@ -106,6 +115,68 @@ class PlanSeeder extends Seeder
         PlanEntitlement::updateOrCreate(
             ['plan_id' => $plan->id, 'entitlement_key' => $key],
             ['value_type' => $type, 'value' => $value],
+        );
+    }
+
+    private function annualMinor(int $monthlyMinor): int
+    {
+        $discountBp = config()->integer('billing.annual_discount_basis_points', 1500);
+
+        return (int) round($monthlyMinor * 12 * (1 - $discountBp / 10000));
+    }
+
+    /**
+     * @param  array<string, int>  $limits
+     */
+    private function publishVersion(Plan $plan, int $monthlyMinor, ?int $annualMinor, array $limits): void
+    {
+        $version = PlanVersion::updateOrCreate(
+            ['plan_id' => $plan->id, 'version' => 1],
+            [
+                'key' => $plan->key,
+                'name' => $plan->name,
+                'sort_order' => $plan->sort_order,
+                'monthly_price_minor' => $monthlyMinor,
+                'currency' => $plan->currency,
+                'status' => PlanVersion::STATUS_PUBLISHED,
+                'published_at' => now(),
+            ],
+        );
+
+        $sort = 0;
+
+        foreach (self::CORE_FEATURES as $feature) {
+            $sort += 10;
+            PlanVersionFeature::updateOrCreate(
+                ['plan_version_id' => $version->id, 'entitlement_key' => $feature],
+                ['value_type' => PlanEntitlement::TYPE_BOOLEAN, 'value' => 'true', 'sort_order' => $sort],
+            );
+        }
+
+        foreach ($limits as $limitKey => $limit) {
+            $sort += 10;
+            PlanVersionFeature::updateOrCreate(
+                ['plan_version_id' => $version->id, 'entitlement_key' => $limitKey],
+                ['value_type' => PlanEntitlement::TYPE_INTEGER_LIMIT, 'value' => (string) $limit, 'sort_order' => $sort],
+            );
+        }
+
+        if ($monthlyMinor <= 0) {
+            return;
+        }
+
+        $this->publishPrice($version, 'monthly', $monthlyMinor);
+
+        if ($annualMinor !== null) {
+            $this->publishPrice($version, 'annual', $annualMinor);
+        }
+    }
+
+    private function publishPrice(PlanVersion $version, string $interval, int $amountMinor): void
+    {
+        PlanPrice::firstOrCreate(
+            ['plan_version_id' => $version->id, 'interval' => $interval, 'currency' => $version->currency, 'status' => 'published'],
+            ['amount_minor' => $amountMinor, 'effective_from' => now()->toDateString(), 'included_quantity' => 1],
         );
     }
 }

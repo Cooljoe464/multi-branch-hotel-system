@@ -12,8 +12,8 @@
 // the worker processes. Per attempt we terminate stale load backends,
 // reset the schema, migrate fresh and seed before the burst.
 //
-// Worker teardown must kill the full process tree: on Windows the PHPUnit
-// runner is a grandchild of `artisan test` and can outlive the direct child.
+// Worker teardown must kill the full process tree: on Windows a PHPUnit
+// grandchild can outlive the direct child and keep DB handles open.
 
 use App\Models\Branch;
 use App\Models\ChartAccount;
@@ -25,7 +25,6 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
@@ -150,9 +149,9 @@ it('handles concurrent contested bookings within the time budget', function () {
     $lastFailure = null;
 
     try {
-        for ($attempt = 1; $attempt <= 2; $attempt++) {
+        for ($attempt = 1; $attempt <= 3; $attempt++) {
             if ($attempt > 1) {
-                fwrite(STDERR, "\n[load] attempt 1 stalled, retrying once on a fresh database\n");
+                fwrite(STDERR, "\n[load] attempt ".($attempt - 1)." stalled, retrying on a fresh database\n");
             }
 
             hms_load_prepare_database($this);
@@ -165,7 +164,7 @@ it('handles concurrent contested bookings within the time budget', function () {
 
                 break;
             } catch (Throwable $e) {
-                if (! str_contains($e->getMessage(), 'timed out') || $attempt >= 2) {
+                if (! str_contains($e->getMessage(), 'timed out') || $attempt >= 3) {
                     throw $e;
                 }
 
@@ -197,53 +196,99 @@ if (! function_exists('hms_load_burst')) {
 
         $processes = [];
         foreach (range(1, $workers) as $i) {
+            // Spawn Pest directly: nesting `artisan test` adds a console
+            // kernel + TestCommand spawn layer per worker, and on Windows
+            // those trees intermittently deadlock before any test code
+            // runs (no pg backend, ~1s CPU at timeout). A direct
+            // `php pest` boot removes that layer entirely.
             $process = new Process(
-                [PHP_BINARY, 'artisan', 'test', '--compact', '--group=load-worker', '--do-not-cache-result'],
+                [PHP_BINARY, base_path('vendor/pestphp/pest/bin/pest'), '--group=load-worker', '--do-not-cache-result'],
                 base_path(),
                 // Per-worker isolation: own pg app name keeps forensics clean,
                 // log channel avoids N processes contending on one laravel.log
-                // flock; no DB env overrides: workers inherit the parent's
-                // test database configuration (phpunit.xml / CI env).
+                // flock; PGOPTIONS bounds any stray lock wait so a contested
+                // booking fails fast instead of hanging the burst; no DB env
+                // overrides: workers inherit the parent's test database
+                // configuration (phpunit.xml / CI env).
                 [
                     'LOAD_WORKER' => (string) $i,
                     'LOAD_RESULT_DIR' => $dir,
                     'LOG_CHANNEL' => 'errorlog',
                     'PGAPPNAME' => "hms-load-worker-{$i}",
+                    'PGOPTIONS' => '-c lock_timeout=15000 -c statement_timeout=60000',
                 ],
                 null,
-                300
+                90
             );
             $process->start();
             $processes[$i] = $process;
             // Stagger boots: N simultaneous framework boots on a dev box
             // contend on file IO (Defender, opcache-cold) and look like hangs.
-            usleep(300000);
+            usleep(500000);
         }
 
         $completedAt = [];
         $workerFailures = [];
-        foreach ($processes as $i => $process) {
-            try {
-                // wait() pumps the pipes incrementally: polling isRunning()
-                // without pumping deadlocks workers once pipe buffers fill.
-                $process->wait(function ($type, $buffer) use ($dir, $i) {
-                    file_put_contents("{$dir}/{$i}.out", $buffer, FILE_APPEND);
-                });
-            } catch (ProcessTimedOutException $e) {
-                fwrite(STDERR, "\n[load] FORENSICS:\n".hms_load_forensic_snapshot());
-                $stuckLog = is_file("{$dir}/{$i}.out") ? substr((string) file_get_contents("{$dir}/{$i}.out"), -3000) : '(no worker output yet)';
-                $workerFailures[] = "worker {$i} timed out. worker log tail: {$stuckLog}";
 
-                foreach ($processes as $worker) {
-                    hms_load_stop_worker($worker);
+        // Poll all workers concurrently until one global deadline.
+        // isRunning() drains each process's stdout/stderr pipes into
+        // memory buffers, so no worker can block writing to a full pipe
+        // while the parent is busy with an earlier worker. (The previous
+        // sequential wait() pattern deadlocked exactly that way on
+        // Windows: the stuck worker sat at ~0s CPU with no output and no
+        // pg backend, indistinguishable from a hang.) A worker still
+        // running at the deadline fails the burst at once instead of
+        // burning a per-process timeout sequentially.
+        $deadlineSeconds = 90;
+        $timedOut = [];
+
+        while (true) {
+            $running = 0;
+
+            foreach ($processes as $i => $process) {
+                if ($process->isRunning()) {
+                    $running++;
+                } elseif (! isset($completedAt[$i])) {
+                    $completedAt[$i] = round(microtime(true) - $started, 1);
                 }
             }
 
-            $completedAt[$i] = round(microtime(true) - $started, 1);
-            $tail = is_file("{$dir}/{$i}.out") ? (string) file_get_contents("{$dir}/{$i}.out") : '';
+            if ($running === 0) {
+                break;
+            }
+
+            if (microtime(true) - $started >= $deadlineSeconds) {
+                foreach ($processes as $i => $process) {
+                    if ($process->isRunning()) {
+                        $timedOut[] = $i;
+                    }
+                }
+
+                break;
+            }
+
+            usleep(100000);
+        }
+
+        if ($timedOut !== []) {
+            fwrite(STDERR, "\n[load] FORENSICS:\n".hms_load_forensic_snapshot());
+
+            foreach ($timedOut as $i) {
+                $log = trim($processes[$i]->getOutput());
+                $workerFailures[] = "worker {$i} timed out. worker log tail: ".($log !== '' ? substr($log, -3000) : '(no worker output yet)');
+            }
+
+            foreach ($processes as $worker) {
+                hms_load_stop_worker($worker);
+            }
+        }
+
+        foreach ($processes as $i => $process) {
+            $completedAt[$i] ??= round(microtime(true) - $started, 1);
+            file_put_contents("{$dir}/{$i}.out", $process->getOutput().$process->getErrorOutput());
 
             if (! $process->isSuccessful()) {
-                $workerFailures[] = "worker {$i} crashed with exit ".$process->getExitCode().' ('.$process->getExitCodeText().'). out tail: '.substr($tail, -2000).' err tail: '.substr($process->getErrorOutput(), -2000);
+                $workerFailures[] = "worker {$i} crashed with exit ".$process->getExitCode().' ('.$process->getExitCodeText().'). out tail: '.substr($process->getOutput(), -2000).' err tail: '.substr($process->getErrorOutput(), -2000);
             }
         }
 

@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
             AddonSeeder::class,
             RoleSeeder::class,
             AdminSeeder::class,
+            PlatformDemoSeeder::class,
             RoomTypeSeeder::class,
             RoomSeeder::class,
             GuestSeeder::class,
