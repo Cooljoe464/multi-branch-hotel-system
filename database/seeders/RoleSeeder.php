@@ -47,6 +47,7 @@ class RoleSeeder extends Seeder
             'inventory' => ['view', 'manage', 'manage_suppliers', 'manage_po_grn', 'view_costing'],
             'transfers' => ['view', 'manage'],
             'channels' => ['view', 'manage', 'manage_mapping', 'replay'],
+            'billing' => ['view', 'manage'],
             'concierge' => ['view', 'reply', 'manage_kb'],
             'crs' => ['view', 'manage'],
             'city_ledger' => ['view', 'manage'],
@@ -276,6 +277,8 @@ class RoleSeeder extends Seeder
             'accounting.view',
             'commissions.view',
             'commissions.pay',
+            'billing.view',
+            'billing.manage',
         ]);
 
         $itSupport = Role::updateOrCreate(
@@ -444,6 +447,8 @@ class RoleSeeder extends Seeder
             'idempotency.view',
             'journal.view',
             'system_health.view',
+            'billing.view',
+            'billing.manage',
         ]);
 
         $frontDesk = Role::updateOrCreate(

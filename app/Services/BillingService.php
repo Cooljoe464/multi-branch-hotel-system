@@ -23,17 +23,16 @@ use Illuminate\Support\Facades\DB;
 class BillingService
 {
     /**
-     * Issue the invoice for the calendar month containing $periodStart. Safe
-     * to retry: a second call for the same subscription and month returns the
+     * Issue the invoice for the subscription's current billing period: the
+     * calendar month for monthly plans, twelve months for annual plans. Safe
+     * to retry: a second call for the same subscription and period returns the
      * invoice that already exists. A zero-priced (contract) plan is not billed.
      */
     public function generateInvoice(Subscription $subscription, CarbonInterface $periodStart): ?BillingInvoice
     {
-        $periodStart = $periodStart->copy()->startOfMonth();
-
         return DB::transaction(function () use ($subscription, $periodStart): ?BillingInvoice {
             $lockedSubscription = Subscription::query()
-                ->with(['plan', 'planVersion', 'planPrice'])
+                ->with(['plan', 'planVersion', 'planPrice', 'tenant'])
                 ->whereKey($subscription->id)
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -44,9 +43,27 @@ class BillingService
                 return null;
             }
 
+            $isAnnual = $lockedSubscription->billing_cycle === 'annual';
+
+            if ($isAnnual && $lockedSubscription->current_period_ends_at !== null && $lockedSubscription->current_period_ends_at->isFuture()) {
+                // Bill the period that is already open.
+                $periodStart = $lockedSubscription->periodStart();
+                $periodEnd = $lockedSubscription->periodEndsAt()->endOfDay();
+            } elseif ($isAnnual) {
+                // No open period, or the last one has ended: open the next
+                // twelve-month period, anchored to the day after the last one.
+                $periodStart = $lockedSubscription->current_period_ends_at !== null
+                    ? $lockedSubscription->current_period_ends_at->copy()->addDay()->startOfDay()
+                    : $periodStart->copy()->startOfMonth();
+                $periodEnd = $periodStart->copy()->addMonthsNoOverflow(12)->subDay()->endOfDay();
+            } else {
+                $periodStart = $periodStart->copy()->startOfMonth();
+                $periodEnd = $periodStart->copy()->endOfMonth();
+            }
+
             $existing = BillingInvoice::query()
                 ->where('subscription_id', $lockedSubscription->id)
-                ->whereDate('period_start', $periodStart->toDateString())
+                ->where('number', $this->periodInvoiceNumber($lockedSubscription, $periodStart))
                 ->first();
 
             if ($existing !== null) {
@@ -55,9 +72,26 @@ class BillingService
 
             $amounts = $this->computeAmounts($lockedSubscription, $periodStart);
 
-            $subtotal = $amounts['subtotal_minor'];
-            $tax = $amounts['tax_minor'];
-            $total = $amounts['total_minor'];
+            // Account credits (goodwill, overage rebates, plan-change excess)
+            // reduce the invoice before VAT is computed.
+            $tenant = $lockedSubscription->tenant;
+            $creditApplied = 0;
+
+            if ($tenant !== null && $amounts['subtotal_minor'] > 0) {
+                $credits = app(CreditService::class);
+                $creditApplied = min(
+                    $amounts['subtotal_minor'],
+                    $credits->available($tenant),
+                );
+
+                if ($creditApplied > 0) {
+                    $creditApplied = $credits->consume($tenant, null, $creditApplied);
+                }
+            }
+
+            $subtotal = $amounts['subtotal_minor'] - $creditApplied;
+            $tax = intdiv($subtotal * config()->integer('billing.vat_basis_points') + 5000, 10000);
+            $total = $subtotal + $tax;
             $issuedAt = now();
 
             $invoice = BillingInvoice::create([
@@ -66,14 +100,9 @@ class BillingService
                 'subscription_id' => $lockedSubscription->id,
                 'plan_version_id' => $resolvedPrice['plan_version_id'],
                 'plan_price_id' => $resolvedPrice['plan_price_id'],
-                'number' => sprintf(
-                    '%s-%s-%d',
-                    config()->string('billing.invoice_prefix'),
-                    $periodStart->format('Ym'),
-                    $subscription->id,
-                ),
+                'number' => $this->periodInvoiceNumber($lockedSubscription, $periodStart),
                 'period_start' => $periodStart->toDateString(),
-                'period_end' => $periodStart->copy()->endOfMonth()->toDateString(),
+                'period_end' => $periodEnd->toDateString(),
                 'currency' => $resolvedPrice['currency'],
                 'subtotal_minor' => $subtotal,
                 'tax_minor' => $tax,
@@ -83,14 +112,29 @@ class BillingService
                 'due_at' => $issuedAt->copy()->addDays(config()->integer('billing.invoice_due_days')),
             ]);
 
+            $periodLabel = $isAnnual
+                ? $periodStart->format('j M Y').' – '.$periodEnd->format('j M Y')
+                : $periodStart->format('F Y');
+
             $invoice->lines()->create([
                 'tenant_id' => $lockedSubscription->tenant_id,
                 'branch_id' => $lockedSubscription->branch_id,
-                'description' => $plan->name.' plan ('.$amounts['billing_cycle'].'), '.$periodStart->format('F Y'),
+                'description' => $plan->name.' plan ('.$amounts['billing_cycle'].'), '.$periodLabel,
                 'quantity' => 1,
                 'unit_amount_minor' => $amounts['base_price_minor'],
                 'amount_minor' => $amounts['base_price_minor'],
             ]);
+
+            if ($creditApplied > 0) {
+                $invoice->lines()->create([
+                    'tenant_id' => $lockedSubscription->tenant_id,
+                    'branch_id' => $lockedSubscription->branch_id,
+                    'description' => 'Account credit',
+                    'quantity' => 1,
+                    'unit_amount_minor' => -$creditApplied,
+                    'amount_minor' => -$creditApplied,
+                ]);
+            }
 
             if ($amounts['branch_count'] > 0 && $plan->per_branch_price_minor > 0) {
                 $invoice->lines()->create([
@@ -158,6 +202,16 @@ class BillingService
                 ]);
             }
 
+            if ($total === 0) {
+                $invoice->update([
+                    'status' => BillingInvoice::STATUS_PAID,
+                    'paid_at' => $issuedAt,
+                    'payment_reference' => 'ACCOUNT-CREDIT',
+                ]);
+
+                $this->reactivate($invoice);
+            }
+
             return $invoice;
         });
     }
@@ -213,7 +267,9 @@ class BillingService
 
         $oldResolved = $this->resolveBasePrice($subscription);
         $oldAmount = $subscription->status === Subscription::STATUS_TRIALING ? 0 : $oldResolved['amount_minor'];
-        $newAmount = $this->resolveTargetPlanAmount($plan, $subscription->billing_cycle ?: 'monthly', $targetPrice);
+        $newAmount = $subscription->status === Subscription::STATUS_TRIALING
+            ? 0
+            : $this->resolveTargetPlanAmount($plan, $subscription->billing_cycle ?: 'monthly', $targetPrice);
 
         $oldCredit = (int) round($oldAmount * max(0, $daysCharged) / $daysInPeriod);
         $newCharge = (int) round($newAmount * max(0, $daysCharged) / $daysInPeriod);
@@ -234,6 +290,117 @@ class BillingService
             'period_start' => $periodStart->toDateString(),
             'period_end' => $periodEnd->toDateString(),
         ];
+    }
+
+    /**
+     * The prorated charge for adding an add-on partway through the current
+     * billing period. Add-ons are free while the subscription is trialing:
+     * the first paid period invoice then bills them in full.
+     *
+     * @return array{amount_minor: int, tax_minor: int, total_minor: int, days: int, days_in_period: int, period_start: string, period_end: string}
+     */
+    public function quoteAddonPurchase(
+        Subscription $subscription,
+        int $priceMinor,
+        ?CarbonInterface $effectiveFrom = null,
+    ): array {
+        $periodStart = $subscription->periodStart()->copy()->startOfDay();
+        $periodEnd = $subscription->periodEndsAt()->copy()->startOfDay();
+        $effectiveFrom = ($effectiveFrom ?? now())->copy()->startOfDay();
+
+        if ($effectiveFrom->lt($periodStart)) {
+            $effectiveFrom = $periodStart;
+        }
+
+        $daysInPeriod = max(1, (int) $periodStart->diffInDays($periodEnd, true) + 1);
+        $daysCharged = $effectiveFrom->lte($periodEnd)
+            ? (int) $periodEnd->diffInDays($effectiveFrom, true) + 1
+            : 0;
+
+        $amount = $subscription->status === Subscription::STATUS_TRIALING
+            ? 0
+            : (int) round($priceMinor * max(0, $daysCharged) / $daysInPeriod);
+        $tax = intdiv($amount * config()->integer('billing.vat_basis_points') + 5000, 10000);
+
+        return [
+            'amount_minor' => $amount,
+            'tax_minor' => $tax,
+            'total_minor' => $amount + $tax,
+            'days' => max(0, $daysCharged),
+            'days_in_period' => $daysInPeriod,
+            'period_start' => now()->toDateString(),
+            'period_end' => $periodEnd->toDateString(),
+        ];
+    }
+
+    /**
+     * Issue a one-off invoice for a prorated mid-period change (an add-on
+     * purchase or a plan upgrade). Idempotent on the invoice number, so a
+     * retried request cannot double-charge.
+     *
+     * @param  string  $suffix  e.g. "PLAN" or "ADDON-7"
+     */
+    public function generateProrationInvoice(
+        Subscription $subscription,
+        string $suffix,
+        string $description,
+        int $amountMinor,
+        int $taxMinor,
+        ?CarbonInterface $periodEnd = null,
+    ): ?BillingInvoice {
+        if ($amountMinor <= 0) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($subscription, $suffix, $description, $amountMinor, $taxMinor, $periodEnd): ?BillingInvoice {
+            $lockedSubscription = Subscription::query()->whereKey($subscription->id)->lockForUpdate()->firstOrFail();
+
+            $number = sprintf(
+                '%s-%s-%d-%s',
+                config()->string('billing.invoice_prefix'),
+                now()->format('Ym'),
+                $lockedSubscription->id,
+                $suffix,
+            );
+
+            $existing = BillingInvoice::query()->where('number', $number)->first();
+
+            if ($existing !== null) {
+                return $existing;
+            }
+
+            $issuedAt = now();
+            $periodEnd ??= $lockedSubscription->periodEndsAt();
+
+            $invoice = BillingInvoice::create([
+                'tenant_id' => $lockedSubscription->tenant_id,
+                'branch_id' => $lockedSubscription->branch_id,
+                'subscription_id' => $lockedSubscription->id,
+                'plan_version_id' => $lockedSubscription->plan_version_id,
+                'plan_price_id' => $lockedSubscription->plan_price_id,
+                'number' => $number,
+                'period_start' => $issuedAt->toDateString(),
+                'period_end' => $periodEnd->toDateString(),
+                'currency' => (string) ($this->resolveBasePrice($lockedSubscription)['currency']),
+                'subtotal_minor' => $amountMinor,
+                'tax_minor' => $taxMinor,
+                'total_minor' => $amountMinor + $taxMinor,
+                'status' => BillingInvoice::STATUS_ISSUED,
+                'issued_at' => $issuedAt,
+                'due_at' => $issuedAt->copy()->addDays(config()->integer('billing.invoice_due_days')),
+            ]);
+
+            $invoice->lines()->create([
+                'tenant_id' => $lockedSubscription->tenant_id,
+                'branch_id' => $lockedSubscription->branch_id,
+                'description' => $description,
+                'quantity' => 1,
+                'unit_amount_minor' => $amountMinor,
+                'amount_minor' => $amountMinor,
+            ]);
+
+            return $invoice;
+        });
     }
 
     /**
@@ -562,5 +729,15 @@ class BillingService
         }
 
         return (int) $plan->monthly_price_minor;
+    }
+
+    private function periodInvoiceNumber(Subscription $subscription, CarbonInterface $periodStart): string
+    {
+        return sprintf(
+            '%s-%s-%d',
+            config()->string('billing.invoice_prefix'),
+            $periodStart->format('Ym'),
+            $subscription->id,
+        );
     }
 }

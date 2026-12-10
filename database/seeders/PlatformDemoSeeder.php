@@ -69,12 +69,10 @@ class PlatformDemoSeeder extends Seeder
                 }
             }
 
-            // Annual subscriptions invoice once a year; the monthly demo
-            // invoice covers the current period. generateInvoice is
-            // idempotent per subscription and month.
-            if ($demo['cycle'] === 'monthly') {
-                app(BillingService::class)->generateInvoice($subscription->fresh() ?? $subscription, now());
-            }
+            // Annual subscriptions invoice once per twelve-month period;
+            // monthly ones every calendar month. generateInvoice is
+            // idempotent per subscription and period.
+            app(BillingService::class)->generateInvoice($subscription->fresh() ?? $subscription, now());
         }
     }
 
@@ -85,7 +83,7 @@ class PlatformDemoSeeder extends Seeder
             'billing_cycle' => $cycle,
             'trial_ends_at' => null,
             'current_period_ends_at' => $cycle === 'annual'
-                ? now()->addYear()->endOfMonth()
+                ? now()->addMonthsNoOverflow(12)->subDay()->endOfDay()
                 : now()->endOfMonth(),
         ]);
     }

@@ -45,7 +45,7 @@ class NavCatalog
             ['title' => 'Services', 'icon' => 'WashingMachine', 'items' => ['laundry', 'channels', 'crs', 'connectivity']],
             ['title' => 'Guests', 'icon' => 'Users', 'items' => ['dnr', 'guest_merges']],
             ['title' => 'Concierge', 'icon' => 'MessagesSquare', 'items' => ['concierge_inbox', 'concierge_report', 'concierge_kb']],
-            ['title' => 'Administration', 'icon' => 'Building2', 'items' => ['new_branch', 'users', 'roles', 'import_rooms', 'import_guests', 'import_reservations', 'platform_access_log', 'payment_guard', 'edge_agents', 'door_lock', 'payment_connections', 'whatsapp', 'subscriptions', 'developers', 'api_docs', 'database']],
+            ['title' => 'Administration', 'icon' => 'Building2', 'items' => ['new_branch', 'users', 'roles', 'billing', 'import_rooms', 'import_guests', 'import_reservations', 'platform_access_log', 'payment_guard', 'edge_agents', 'door_lock', 'payment_connections', 'whatsapp', 'subscriptions', 'developers', 'api_docs', 'database']],
         ];
     }
 
@@ -110,6 +110,7 @@ class NavCatalog
             new NavItem('new_branch', 'New Branch', '/admin/branches/create', 'Plus', 'branches.manage'),
             new NavItem('users', 'Users', '/admin/users', 'Users', 'users.view'),
             new NavItem('roles', 'Roles & Permissions', '/admin/roles', 'Shield', 'roles.view'),
+            new NavItem('billing', 'Billing & Add-ons', '/billing', 'ReceiptText', 'billing.view'),
             new NavItem('import_rooms', 'Import Rooms', '/admin/import/rooms', 'FileSpreadsheet', 'branches.manage'),
             new NavItem('import_guests', 'Import Guests', '/admin/import/guests', 'FileSpreadsheet', 'branches.manage'),
             new NavItem('import_reservations', 'Import Reservations', '/admin/import/reservations', 'FileSpreadsheet', 'branches.manage'),

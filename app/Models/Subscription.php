@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\EntitlementService;
+use Carbon\CarbonInterface;
 use Database\Factories\SubscriptionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Collection;
@@ -103,6 +104,30 @@ class Subscription extends Model
     public function hasFullAccess(): bool
     {
         return in_array($this->status, self::FULL_ACCESS_STATUSES, true);
+    }
+
+    /**
+     * The last moment of the current billing period. Falls back to the end of
+     * the current month when no period has been opened yet (fresh trials).
+     */
+    public function periodEndsAt(): CarbonInterface
+    {
+        return ($this->current_period_ends_at ?? now()->endOfMonth())->copy();
+    }
+
+    /**
+     * The first day of the current billing period, derived from the period
+     * end and the cycle so annual subscriptions do not look month-long.
+     */
+    public function periodStart(): CarbonInterface
+    {
+        $end = $this->periodEndsAt();
+
+        $start = $this->billing_cycle === 'annual'
+            ? $end->copy()->subMonthsNoOverflow(12)
+            : $end->copy()->subMonthNoOverflow();
+
+        return $start->addDay()->startOfDay();
     }
 
     /** @return BelongsTo<Tenant, $this> */

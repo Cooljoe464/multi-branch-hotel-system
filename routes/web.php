@@ -15,6 +15,10 @@ use App\Http\Controllers\AuditFlagController;
 use App\Http\Controllers\AvailabilityController;
 use App\Http\Controllers\BankProfileController;
 use App\Http\Controllers\BeoController;
+use App\Http\Controllers\BillingAddonController;
+use App\Http\Controllers\BillingController;
+use App\Http\Controllers\BillingPaymentController;
+use App\Http\Controllers\BillingPlanController;
 use App\Http\Controllers\BookingEngineController;
 use App\Http\Controllers\BranchController;
 use App\Http\Controllers\BusinessDateController;
@@ -251,6 +255,32 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('front-desk', FrontDeskDashboardController::class)
         ->middleware('permission:rooms.view')
         ->name('front-desk.dashboard');
+
+    // Tenant billing: plan, add-ons and invoices for the active branch.
+    Route::get('billing', [BillingController::class, 'index'])
+        ->middleware('permission:billing.view')
+        ->name('billing.index');
+    Route::post('billing/addons/{addon}', [BillingAddonController::class, 'store'])
+        ->middleware('permission:billing.manage')
+        ->name('billing.addons.store');
+    Route::delete('billing/addons/{addon}', [BillingAddonController::class, 'destroy'])
+        ->middleware('permission:billing.manage')
+        ->name('billing.addons.destroy');
+    Route::post('billing/plan', [BillingPlanController::class, 'store'])
+        ->middleware('permission:billing.manage')
+        ->name('billing.plan.store');
+    Route::delete('billing/plan/scheduled', [BillingPlanController::class, 'cancel'])
+        ->middleware('permission:billing.manage')
+        ->name('billing.plan.cancel');
+    Route::post('billing/invoices/{invoice}/checkout', [BillingPaymentController::class, 'checkout'])
+        ->middleware('permission:billing.manage')
+        ->name('billing.invoices.checkout');
+    Route::get('billing/payments/callback', [BillingPaymentController::class, 'callback'])
+        ->middleware('permission:billing.manage')
+        ->name('billing.payments.callback');
+    Route::post('billing/invoices/{invoice}/claims', [BillingPaymentController::class, 'claim'])
+        ->middleware('permission:billing.manage')
+        ->name('billing.invoices.claims');
 
     // Keys, Wi-Fi, telecom (front desk)
     Route::get('branches/{branch}/connectivity', [TelecomController::class, 'index'])
@@ -1340,6 +1370,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('platform/invoices/{invoice}/payments', [PlatformSubscriptionController::class, 'recordPayment'])
         ->middleware(['permission:platform.billing.manage', 'mfa'])
         ->name('platform.invoices.payments.store');
+    Route::post('platform/billing-claims/{claim}/confirm', [PlatformSubscriptionController::class, 'confirmClaim'])
+        ->middleware(['permission:platform.billing.manage', 'mfa'])
+        ->name('platform.billing-claims.confirm');
+    Route::post('platform/billing-claims/{claim}/reject', [PlatformSubscriptionController::class, 'rejectClaim'])
+        ->middleware(['permission:platform.billing.manage', 'mfa'])
+        ->name('platform.billing-claims.reject');
     Route::post('platform/tenants/{tenant}/support/access', [PlatformSupportController::class, 'store'])
         ->middleware(['permission:platform.support.manage', 'mfa'])
         ->name('platform.support.access.store');

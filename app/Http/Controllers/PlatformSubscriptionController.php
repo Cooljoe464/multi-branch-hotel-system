@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Addon;
 use App\Models\ApprovalRequest;
 use App\Models\BillingInvoice;
+use App\Models\BillingPaymentClaim;
 use App\Models\Branch;
 use App\Models\OnboardingApplication;
 use App\Models\Plan;
@@ -18,6 +19,7 @@ use App\Services\OnboardingProvisioningService;
 use App\Services\Platform\ApprovalService;
 use App\Services\Platform\PlatformAuditLogger;
 use App\Services\SubscriptionService;
+use App\Support\TenantDatabaseContext;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -98,6 +100,26 @@ class PlatformSubscriptionController extends Controller
                 ->values()
                 ->all(),
             'isGlobalAdmin' => (bool) $request->user()?->is_global_admin,
+            'paymentClaims' => BillingPaymentClaim::query()
+                ->with(['invoice:id,number,currency,total_minor', 'branch:id,name'])
+                ->where('status', BillingPaymentClaim::STATUS_PENDING)
+                ->orderBy('id')
+                ->get()
+                ->map(fn (BillingPaymentClaim $claim): array => [
+                    'id' => $claim->id,
+                    'invoice_id' => $claim->billing_invoice_id,
+                    'invoice_number' => $claim->invoice?->number,
+                    'branch' => $claim->branch?->name,
+                    'reference' => $claim->reference,
+                    'amount_minor' => $claim->amount_minor,
+                    'currency' => $claim->currency,
+                    'invoice_total_minor' => $claim->invoice?->total_minor,
+                    'paid_on' => $claim->paid_on?->toDateString(),
+                    'note' => $claim->note,
+                    'submitted_at' => $claim->created_at?->toIso8601String(),
+                ])
+                ->values()
+                ->all(),
         ]);
     }
 
@@ -611,6 +633,149 @@ class PlatformSubscriptionController extends Controller
         );
 
         return back()->with('success', 'Payment recorded.');
+    }
+
+    public function confirmClaim(Request $request, string $claim, BillingService $billing): RedirectResponse
+    {
+        $this->ensureBillingManager($request);
+
+        $request->validate([
+            'reason' => ['required', 'string', 'max:255'],
+        ]);
+
+        // Transfer claims are tenant-isolated in the database, so an
+        // authorized platform billing manager resolves and settles them
+        // inside a global-admin context rather than a tenant's.
+        /** @var array{status: string, message?: string, id?: int, tenant_id?: int, amount_minor?: int} $outcome */
+        $outcome = app(TenantDatabaseContext::class)->run(
+            $request->user()?->id,
+            null,
+            function () use ($claim, $billing, $request): array {
+                $record = BillingPaymentClaim::query()->find((int) $claim);
+
+                if ($record === null) {
+                    return ['status' => 'missing'];
+                }
+
+                if (! $record->isPending()) {
+                    return ['status' => 'reviewed'];
+                }
+
+                try {
+                    $billing->reconcilePayment(
+                        $record->invoice,
+                        $record->reference,
+                        $record->amount_minor,
+                        $record->currency,
+                    );
+                } catch (DomainException $exception) {
+                    return ['status' => 'error', 'message' => $exception->getMessage()];
+                }
+
+                $record->update([
+                    'status' => BillingPaymentClaim::STATUS_CONFIRMED,
+                    'reviewed_by' => $request->user()?->id,
+                    'reviewed_at' => now(),
+                ]);
+
+                return [
+                    'status' => 'ok',
+                    'id' => $record->id,
+                    'tenant_id' => $record->tenant_id,
+                    'amount_minor' => $record->amount_minor,
+                ];
+            },
+            isGlobalAdmin: true,
+        );
+
+        if ($outcome['status'] === 'missing') {
+            abort(404);
+        }
+
+        if ($outcome['status'] === 'reviewed') {
+            return back()->withErrors(['claim' => 'This transfer claim has already been reviewed.']);
+        }
+
+        if ($outcome['status'] === 'error') {
+            return back()->withErrors(['claim' => $outcome['message'] ?? 'This claim could not be confirmed.']);
+        }
+
+        $this->audit->record(
+            $request->user(),
+            'billing',
+            'claim.confirm',
+            'billing_payment_claim',
+            $outcome['id'],
+            $outcome['tenant_id'],
+            $request->string('reason')->value(),
+            null,
+            ['status' => BillingPaymentClaim::STATUS_CONFIRMED, 'amount_minor' => $outcome['amount_minor']],
+        );
+
+        return back()->with('success', 'Transfer confirmed; invoice marked paid.');
+    }
+
+    public function rejectClaim(Request $request, string $claim): RedirectResponse
+    {
+        $this->ensureBillingManager($request);
+
+        $request->validate([
+            'reason' => ['required', 'string', 'max:255'],
+        ]);
+
+        // See confirmClaim: claims resolve inside a global-admin context.
+        /** @var array{status: string, id?: int, tenant_id?: int} $outcome */
+        $outcome = app(TenantDatabaseContext::class)->run(
+            $request->user()?->id,
+            null,
+            function () use ($claim, $request): array {
+                $record = BillingPaymentClaim::query()->find((int) $claim);
+
+                if ($record === null) {
+                    return ['status' => 'missing'];
+                }
+
+                if (! $record->isPending()) {
+                    return ['status' => 'reviewed'];
+                }
+
+                $record->update([
+                    'status' => BillingPaymentClaim::STATUS_REJECTED,
+                    'rejection_reason' => $request->string('reason')->value(),
+                    'reviewed_by' => $request->user()?->id,
+                    'reviewed_at' => now(),
+                ]);
+
+                return [
+                    'status' => 'ok',
+                    'id' => $record->id,
+                    'tenant_id' => $record->tenant_id,
+                ];
+            },
+            isGlobalAdmin: true,
+        );
+
+        if ($outcome['status'] === 'missing') {
+            abort(404);
+        }
+
+        if ($outcome['status'] === 'reviewed') {
+            return back()->withErrors(['claim' => 'This transfer claim has already been reviewed.']);
+        }
+
+        $this->audit->record(
+            $request->user(),
+            'billing',
+            'claim.reject',
+            'billing_payment_claim',
+            $outcome['id'],
+            $outcome['tenant_id'],
+            $request->string('reason')->value(),
+            null,
+            ['status' => BillingPaymentClaim::STATUS_REJECTED],
+        );
+
+        return back()->with('success', 'Transfer claim rejected.');
     }
 
     private function approvalError(Request $request): ?string

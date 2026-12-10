@@ -55,4 +55,26 @@ return [
 
     'annual_discount_basis_points' => (int) env('BILLING_ANNUAL_DISCOUNT_BASIS_POINTS', 1500),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Tenant self-service
+    |--------------------------------------------------------------------------
+    |
+    | When disabled, only the platform console can change a branch's plan or
+    | add-ons; the tenant billing screen is read-only. Online payment needs a
+    | provider secret key, otherwise only bank-transfer claims are offered.
+    |
+    */
+
+    'self_service' => (bool) env('BILLING_SELF_SERVICE', false),
+
+    'online_payments' => (bool) env('BILLING_ONLINE_PAYMENTS', true),
+
+    'bank_details' => [
+        'bank' => env('BILLING_BANK_NAME', ''),
+        'account_name' => env('BILLING_BANK_ACCOUNT_NAME', ''),
+        'account_number' => env('BILLING_BANK_ACCOUNT_NUMBER', ''),
+        'note' => env('BILLING_BANK_NOTE', 'Use the invoice number as your transfer reference.'),
+    ],
+
 ];

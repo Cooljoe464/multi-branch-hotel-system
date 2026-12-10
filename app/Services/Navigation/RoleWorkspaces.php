@@ -76,7 +76,7 @@ class RoleWorkspaces
                 'sections' => [
                     ...$branchManagement,
                     ['title' => 'Integrations', 'icon' => 'Server', 'items' => ['payment_guard', 'payment_connections', 'door_lock', 'edge_agents', 'whatsapp', 'channels', 'crs']],
-                    ['title' => 'Administration', 'icon' => 'Building2', 'items' => ['users', 'roles', 'new_branch', 'import_rooms', 'import_guests', 'import_reservations', 'platform_access_log']],
+                    ['title' => 'Administration', 'icon' => 'Building2', 'items' => ['users', 'roles', 'billing', 'new_branch', 'import_rooms', 'import_guests', 'import_reservations', 'platform_access_log']],
                 ],
             ],
             'Property Owner' => [
@@ -85,7 +85,7 @@ class RoleWorkspaces
                     ['title' => 'Portfolio', 'icon' => 'Building2', 'items' => ['portfolio', 'analytics', 'reports', 'forecast']],
                     ['title' => 'Revenue', 'icon' => 'DollarSign', 'items' => ['yield_rules', 'rate_overrides']],
                     ['title' => 'Distribution', 'icon' => 'Globe', 'items' => ['channels', 'crs']],
-                    ['title' => 'Finance', 'icon' => 'ReceiptText', 'items' => ['folios', 'city_ledger', 'accounting', 'platform_access_log']],
+                    ['title' => 'Finance', 'icon' => 'ReceiptText', 'items' => ['folios', 'city_ledger', 'accounting', 'billing', 'platform_access_log']],
                     ['title' => 'Operations', 'icon' => 'BedDouble', 'items' => ['tape_chart', 'reservations', 'rooms', 'room_types']],
                     ['title' => 'Team', 'icon' => 'Users', 'items' => ['users']],
                 ],
@@ -227,7 +227,7 @@ class RoleWorkspaces
             ['title' => 'Revenue', 'icon' => 'DollarSign', 'items' => ['yield_rules', 'rate_overrides', 'forecast']],
             ['title' => 'Finance', 'icon' => 'ReceiptText', 'items' => ['folios', 'tax_compliance', 'audit_flags', 'anomalies', 'platform_access_log', 'accounting']],
             ['title' => 'Insights', 'icon' => 'BarChart3', 'items' => ['analytics', 'reports', 'ask']],
-            ['title' => 'Team', 'icon' => 'Users', 'items' => ['users']],
+            ['title' => 'Team', 'icon' => 'Users', 'items' => ['users', 'billing']],
         ];
     }
 }

@@ -16,6 +16,7 @@ use App\Http\Controllers\ConciergeReportController;
 use App\Http\Controllers\FlutterwaveWebhookController;
 use App\Http\Controllers\OfflineConflictController;
 use App\Http\Controllers\PaystackWebhookController;
+use App\Http\Controllers\PlatformPaymentWebhookController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\RevenueReportController;
 use App\Http\Controllers\Scim\ScimUserController;
@@ -39,6 +40,15 @@ Route::post('/webhooks/paystack', [PaystackWebhookController::class, 'handle'])
 Route::post('/webhooks/flutterwave', [FlutterwaveWebhookController::class, 'handle'])
     ->middleware('throttle:inbound-webhook')
     ->name('api.webhooks.flutterwave');
+
+// Platform-revenue webhooks for tenant -> platform subscription payments.
+Route::post('/webhooks/platform/paystack', [PlatformPaymentWebhookController::class, 'paystack'])
+    ->middleware('throttle:inbound-webhook')
+    ->name('api.webhooks.platform.paystack');
+
+Route::post('/webhooks/platform/flutterwave', [PlatformPaymentWebhookController::class, 'flutterwave'])
+    ->middleware('throttle:inbound-webhook')
+    ->name('api.webhooks.platform.flutterwave');
 
 Route::post('/webhooks/termii/dsr', [TermiiWebhookController::class, 'handleDsr'])
     ->middleware('throttle:inbound-webhook')

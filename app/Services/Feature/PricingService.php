@@ -43,11 +43,12 @@ class PricingService
             ->first();
     }
 
-    public function priceForAddon(int $addonId, CarbonInterface $date, ?string $currency = 'NGN'): ?AddonPrice
+    public function priceForAddon(int $addonId, CarbonInterface $date, ?string $currency = 'NGN', string $interval = 'monthly'): ?AddonPrice
     {
         return AddonPrice::query()
             ->where('addon_id', $addonId)
             ->where('status', 'published')
+            ->where('interval', $interval)
             ->whereDate('effective_from', '<=', $date)
             ->where(function ($query) use ($date): void {
                 $query->whereNull('effective_until')->orWhereDate('effective_until', '>=', $date);

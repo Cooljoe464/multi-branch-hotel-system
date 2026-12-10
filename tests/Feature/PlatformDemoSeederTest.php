@@ -57,12 +57,17 @@ test('platform demo seeder gives every hotel branch a priced subscription, add-o
         ->and($pricedAddonItems($byCode['EGH-002']))->toBe(2)
         ->and($pricedAddonItems($byCode['CBR-002']))->toBe(1);
 
-    // Monthly branches are invoiced for the current month; the annual
-    // branch is not invoiced monthly.
+    // Every branch is invoiced for its current period: one month for the
+    // monthly branches, twelve months for the annual branch.
     expect(BillingInvoice::query()->where('branch_id', $byCode['EGH-001']->id)->count())->toBe(1)
         ->and(BillingInvoice::query()->where('branch_id', $byCode['CBR-002']->id)->count())->toBe(1)
-        ->and(BillingInvoice::query()->where('branch_id', $byCode['EGH-002']->id)->count())->toBe(0)
+        ->and(BillingInvoice::query()->where('branch_id', $byCode['EGH-002']->id)->count())->toBe(1)
         ->and((int) BillingInvoice::query()->where('branch_id', $byCode['EGH-001']->id)->value('total_minor'))->toBeGreaterThan(0);
+
+    $annualInvoice = BillingInvoice::query()->where('branch_id', $byCode['EGH-002']->id)->firstOrFail();
+
+    expect($annualInvoice->period_start->diffInMonths($annualInvoice->period_end))->toBeGreaterThanOrEqual(11)
+        ->and((int) $annualInvoice->total_minor)->toBeGreaterThan((int) BillingInvoice::query()->where('branch_id', $byCode['EGH-001']->id)->value('total_minor'));
 });
 
 test('platform demo seeder is idempotent', function () {

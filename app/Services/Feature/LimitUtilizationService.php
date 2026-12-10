@@ -7,6 +7,7 @@ use App\Models\ApiKeyDailyUsage;
 use App\Models\Branch;
 use App\Models\DoorLockGateway;
 use App\Models\Feature;
+use App\Models\Room;
 
 /**
  * Reports how much of a limit a tenant is using, so the console can show
@@ -63,7 +64,10 @@ class LimitUtilizationService
     private function used(int $tenantId, string $featureKey): int
     {
         return match ($featureKey) {
-            'limits.rooms.max', 'limits.properties.max' => $this->countBranches($tenantId),
+            'limits.rooms.max' => (int) Room::query()
+                ->whereHas('branch', fn ($query) => $query->where('tenant_id', $tenantId))
+                ->count(),
+            'limits.properties.max' => $this->countBranches($tenantId),
             'limits.wifi.nas.max' => (int) DoorLockGateway::query()->where('tenant_id', $tenantId)->count(),
             'limits.api.keys.max' => (int) ApiKey::query()->where('tenant_id', $tenantId)->count(),
             'limits.api.daily_calls' => (int) ApiKeyDailyUsage::query()

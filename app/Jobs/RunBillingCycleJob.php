@@ -77,6 +77,14 @@ class RunBillingCycleJob implements ShouldQueue
             return $subscription->trial_ends_at !== null && $subscription->trial_ends_at->lte(now());
         }
 
+        // Annual plans renew once per twelve-month period, so the daily sweep
+        // only invoices them when the open period has ended. Monthly plans are
+        // invoiced (idempotently) every day.
+        if ($subscription->billing_cycle === 'annual') {
+            return $subscription->current_period_ends_at === null
+                || $subscription->current_period_ends_at->isPast();
+        }
+
         return true;
     }
 }

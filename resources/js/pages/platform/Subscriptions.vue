@@ -55,10 +55,25 @@ interface ApprovalRow {
     created_at: string | null;
 }
 
+interface PaymentClaimRow {
+    id: number;
+    invoice_id: number;
+    invoice_number: string | null;
+    branch: string | null;
+    reference: string;
+    amount_minor: number;
+    currency: string;
+    invoice_total_minor: number | null;
+    paid_on: string | null;
+    note: string | null;
+    submitted_at: string | null;
+}
+
 const props = defineProps<{
     tenants: TenantRow[];
     openInvoices: OpenInvoice[];
     approvals?: ApprovalRow[];
+    paymentClaims?: PaymentClaimRow[];
     isGlobalAdmin?: boolean;
 }>();
 
@@ -109,6 +124,39 @@ function formatMinor(amountMinor: number, currency: string): string {
     return `${currency} ${(amountMinor / 100).toLocaleString(undefined, {
         minimumFractionDigits: 2,
     })}`;
+}
+
+const claimTarget = ref<PaymentClaimRow | null>(null);
+const claimAction = ref<'confirm' | 'reject'>('confirm');
+const claimReason = ref('');
+
+function openClaim(claim: PaymentClaimRow, action: 'confirm' | 'reject'): void {
+    claimTarget.value = claim;
+    claimAction.value = action;
+    claimReason.value =
+        action === 'confirm'
+            ? 'Bank transfer matched to invoice'
+            : 'Transfer could not be matched';
+}
+
+function submitClaimDecision(): void {
+    if (!claimTarget.value) {
+        return;
+    }
+
+    const url = `/platform/billing-claims/${claimTarget.value.id}/${claimAction.value}`;
+
+    router.post(
+        url,
+        { reason: claimReason.value },
+        {
+            preserveScroll: true,
+            onSuccess: () => {
+                claimTarget.value = null;
+                claimReason.value = '';
+            },
+        },
+    );
 }
 </script>
 
@@ -328,6 +376,84 @@ function formatMinor(amountMinor: number, currency: string): string {
                 </li>
             </ul>
         </ChartCard>
+
+        <ChartCard
+            title="Bank transfer claims"
+            subtitle="Tenant-reported transfers awaiting confirmation"
+            class="delay-200"
+        >
+            <p
+                v-if="!paymentClaims || paymentClaims.length === 0"
+                class="text-muted-foreground py-4 text-sm"
+            >
+                No claims awaiting review.
+            </p>
+            <ul v-else class="divide-border/60 divide-y">
+                <li
+                    v-for="claim in paymentClaims"
+                    :key="claim.id"
+                    class="flex flex-col justify-between gap-3 py-3 text-sm sm:flex-row sm:items-center"
+                >
+                    <div class="space-y-0.5">
+                        <p class="text-foreground font-medium tabular-nums">
+                            {{ claim.invoice_number }} · {{ claim.branch }} ·
+                            {{ formatMinor(claim.amount_minor, claim.currency) }}
+                        </p>
+                        <p class="text-muted-foreground text-xs">
+                            Ref {{ claim.reference }} · paid
+                            {{ claim.paid_on }}
+                            <span v-if="claim.note"> · {{ claim.note }}</span>
+                        </p>
+                    </div>
+                    <div class="flex gap-2">
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            @click="openClaim(claim, 'reject')"
+                        >
+                            Reject
+                        </Button>
+                        <Button size="sm" @click="openClaim(claim, 'confirm')">
+                            Confirm
+                        </Button>
+                    </div>
+                </li>
+            </ul>
+        </ChartCard>
+
+        <!-- Dialog: Review transfer claim -->
+        <Dialog
+            :open="claimTarget !== null"
+            @update:open="(val) => !val && (claimTarget = null)"
+        >
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle class="capitalize">
+                        {{ claimAction }} transfer claim
+                    </DialogTitle>
+                    <DialogDescription v-if="claimTarget">
+                        {{ claimTarget.invoice_number }} · Ref
+                        {{ claimTarget.reference }} ·
+                        {{ formatMinor(claimTarget.amount_minor, claimTarget.currency) }}
+                    </DialogDescription>
+                </DialogHeader>
+                <div class="grid gap-2">
+                    <Label for="claim-reason">Audit Reason</Label>
+                    <Input id="claim-reason" v-model="claimReason" required />
+                </div>
+                <DialogFooter>
+                    <Button variant="outline" @click="claimTarget = null">
+                        Cancel
+                    </Button>
+                    <Button
+                        :variant="claimAction === 'reject' ? 'destructive' : 'default'"
+                        @click="submitClaimDecision"
+                    >
+                        {{ claimAction === 'confirm' ? 'Confirm payment' : 'Reject claim' }}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
 
         <!-- Dialog: Record Payment -->
         <Dialog
