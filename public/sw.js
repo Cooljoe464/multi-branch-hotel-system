@@ -8,12 +8,19 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
     event.waitUntil(
-        caches.keys()
-            .then((names) => Promise.all(
-                names
-                    .filter((name) => name.startsWith('hospitality-os-shell-') && name !== CACHE)
-                    .map((name) => caches.delete(name)),
-            ))
+        caches
+            .keys()
+            .then((names) =>
+                Promise.all(
+                    names
+                        .filter(
+                            (name) =>
+                                name.startsWith('hospitality-os-shell-') &&
+                                name !== CACHE,
+                        )
+                        .map((name) => caches.delete(name)),
+                ),
+            )
             .then(() => self.clients.claim()),
     );
 });
@@ -21,17 +28,26 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('message', (event) => {
     if (event.data?.type === 'purge-offline-data') {
         event.waitUntil(
-            caches.keys().then((names) => Promise.all(
-                names
-                    .filter((name) => name.startsWith('hospitality-os-shell-'))
-                    .map((name) => caches.delete(name)),
-            )),
+            caches
+                .keys()
+                .then((names) =>
+                    Promise.all(
+                        names
+                            .filter((name) =>
+                                name.startsWith('hospitality-os-shell-'),
+                            )
+                            .map((name) => caches.delete(name)),
+                    ),
+                ),
         );
     }
 });
 
 self.addEventListener('fetch', (event) => {
-    if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) {
+    if (
+        event.request.method !== 'GET' ||
+        new URL(event.request.url).origin !== self.location.origin
+    ) {
         return;
     }
 
@@ -43,17 +59,25 @@ self.addEventListener('fetch', (event) => {
     }
 
     event.respondWith(
-        fetch(event.request).then((response) => {
-            if (response.ok && (isAppAsset || url.pathname === '/')) {
-                const copy = response.clone();
-                event.waitUntil(caches.open(CACHE).then((cache) => cache.put(event.request, copy)));
-            }
+        fetch(event.request)
+            .then((response) => {
+                if (response.ok && (isAppAsset || url.pathname === '/')) {
+                    const copy = response.clone();
+                    event.waitUntil(
+                        caches
+                            .open(CACHE)
+                            .then((cache) => cache.put(event.request, copy)),
+                    );
+                }
 
-            return response;
-        }).catch(async () => {
-            const cached = await caches.match(isAppNavigation ? '/' : event.request);
+                return response;
+            })
+            .catch(async () => {
+                const cached = await caches.match(
+                    isAppNavigation ? '/' : event.request,
+                );
 
-            return cached ?? Response.error();
-        }),
+                return cached ?? Response.error();
+            }),
     );
 });

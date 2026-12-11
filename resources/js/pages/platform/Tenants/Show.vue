@@ -202,7 +202,9 @@ function cancelScheduled(branch: BranchRow): void {
                 >
                     ← All hotels
                 </Link>
-                <h1 class="text-foreground mt-1 text-2xl font-bold tracking-tight">
+                <h1
+                    class="text-foreground mt-1 text-2xl font-bold tracking-tight"
+                >
                     {{ tenant.name }}
                 </h1>
                 <p class="text-muted-foreground mt-0.5 text-sm">
@@ -255,40 +257,63 @@ function cancelScheduled(branch: BranchRow): void {
                             </tr>
                         </thead>
                         <tbody class="divide-border/60 divide-y">
-                            <tr v-for="branch in tenant.branches" :key="branch.id">
+                            <tr
+                                v-for="branch in tenant.branches"
+                                :key="branch.id"
+                            >
                                 <td class="py-3 pr-4">
                                     <p class="text-foreground font-medium">
                                         {{ branch.name }}
                                     </p>
                                     <p class="text-muted-foreground text-xs">
                                         {{ branch.code }}
-                                        <span v-if="branch.city"> · {{ branch.city }}</span>
+                                        <span v-if="branch.city">
+                                            · {{ branch.city }}</span
+                                        >
                                     </p>
                                 </td>
                                 <td class="py-3 pr-4">
                                     <Badge variant="outline">
-                                        {{ branch.subscription?.status ?? 'not metered' }}
+                                        {{
+                                            branch.subscription?.status ??
+                                            'not metered'
+                                        }}
                                     </Badge>
                                 </td>
                                 <td class="text-muted-foreground py-3 pr-4">
                                     <p class="text-foreground font-medium">
-                                        {{ branch.subscription?.plan_name ?? '—' }}
+                                        {{
+                                            branch.subscription?.plan_name ??
+                                            '—'
+                                        }}
                                         <span
-                                            v-if="branch.subscription?.plan_version"
+                                            v-if="
+                                                branch.subscription
+                                                    ?.plan_version
+                                            "
                                             class="text-muted-foreground text-xs font-normal"
                                         >
-                                            v{{ branch.subscription.plan_version }}
+                                            v{{
+                                                branch.subscription.plan_version
+                                            }}
                                         </span>
                                     </p>
                                     <p class="text-xs tabular-nums">
                                         {{ planPriceLabel(branch) }}
                                     </p>
                                     <div
-                                        v-if="branch.subscription?.scheduled_plan_name"
+                                        v-if="
+                                            branch.subscription
+                                                ?.scheduled_plan_name
+                                        "
                                         class="flex flex-wrap items-center gap-1.5 pt-1 text-xs"
                                     >
                                         <Badge variant="secondary">
-                                            Scheduled: {{ branch.subscription.scheduled_plan_name }}
+                                            Scheduled:
+                                            {{
+                                                branch.subscription
+                                                    .scheduled_plan_name
+                                            }}
                                         </Badge>
                                         <button
                                             type="button"
@@ -312,7 +337,9 @@ function cancelScheduled(branch: BranchRow): void {
                                                 type="button"
                                                 class="text-destructive ml-1 hover:underline"
                                                 :aria-label="`Remove ${addon.name}`"
-                                                @click="removeAddon(branch, addon)"
+                                                @click="
+                                                    removeAddon(branch, addon)
+                                                "
                                             >
                                                 ×
                                             </button>
@@ -326,11 +353,20 @@ function cancelScheduled(branch: BranchRow): void {
                                     </div>
                                 </td>
                                 <td class="py-3 text-right">
-                                    <div class="flex flex-wrap justify-end gap-2">
-                                        <Button size="sm" variant="outline" @click="openPlan(branch)">
+                                    <div
+                                        class="flex flex-wrap justify-end gap-2"
+                                    >
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            @click="openPlan(branch)"
+                                        >
                                             Change plan
                                         </Button>
-                                        <Button size="sm" @click="openAddon(branch)">
+                                        <Button
+                                            size="sm"
+                                            @click="openAddon(branch)"
+                                        >
                                             Add add-on
                                         </Button>
                                     </div>
@@ -349,16 +385,23 @@ function cancelScheduled(branch: BranchRow): void {
                     >
                         <div class="flex items-start justify-between gap-2">
                             <div>
-                                <p class="text-foreground text-sm font-semibold">
+                                <p
+                                    class="text-foreground text-sm font-semibold"
+                                >
                                     {{ branch.name }}
                                 </p>
                                 <p class="text-muted-foreground text-xs">
-                                    {{ branch.subscription?.plan_name ?? 'No plan' }}
+                                    {{
+                                        branch.subscription?.plan_name ??
+                                        'No plan'
+                                    }}
                                     · {{ planPriceLabel(branch) }}
                                 </p>
                             </div>
                             <Badge variant="outline">
-                                {{ branch.subscription?.status ?? 'not metered' }}
+                                {{
+                                    branch.subscription?.status ?? 'not metered'
+                                }}
                             </Badge>
                         </div>
 
@@ -387,10 +430,19 @@ function cancelScheduled(branch: BranchRow): void {
                         </div>
 
                         <div class="flex gap-2">
-                            <Button size="sm" variant="outline" class="flex-1" @click="openPlan(branch)">
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                class="flex-1"
+                                @click="openPlan(branch)"
+                            >
                                 Change plan
                             </Button>
-                            <Button size="sm" class="flex-1" @click="openAddon(branch)">
+                            <Button
+                                size="sm"
+                                class="flex-1"
+                                @click="openAddon(branch)"
+                            >
                                 Add add-on
                             </Button>
                         </div>
@@ -406,7 +458,9 @@ function cancelScheduled(branch: BranchRow): void {
         >
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Change plan · {{ planTarget?.name }}</DialogTitle>
+                    <DialogTitle
+                        >Change plan · {{ planTarget?.name }}</DialogTitle
+                    >
                     <DialogDescription>
                         {{
                             isGlobalAdmin
@@ -425,7 +479,11 @@ function cancelScheduled(branch: BranchRow): void {
                             required
                         >
                             <option value="" disabled>Select a plan…</option>
-                            <option v-for="plan in plans" :key="plan.id" :value="plan.id">
+                            <option
+                                v-for="plan in plans"
+                                :key="plan.id"
+                                :value="plan.id"
+                            >
                                 {{ plan.name }}
                             </option>
                         </select>
@@ -438,19 +496,29 @@ function cancelScheduled(branch: BranchRow): void {
                             class="border-input bg-background text-foreground rounded-md border px-3 py-2 text-sm"
                         >
                             <option value="immediate">Immediate</option>
-                            <option value="end_of_cycle">End of billing cycle</option>
+                            <option value="end_of_cycle">
+                                End of billing cycle
+                            </option>
                         </select>
                     </div>
                     <div v-if="!isGlobalAdmin" class="grid gap-2">
-                        <Label for="branch-plan-approval">Approved Request</Label>
+                        <Label for="branch-plan-approval"
+                            >Approved Request</Label
+                        >
                         <select
                             id="branch-plan-approval"
                             v-model="planForm.approval_request_id"
                             class="border-input bg-background text-foreground rounded-md border px-3 py-2 text-sm"
                             required
                         >
-                            <option value="" disabled>Select an approved request…</option>
-                            <option v-for="app in approvals ?? []" :key="app.id" :value="app.id">
+                            <option value="" disabled>
+                                Select an approved request…
+                            </option>
+                            <option
+                                v-for="app in approvals ?? []"
+                                :key="app.id"
+                                :value="app.id"
+                            >
                                 #{{ app.id }} · {{ app.action }}
                             </option>
                         </select>
@@ -465,7 +533,11 @@ function cancelScheduled(branch: BranchRow): void {
                         />
                     </div>
                     <DialogFooter>
-                        <Button type="button" variant="outline" @click="planTarget = null">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            @click="planTarget = null"
+                        >
                             Cancel
                         </Button>
                         <Button
@@ -473,7 +545,8 @@ function cancelScheduled(branch: BranchRow): void {
                             :disabled="
                                 planForm.processing ||
                                 !planForm.plan_id ||
-                                (!isGlobalAdmin && !planForm.approval_request_id)
+                                (!isGlobalAdmin &&
+                                    !planForm.approval_request_id)
                             "
                         >
                             Save Plan
@@ -490,9 +563,12 @@ function cancelScheduled(branch: BranchRow): void {
         >
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Add add-on · {{ addonTarget?.name }}</DialogTitle>
+                    <DialogTitle
+                        >Add add-on · {{ addonTarget?.name }}</DialogTitle
+                    >
                     <DialogDescription>
-                        Add-ons are billed to this branch at its current billing cycle.
+                        Add-ons are billed to this branch at its current billing
+                        cycle.
                     </DialogDescription>
                 </DialogHeader>
                 <form class="space-y-4" @submit.prevent="submitAddon">
@@ -505,21 +581,33 @@ function cancelScheduled(branch: BranchRow): void {
                             required
                         >
                             <option value="" disabled>Select an add-on…</option>
-                            <option v-for="addon in addons" :key="addon.id" :value="addon.id">
+                            <option
+                                v-for="addon in addons"
+                                :key="addon.id"
+                                :value="addon.id"
+                            >
                                 {{ addon.name }}
                             </option>
                         </select>
                     </div>
                     <div v-if="!isGlobalAdmin" class="grid gap-2">
-                        <Label for="branch-addon-approval">Approved Request</Label>
+                        <Label for="branch-addon-approval"
+                            >Approved Request</Label
+                        >
                         <select
                             id="branch-addon-approval"
                             v-model="addonForm.approval_request_id"
                             class="border-input bg-background text-foreground rounded-md border px-3 py-2 text-sm"
                             required
                         >
-                            <option value="" disabled>Select an approved request…</option>
-                            <option v-for="app in approvals ?? []" :key="app.id" :value="app.id">
+                            <option value="" disabled>
+                                Select an approved request…
+                            </option>
+                            <option
+                                v-for="app in approvals ?? []"
+                                :key="app.id"
+                                :value="app.id"
+                            >
                                 #{{ app.id }} · {{ app.action }}
                             </option>
                         </select>
@@ -534,7 +622,11 @@ function cancelScheduled(branch: BranchRow): void {
                         />
                     </div>
                     <DialogFooter>
-                        <Button type="button" variant="outline" @click="addonTarget = null">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            @click="addonTarget = null"
+                        >
                             Cancel
                         </Button>
                         <Button
@@ -542,7 +634,8 @@ function cancelScheduled(branch: BranchRow): void {
                             :disabled="
                                 addonForm.processing ||
                                 !addonForm.addon_id ||
-                                (!isGlobalAdmin && !addonForm.approval_request_id)
+                                (!isGlobalAdmin &&
+                                    !addonForm.approval_request_id)
                             "
                         >
                             Add Add-on

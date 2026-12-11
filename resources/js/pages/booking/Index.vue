@@ -408,11 +408,17 @@ const searchAvailability = async () => {
 
             if (prefillAvailable) {
                 roomQuantities.value[prefillId] = 1;
-            } else if (totalSelectedRooms.value === 0 && result.room_types?.length > 0) {
+            } else if (
+                totalSelectedRooms.value === 0 &&
+                result.room_types?.length > 0
+            ) {
                 const first = result.room_types[0];
                 roomQuantities.value[first.room_type_id ?? first.id] = 1;
             }
-        } else if (totalSelectedRooms.value === 0 && result.room_types?.length > 0) {
+        } else if (
+            totalSelectedRooms.value === 0 &&
+            result.room_types?.length > 0
+        ) {
             // Default pick: 1 room of the first available room type if cart is empty
             const first = result.room_types[0];
             const id = first.room_type_id ?? first.id;

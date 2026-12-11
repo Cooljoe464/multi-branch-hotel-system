@@ -179,7 +179,7 @@ class Room extends Model
     public function icalExportUrlForChannel(IcalFeed $feed): string
     {
         return route('ical.feed', ['room' => $this->id, 'token' => (string) $this->ical_export_token])
-            .'?channel='.rawurlencode($feed->id);
+            .'?channel='.rawurlencode((string) $feed->id);
     }
 
     /**

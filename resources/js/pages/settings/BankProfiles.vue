@@ -239,7 +239,7 @@ const deleteItem = (bp: BankProfile) => {
                             ><Button
                                 type="submit"
                                 :disabled="form.processing"
-                            >{{ editing ? 'Save' : 'Create' }}</Button
+                                >{{ editing ? 'Save' : 'Create' }}</Button
                             >
                         </div></DialogFooter
                     >

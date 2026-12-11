@@ -92,7 +92,9 @@ const staleCount = computed(
                 <!-- Desktop Table -->
                 <div class="hidden overflow-x-auto md:block">
                     <table class="w-full text-left text-sm">
-                        <thead class="text-muted-foreground border-b text-xs uppercase">
+                        <thead
+                            class="text-muted-foreground border-b text-xs uppercase"
+                        >
                             <tr>
                                 <th class="py-2.5 pr-4 font-medium">Agent</th>
                                 <th class="py-2.5 pr-4 font-medium">Tenant</th>

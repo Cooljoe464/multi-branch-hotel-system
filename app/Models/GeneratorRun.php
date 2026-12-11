@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\GeneratorRunFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -39,6 +40,7 @@ use Illuminate\Support\Carbon;
 ])]
 class GeneratorRun extends Model
 {
+    /** @use HasFactory<GeneratorRunFactory> */
     use HasFactory;
 
     protected function casts(): array

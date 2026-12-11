@@ -57,7 +57,7 @@ class PlatformSubscriptionController extends Controller
                 ->get()
                 ->map(function (Tenant $tenant): array {
                     $subscriptions = $tenant->branches
-                        ->map(fn ($branch) => $branch->subscription)
+                        ->map(fn (Branch $branch): ?Subscription => $branch->subscription)
                         ->filter();
 
                     return [
@@ -65,7 +65,7 @@ class PlatformSubscriptionController extends Controller
                         'name' => $tenant->name,
                         'billing_email' => $tenant->billing_email,
                         'branches_count' => $tenant->branches->count(),
-                        'branches' => $tenant->branches->map(fn ($branch): array => [
+                        'branches' => $tenant->branches->map(fn (Branch $branch): array => [
                             'id' => $branch->id,
                             'name' => $branch->name,
                             'city' => $branch->city,
@@ -587,7 +587,7 @@ class PlatformSubscriptionController extends Controller
             metadata: ['approval_request_id' => $approval->id, 'decision_note' => $reason],
         );
 
-        Notification::route('mail', (string) ($approval->requestedBy()->first()?->email ?? ''))->notify(new OnboardingRejected($approval, (string) $reason, (string) ($approval->requestedBy()->first()?->email ?? '')));
+        Notification::route('mail', (string) ($approval->requestedBy()->first()->email ?? ''))->notify(new OnboardingRejected($approval, (string) $reason, (string) ($approval->requestedBy()->first()->email ?? '')));
 
         Inertia::flash('toast', ['type' => 'error', 'message' => 'Onboarding rejected. '.(string) $reason]);
 

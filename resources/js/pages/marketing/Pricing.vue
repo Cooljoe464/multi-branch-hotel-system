@@ -328,11 +328,19 @@ const columns: {
                         >
                             {{ addon.description }}
                         </p>
-                        <p class="text-ink mt-3 text-sm font-semibold tabular-nums">
+                        <p
+                            class="text-ink mt-3 text-sm font-semibold tabular-nums"
+                        >
                             {{
                                 interval === 'annual'
-                                    ? money(addon.annual_price_minor, addon.currency) + '/year'
-                                    : money(addon.monthly_price_minor, addon.currency) + '/month'
+                                    ? money(
+                                          addon.annual_price_minor,
+                                          addon.currency,
+                                      ) + '/year'
+                                    : money(
+                                          addon.monthly_price_minor,
+                                          addon.currency,
+                                      ) + '/month'
                             }}
                         </p>
                     </article>

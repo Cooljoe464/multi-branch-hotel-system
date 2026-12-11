@@ -55,6 +55,16 @@ it('generates the TypeScript SDK client from the OpenAPI document', function () 
     expect(File::exists($directory.'/client.ts'))->toBeTrue();
     expect(File::exists($directory.'/package.json'))->toBeTrue();
 
+    // Regression: generated SDK must not contain double-default commas ('= {},,')
+    $generated = file_get_contents($directory.'/client.ts');
+    expect($generated)->not->toContain('= {},,');
+    // An operation without required params should have single default
+    expect($generated)->toContain('    params: ApiConflictsIndexParams = {},');
+    // package.json main/types should re-export from index
+    $pkg = json_decode(file_get_contents($directory.'/package.json'), true);
+    expect($pkg['main'])->toBe('./index.ts');
+    expect($pkg['types'])->toBe('./index.ts');
+
     File::deleteDirectory($directory);
 });
 

@@ -153,7 +153,7 @@ class InviteController extends Controller
             'id' => $invite->id,
             'token' => $invite->token,
             'email' => $invite->email,
-            'branch' => $invite->branch?->name ?? null,
+            'branch' => $invite->branch->name ?? null,
             'role' => $invite->role,
             'status' => $invite->status,
             'expires_at' => $invite->expires_at?->toIso8601String(),

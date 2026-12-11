@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\LinenDiscardFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -36,6 +37,7 @@ use Illuminate\Support\Carbon;
 ])]
 class LinenDiscard extends Model
 {
+    /** @use HasFactory<LinenDiscardFactory> */
     use HasFactory;
 
     protected function casts(): array

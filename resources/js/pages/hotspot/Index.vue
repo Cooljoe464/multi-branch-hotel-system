@@ -40,8 +40,7 @@ const form = useForm({
     device_limit: 2,
 });
 
-const save = () =>
-    form.post(`/branches/${props.branch.id}/hotspot/tiers`);
+const save = () => form.post(`/branches/${props.branch.id}/hotspot/tiers`);
 const download = () => {
     window.location.href = `/branches/${props.branch.id}/hotspot/export`;
 };

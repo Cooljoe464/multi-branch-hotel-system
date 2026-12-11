@@ -223,7 +223,7 @@ class CalendarSyncController extends Controller
             return 'Unknown room';
         }
 
-        return ($room->roomType?->name ?? 'Property').' #'.$room->number;
+        return ($room->roomType->name ?? 'Property').' #'.$room->number;
     }
 
     private function ensureFeedInBranch(IcalFeed $feed, User $user): void

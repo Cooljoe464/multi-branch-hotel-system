@@ -33,8 +33,8 @@ class OpenApiSdk extends Command
             'version' => '1.0.0',
             'description' => 'TypeScript client generated from the HospitalityOS OpenAPI snapshot.',
             'type' => 'module',
-            'main' => './client.ts',
-            'types' => './client.ts',
+            'main' => './index.ts',
+            'types' => './index.ts',
             'scripts' => [
                 'generate' => 'php artisan openapi:sdk',
             ],

@@ -78,7 +78,7 @@ function exportCsv(): void {
             <div
                 v-for="row in summary.mrr"
                 :key="row.currency"
-                class="border-border/60 bg-card/95 animate-in fade-in slide-in-from-bottom-2 rounded-xl border p-5 shadow-xs backdrop-blur-md fill-mode-both delay-75"
+                class="border-border/60 bg-card/95 animate-in fade-in slide-in-from-bottom-2 fill-mode-both rounded-xl border p-5 shadow-xs backdrop-blur-md delay-75"
             >
                 <p
                     class="text-muted-foreground text-xs font-medium tracking-wide uppercase"
@@ -93,7 +93,7 @@ function exportCsv(): void {
             </div>
 
             <div
-                class="border-border/60 bg-card/95 animate-in fade-in slide-in-from-bottom-2 rounded-xl border p-5 shadow-xs backdrop-blur-md fill-mode-both delay-100"
+                class="border-border/60 bg-card/95 animate-in fade-in slide-in-from-bottom-2 fill-mode-both rounded-xl border p-5 shadow-xs backdrop-blur-md delay-100"
             >
                 <p
                     class="text-muted-foreground text-xs font-medium tracking-wide uppercase"
@@ -111,7 +111,7 @@ function exportCsv(): void {
             </div>
 
             <div
-                class="border-border/60 bg-card/95 animate-in fade-in slide-in-from-bottom-2 rounded-xl border p-5 shadow-xs backdrop-blur-md fill-mode-both delay-150"
+                class="border-border/60 bg-card/95 animate-in fade-in slide-in-from-bottom-2 fill-mode-both rounded-xl border p-5 shadow-xs backdrop-blur-md delay-150"
             >
                 <p
                     class="text-muted-foreground text-xs font-medium tracking-wide uppercase"
@@ -126,7 +126,7 @@ function exportCsv(): void {
             </div>
 
             <div
-                class="border-border/60 bg-card/95 animate-in fade-in slide-in-from-bottom-2 rounded-xl border p-5 shadow-xs backdrop-blur-md fill-mode-both delay-200"
+                class="border-border/60 bg-card/95 animate-in fade-in slide-in-from-bottom-2 fill-mode-both rounded-xl border p-5 shadow-xs backdrop-blur-md delay-200"
             >
                 <p
                     class="text-muted-foreground text-xs font-medium tracking-wide uppercase"
@@ -147,9 +147,7 @@ function exportCsv(): void {
             class="delay-200"
         >
             <div class="grid gap-4 pt-1 sm:grid-cols-2">
-                <div
-                    class="border-border/50 bg-muted/30 rounded-xl border p-4"
-                >
+                <div class="border-border/50 bg-muted/30 rounded-xl border p-4">
                     <p
                         class="text-muted-foreground text-xs font-medium uppercase"
                     >
@@ -163,9 +161,7 @@ function exportCsv(): void {
                         }}
                     </p>
                 </div>
-                <div
-                    class="border-border/50 bg-muted/30 rounded-xl border p-4"
-                >
+                <div class="border-border/50 bg-muted/30 rounded-xl border p-4">
                     <p
                         class="text-muted-foreground text-xs font-medium uppercase"
                     >

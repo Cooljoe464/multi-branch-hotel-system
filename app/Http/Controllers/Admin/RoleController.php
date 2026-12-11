@@ -215,7 +215,7 @@ class RoleController extends Controller
             return;
         }
 
-        $tenantId = $actor->currentBranch?->tenant_id ?? $actor->defaultBranch()?->tenant_id;
+        $tenantId = $actor->currentBranch->tenant_id ?? $actor->defaultBranch()?->tenant_id;
         $roleTenantId = $role->getAttribute('tenant_id');
 
         abort_unless(

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\SpaServiceFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -32,6 +33,7 @@ use Illuminate\Support\Carbon;
 ])]
 class SpaService extends Model
 {
+    /** @use HasFactory<SpaServiceFactory> */
     use HasFactory;
 
     protected function casts(): array

@@ -97,8 +97,7 @@ const sparklinePaths = computed(() => {
 
     const points = values.map((v, i) => {
         const x = (i / (values.length - 1)) * (width - pad * 2) + pad;
-        const y =
-            height - pad - ((v - min) / range) * (height - pad * 2);
+        const y = height - pad - ((v - min) / range) * (height - pad * 2);
         return { x: Number(x.toFixed(2)), y: Number(y.toFixed(2)) };
     });
 
@@ -115,7 +114,7 @@ const sparklinePaths = computed(() => {
     <Card
         :class="
             cn(
-                'border-border/60 bg-card/95 animate-in fade-in slide-in-from-bottom-2 flex h-full flex-col justify-between gap-2 py-4 shadow-xs backdrop-blur-md transition-all duration-200 fill-mode-both hover:scale-[1.015] hover:shadow-md',
+                'border-border/60 bg-card/95 animate-in fade-in slide-in-from-bottom-2 fill-mode-both flex h-full flex-col justify-between gap-2 py-4 shadow-xs backdrop-blur-md transition-all duration-200 hover:scale-[1.015] hover:shadow-md',
                 props.class,
             )
         "
@@ -123,7 +122,9 @@ const sparklinePaths = computed(() => {
         <CardHeader
             class="flex flex-row items-center justify-between space-y-0 px-5 pb-1"
         >
-            <CardTitle class="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+            <CardTitle
+                class="text-muted-foreground text-xs font-medium tracking-wide uppercase"
+            >
                 {{ title }}
             </CardTitle>
             <div

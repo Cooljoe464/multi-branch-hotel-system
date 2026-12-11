@@ -20,14 +20,14 @@ multi-tenant isolation.
 
 ## Remaining Roadmap
 
-| Phase | Focus | Status |
-| :--- | :--- | :--- |
-| Phase 1–4 | Infrastructure, driver seam, intent engine | Completed ✅ |
-| Phase 5 | Go-live readiness (Meta onboarding) | Active (pending keys) |
-| Phase 6.1 | Multi-provider AI adapter & consent/opt-out | Pending |
-| Phase 6.2 | Delivery hardening & agent-suggested replies | Pending |
-| Phase 6.2.1 | SaaS-specific concierge requirements (refined) | Pending |
-| Phase 6.3 | Go-live / production launch | Pending |
+| Phase       | Focus                                          | Status                |
+| :---------- | :--------------------------------------------- | :-------------------- |
+| Phase 1–4   | Infrastructure, driver seam, intent engine     | Completed ✅          |
+| Phase 5     | Go-live readiness (Meta onboarding)            | Active (pending keys) |
+| Phase 6.1   | Multi-provider AI adapter & consent/opt-out    | Pending               |
+| Phase 6.2   | Delivery hardening & agent-suggested replies   | Pending               |
+| Phase 6.2.1 | SaaS-specific concierge requirements (refined) | Pending               |
+| Phase 6.3   | Go-live / production launch                    | Pending               |
 
 ## Refined SaaS Requirements for the WhatsApp Concierge
 
@@ -57,9 +57,9 @@ multi-tenant isolation.
 ### 4. SaaS Analytics (Tenant Reporting)
 
 - Concierge ROI reporting per tenant:
-  - Deflection rate (AI answers without staff intervention).
-  - Revenue impact (bookings/upsells originating from WhatsApp threads).
-  - Sentiment score trends.
+    - Deflection rate (AI answers without staff intervention).
+    - Revenue impact (bookings/upsells originating from WhatsApp threads).
+    - Sentiment score trends.
 
 ### 5. Security & Compliance
 

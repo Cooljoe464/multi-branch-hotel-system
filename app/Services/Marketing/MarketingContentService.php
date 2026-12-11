@@ -78,8 +78,8 @@ class MarketingContentService
             ->map(function (Addon $addon) use ($discount): array {
                 $monthly = $addon->prices->firstWhere('interval', 'monthly');
                 $annual = $addon->prices->firstWhere('interval', 'annual');
-                $monthlyMinor = (int) ($monthly?->amount_minor ?? 0);
-                $annualMinor = (int) ($annual?->amount_minor
+                $monthlyMinor = (int) ($monthly->amount_minor ?? 0);
+                $annualMinor = (int) ($annual->amount_minor
                     ?? round($monthlyMinor * 12 * (1 - $discount / 100)));
 
                 return [
@@ -88,7 +88,7 @@ class MarketingContentService
                     'description' => $addon->description,
                     'monthly_price_minor' => $monthlyMinor,
                     'annual_price_minor' => $annualMinor,
-                    'currency' => (string) ($monthly?->currency ?? $annual?->currency ?? 'NGN'),
+                    'currency' => (string) ($monthly->currency ?? $annual->currency ?? 'NGN'),
                 ];
             })
             ->values()
@@ -122,7 +122,10 @@ class MarketingContentService
         }
 
         $today = Carbon::today()->toDateString();
-        $marketingByKey = collect(config('marketing.plans', []))->keyBy('key');
+
+        /** @var list<array<string, mixed>> $configuredPlans */
+        $configuredPlans = config('marketing.plans', []);
+        $marketingByKey = collect($configuredPlans)->keyBy('key');
         $plans = [];
 
         foreach ($dbPlans as $plan) {
@@ -137,8 +140,8 @@ class MarketingContentService
                 ? $this->effectivePrice($publishedVersion, 'annual', $today)
                 : null;
 
-            $monthly = $monthlyPrice?->amount_minor ?? (int) $plan->monthly_price_minor;
-            $annual = $annualPrice?->amount_minor
+            $monthly = $monthlyPrice->amount_minor ?? (int) $plan->monthly_price_minor;
+            $annual = $annualPrice->amount_minor
                 ?? ($plan->annual_price_minor !== null && (int) $plan->annual_price_minor > 0
                     ? (int) $plan->annual_price_minor
                     : ($monthly > 0 ? (int) round($monthly * 12 * (1 - ($discount / 100))) : 0));
@@ -149,7 +152,7 @@ class MarketingContentService
                 'monthly_price_minor' => $monthly,
                 'annual_price_minor' => $annual,
                 'annual_monthly_equivalent_minor' => $annual > 0 ? (int) round($annual / 12) : 0,
-                'currency' => $monthlyPrice?->currency ?? $annualPrice?->currency ?? $plan->currency ?? 'NGN',
+                'currency' => $monthlyPrice->currency ?? $annualPrice->currency ?? $plan->currency ?? 'NGN',
                 'description' => $plan->description ?: ($fallback['description'] ?? ''),
                 'highlights' => is_array($plan->highlights) && count($plan->highlights) > 0
                     ? $plan->highlights

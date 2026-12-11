@@ -36,7 +36,7 @@ class SyncIcalFeeds extends Command
 
         $failed = 0;
         foreach ($feeds as $feed) {
-            $label = sprintf('%s → %s', $feed->name, $feed->room?->roomType?->name ?? $feed->room_id);
+            $label = sprintf('%s → %s', $feed->name, $feed->room?->roomType->name ?? $feed->room_id);
 
             if ($sync->syncFeed($feed)) {
                 $this->line("<info>✓</info> {$label}: {$feed->events_count} event(s)");

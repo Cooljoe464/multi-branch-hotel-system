@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Schema;
  */
 class PlatformMetricsService
 {
+    /** @return array<string, int> */
     public function tenantCountsByStatus(): array
     {
         if (! Schema::hasTable('tenants')) {

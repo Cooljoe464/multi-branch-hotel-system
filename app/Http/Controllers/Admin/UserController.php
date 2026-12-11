@@ -38,9 +38,9 @@ class UserController extends Controller
                     'scope_type' => $assignment->scope_type->value,
                     'tenant_id' => $assignment->tenant_id,
                     'branch_id' => $assignment->branch_id,
-                ])->values(),
+                ])->values()->all(),
                 'current_branch' => $user->currentBranch?->only('id', 'name'),
-                'branch_ids' => $user->branches->pluck('id'),
+                'branch_ids' => $user->branches->pluck('id')->values()->all(),
                 'default_branch_id' => $user->defaultBranch()?->id,
                 'last_login_at' => $user->last_login_at?->toISOString(),
             ];

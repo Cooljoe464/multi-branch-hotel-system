@@ -590,7 +590,7 @@ class GenerateApiDocs extends Command
         preg_match_all('/\{([\w-]+)\}/', $uri, $matches);
         $pathKeys = array_map(
             fn (string $key): string => self::sdkCamelCase($key),
-            $matches[1] ?? [],
+            $matches[1],
         );
 
         $paramFields = [];
@@ -635,7 +635,7 @@ class GenerateApiDocs extends Command
         $block[] = 'type '.$responseType.' = Record<string, unknown>;';
         $block[] = '';
         $block[] = 'export const '.$functionName.' = async (';
-        $default = $hasRequiredParams ? '' : ' = {},';
+        $default = $hasRequiredParams ? '' : ' = {}';
         $block[] = '    params: '.$paramsType.$default.',';
         $block[] = '    options: ClientOptions = {},';
         $block[] = '): Promise<'.$responseType.'> => {';
@@ -683,7 +683,7 @@ class GenerateApiDocs extends Command
             '    idempotencyKey?: string;',
             '}',
             '',
-            'const buildQueryString = (params: Record<string, unknown>, excluded: string[] = []): string => {',
+            'const buildQueryString = (params: object, excluded: string[] = []): string => {',
             '    const search = new URLSearchParams();',
             '',
             '    for (const [key, value] of Object.entries(params)) {',
@@ -703,8 +703,8 @@ class GenerateApiDocs extends Command
             '    return queryString === "" ? "" : `?${queryString}`;',
             '};',
             '',
-            'const buildPath = (path: string, params: Record<string, unknown>): string =>',
-            '    path.replace(/\{([\w-]+)\}/g, (match, key: string) => encodeURIComponent(String(params[key] ?? "")));',
+            'const buildPath = (path: string, params: object): string =>',
+            '    path.replace(/\{([\w-]+)\}/g, (match, key: string) => encodeURIComponent(String((params as Record<string, unknown>)[key] ?? "") as string));',
         ]);
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\UtilityMeterFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -30,6 +31,7 @@ use Illuminate\Support\Carbon;
 ])]
 class UtilityMeter extends Model
 {
+    /** @use HasFactory<UtilityMeterFactory> */
     use HasFactory;
 
     protected function casts(): array

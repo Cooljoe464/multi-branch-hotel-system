@@ -143,8 +143,12 @@ watch(resolvedAppearance, () => {
             </span>
         </template>
 
-        <div class="flex h-full flex-col items-center justify-between gap-4 pt-2">
-            <div class="flex w-full max-w-[300px] flex-1 items-center justify-center">
+        <div
+            class="flex h-full flex-col items-center justify-between gap-4 pt-2"
+        >
+            <div
+                class="flex w-full max-w-[300px] flex-1 items-center justify-center"
+            >
                 <VueApexCharts
                     :key="chartKey"
                     type="radialBar"
@@ -159,13 +163,17 @@ watch(resolvedAppearance, () => {
             >
                 <div class="px-3 py-2.5">
                     <p class="text-muted-foreground text-[11px]">Current</p>
-                    <p class="text-foreground text-sm font-semibold tabular-nums">
+                    <p
+                        class="text-foreground text-sm font-semibold tabular-nums"
+                    >
                         {{ clampedOccupancy.toFixed(1) }}%
                     </p>
                 </div>
                 <div class="px-3 py-2.5">
                     <p class="text-muted-foreground text-[11px]">Target</p>
-                    <p class="text-foreground text-sm font-semibold tabular-nums">
+                    <p
+                        class="text-foreground text-sm font-semibold tabular-nums"
+                    >
                         {{ targetPct }}%
                     </p>
                 </div>
@@ -173,7 +181,9 @@ watch(resolvedAppearance, () => {
                     <p class="text-muted-foreground text-[11px]">
                         {{ totalRooms ? 'Occupied' : 'Status' }}
                     </p>
-                    <p class="text-foreground text-sm font-semibold tabular-nums">
+                    <p
+                        class="text-foreground text-sm font-semibold tabular-nums"
+                    >
                         <template v-if="totalRooms">
                             {{ occupiedRooms ?? 0 }}/{{ totalRooms }}
                         </template>

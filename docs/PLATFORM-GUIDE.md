@@ -186,7 +186,7 @@ View at **Audit Flags** in the sidebar.
 
 ### Door Lock Integration
 
-Supports Assa Abloy, Salto, Dormakaba, and Duowin providers. Duowin requires a local Node.js bridge (`duowin-bridge/server.js`) for serial port card encoding.
+Supports Assa Abloy, Salto, Dormakaba, and Duowin providers. Duowin requires a local Node.js bridge (`../lock-bridge`) for serial port card encoding.
 
 ### Hotspot (Guest Wi-Fi)
 

@@ -13,6 +13,7 @@ class EntitlementExplainer
 {
     /**
      * @param  array{allowed: bool, source: string, feature_type: string, limit: int|null, reason: string|null}  $resolution
+     * @return array{allowed: bool, feature_key: string, source: string, reason: string|null, limit: int|null, message: string, next_step?: string}
      */
     public function explain(Tenant $tenant, string $featureKey, array $resolution): array
     {

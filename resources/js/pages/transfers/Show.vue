@@ -51,8 +51,7 @@ const receiveForm = useForm();
 
 const approve = () =>
     approveForm.post(`/transfers/${props.transfer.id}/approve`);
-const ship = () =>
-    shipForm.post(`/transfers/${props.transfer.id}/ship`);
+const ship = () => shipForm.post(`/transfers/${props.transfer.id}/ship`);
 const receive = () =>
     receiveForm.post(`/transfers/${props.transfer.id}/receive`);
 import { formatCurrency, getCurrencySymbol } from '@/lib/format';

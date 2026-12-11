@@ -36,7 +36,8 @@ const runExport = () => {
     exportForm.business_date = businessDate.value;
     exportForm.post('/analytics/warehouse/exports');
 };
-const verify = (id: number) => verifyForm.post(`/analytics/warehouse/manifests/${id}/verify`);
+const verify = (id: number) =>
+    verifyForm.post(`/analytics/warehouse/manifests/${id}/verify`);
 
 const statusClass = (status: string) =>
     status === 'ready'

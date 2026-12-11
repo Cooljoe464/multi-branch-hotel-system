@@ -104,8 +104,7 @@ const chartOptions = computed(() => {
                             label: 'Total Rooms',
                             fontSize: '11px',
                             color: textColor,
-                            formatter: () =>
-                                totalRooms.value.toLocaleString(),
+                            formatter: () => totalRooms.value.toLocaleString(),
                         },
                     },
                 },
@@ -152,7 +151,9 @@ watch(resolvedAppearance, () => {
             </span>
         </template>
 
-        <div class="flex h-full flex-col items-center justify-between gap-4 pt-1">
+        <div
+            class="flex h-full flex-col items-center justify-between gap-4 pt-1"
+        >
             <div class="w-full max-w-[215px]">
                 <VueApexCharts
                     :key="chartKey"

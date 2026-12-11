@@ -50,7 +50,9 @@ function submit() {
 const deactivateForm = useForm();
 
 function deactivate(id: number) {
-    deactivateForm.post(`/branches/${props.branch.id}/tax-profiles/${id}/deactivate`);
+    deactivateForm.post(
+        `/branches/${props.branch.id}/tax-profiles/${id}/deactivate`,
+    );
 }
 </script>
 

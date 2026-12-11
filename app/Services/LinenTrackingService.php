@@ -43,7 +43,7 @@ class LinenTrackingService
                 ->whereDate('dispatched_at', now()->toDateString())
                 ->count();
 
-            $batchNumber = 'LB-'.now()->format('Ymd').'-'.str_pad($todayCount + 1, 3, '0', STR_PAD_LEFT);
+            $batchNumber = 'LB-'.now()->format('Ymd').'-'.str_pad((string) ($todayCount + 1), 3, '0', STR_PAD_LEFT);
 
             return LaundryBatch::create([
                 'branch_id' => $branch->id,

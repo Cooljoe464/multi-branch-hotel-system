@@ -74,9 +74,11 @@ const toggleFeed = (id: number, is_active: boolean) => {
     toggleForm.put(`/calendar-sync/feeds/${id}`);
 };
 
-const syncFeed = (id: number) => actionForm.post(`/calendar-sync/feeds/${id}/sync`);
+const syncFeed = (id: number) =>
+    actionForm.post(`/calendar-sync/feeds/${id}/sync`);
 const syncAll = () => actionForm.post('/calendar-sync/sync-all');
-const regenerateToken = (id: number) => actionForm.post(`/calendar-sync/rooms/${id}/regenerate-token`);
+const regenerateToken = (id: number) =>
+    actionForm.post(`/calendar-sync/rooms/${id}/regenerate-token`);
 </script>
 
 <template>
@@ -85,7 +87,8 @@ const regenerateToken = (id: number) => actionForm.post(`/calendar-sync/rooms/${
         <div>
             <h1 class="text-2xl font-semibold">Calendar Sync</h1>
             <p class="text-muted-foreground text-sm">
-                Connect OTA iCal feeds per room and copy the per-room export links to channel calendar settings.
+                Connect OTA iCal feeds per room and copy the per-room export
+                links to channel calendar settings.
             </p>
         </div>
 
@@ -93,14 +96,34 @@ const regenerateToken = (id: number) => actionForm.post(`/calendar-sync/rooms/${
             <div class="rounded-lg border p-4">
                 <h2 class="mb-4 text-lg font-semibold">Add OTA feed</h2>
                 <form class="space-y-3" @submit.prevent="addFeed">
-                    <select v-model="feedForm.room_id" class="w-full rounded-md border p-2" required>
+                    <select
+                        v-model="feedForm.room_id"
+                        class="w-full rounded-md border p-2"
+                        required
+                    >
                         <option :value="''" disabled>Select a room</option>
-                        <option v-for="room in rooms" :key="room.id" :value="room.id">
+                        <option
+                            v-for="room in rooms"
+                            :key="room.id"
+                            :value="room.id"
+                        >
                             {{ room.label }}
                         </option>
                     </select>
-                    <input v-model="feedForm.name" type="text" placeholder="Feed name" class="w-full rounded-md border p-2" required />
-                    <input v-model="feedForm.url" type="url" placeholder="https://.../calendar.ics" class="w-full rounded-md border p-2" required />
+                    <input
+                        v-model="feedForm.name"
+                        type="text"
+                        placeholder="Feed name"
+                        class="w-full rounded-md border p-2"
+                        required
+                    />
+                    <input
+                        v-model="feedForm.url"
+                        type="url"
+                        placeholder="https://.../calendar.ics"
+                        class="w-full rounded-md border p-2"
+                        required
+                    />
                     <Button type="submit">Add feed</Button>
                 </form>
             </div>
@@ -110,7 +133,9 @@ const regenerateToken = (id: number) => actionForm.post(`/calendar-sync/rooms/${
                 <ul class="space-y-2">
                     <li v-for="room in rooms" :key="room.id">
                         <span class="font-medium">{{ room.label }}</span>
-                        <div class="text-muted-foreground truncate text-xs">{{ room.export_url }}</div>
+                        <div class="text-muted-foreground truncate text-xs">
+                            {{ room.export_url }}
+                        </div>
                     </li>
                 </ul>
             </div>
@@ -133,14 +158,36 @@ const regenerateToken = (id: number) => actionForm.post(`/calendar-sync/rooms/${
                         <td>{{ feed.name }}</td>
                         <td>{{ feed.room_id }}</td>
                         <td>
-                            <Badge :variant="feed.is_active ? 'default' : 'outline'">
+                            <Badge
+                                :variant="
+                                    feed.is_active ? 'default' : 'outline'
+                                "
+                            >
                                 {{ feed.is_active ? 'Active' : 'Paused' }}
                             </Badge>
                         </td>
-                        <td>{{ feed.last_synced_at ? new Date(feed.last_synced_at).toLocaleString() : 'Never' }}</td>
+                        <td>
+                            {{
+                                feed.last_synced_at
+                                    ? new Date(
+                                          feed.last_synced_at,
+                                      ).toLocaleString()
+                                    : 'Never'
+                            }}
+                        </td>
                         <td class="text-right">
-                            <Button variant="outline" size="sm" @click="syncFeed(feed.id)">Sync</Button>
-                            <Button variant="outline" size="sm" @click="toggleFeed(feed.id, feed.is_active)">Toggle</Button>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                @click="syncFeed(feed.id)"
+                                >Sync</Button
+                            >
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                @click="toggleFeed(feed.id, feed.is_active)"
+                                >Toggle</Button
+                            >
                         </td>
                     </tr>
                 </tbody>
@@ -149,8 +196,12 @@ const regenerateToken = (id: number) => actionForm.post(`/calendar-sync/rooms/${
 
         <div class="rounded-lg border p-4">
             <div class="mb-4 flex items-center justify-between">
-                <h2 class="text-lg font-semibold">Blocked dates (imported events)</h2>
-                <Button variant="outline" size="sm" @click="syncAll">Sync all</Button>
+                <h2 class="text-lg font-semibold">
+                    Blocked dates (imported events)
+                </h2>
+                <Button variant="outline" size="sm" @click="syncAll"
+                    >Sync all</Button
+                >
             </div>
             <table class="w-full text-sm">
                 <thead>
@@ -177,10 +228,14 @@ const regenerateToken = (id: number) => actionForm.post(`/calendar-sync/rooms/${
         </div>
 
         <div v-if="conflicts.length" class="rounded-lg border p-4">
-            <h2 class="mb-2 text-lg font-semibold">Double bookings (imported blocks overlap bookings)</h2>
+            <h2 class="mb-2 text-lg font-semibold">
+                Double bookings (imported blocks overlap bookings)
+            </h2>
             <ul class="text-sm">
                 <li v-for="(conflict, index) in conflicts" :key="index">
-                    Room type {{ conflict.room_type_id }}, {{ conflict.date }}: sold {{ conflict.sold }}, blocked {{ conflict.blocked }}, total {{ conflict.total_rooms }}
+                    Room type {{ conflict.room_type_id }}, {{ conflict.date }}:
+                    sold {{ conflict.sold }}, blocked {{ conflict.blocked }},
+                    total {{ conflict.total_rooms }}
                 </li>
             </ul>
         </div>

@@ -54,10 +54,14 @@ function toggleModule(mod: SelectorModule, checked: boolean): void {
             :key="mod.id"
             class="border-border/60 space-y-2 rounded-xl border p-3.5"
         >
-            <label class="flex cursor-pointer items-center gap-2.5 text-sm font-semibold">
+            <label
+                class="flex cursor-pointer items-center gap-2.5 text-sm font-semibold"
+            >
                 <Checkbox
                     :model-value="isModuleAllSelected(mod)"
-                    @update:model-value="(val) => toggleModule(mod, Boolean(val))"
+                    @update:model-value="
+                        (val) => toggleModule(mod, Boolean(val))
+                    "
                 />
                 <span class="text-foreground">{{ mod.name }}</span>
             </label>
@@ -76,7 +80,8 @@ function toggleModule(mod: SelectorModule, checked: boolean): void {
                             @update:model-value="
                                 (val) => {
                                     if (selections[feat.key]) {
-                                        selections[feat.key].enabled = Boolean(val);
+                                        selections[feat.key].enabled =
+                                            Boolean(val);
                                     }
                                 }
                             "

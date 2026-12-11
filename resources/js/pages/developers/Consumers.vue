@@ -235,10 +235,7 @@ const statusClass = (status: string) =>
                     <BookOpen class="h-4 w-4" />
                     <span>API Docs</span>
                 </Link>
-                <Button
-                    variant="outline"
-                    @click="showWebsiteModal = true"
-                >
+                <Button variant="outline" @click="showWebsiteModal = true">
                     <Globe class="mr-1.5 h-4 w-4" />
                     1-Click Website Integration
                 </Button>
@@ -597,7 +594,9 @@ const statusClass = (status: string) =>
                         </select>
                     </div>
                     <div class="grid gap-2">
-                        <Label for="website-name">Website Name (optional)</Label>
+                        <Label for="website-name"
+                            >Website Name (optional)</Label
+                        >
                         <Input
                             id="website-name"
                             v-model="websiteForm.website_name"
@@ -626,8 +625,7 @@ const statusClass = (status: string) =>
                         <Button
                             type="submit"
                             :disabled="
-                                websiteForm.processing ||
-                                !websiteForm.branch_id
+                                websiteForm.processing || !websiteForm.branch_id
                             "
                         >
                             Provision Website Integration

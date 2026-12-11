@@ -177,7 +177,8 @@ function initFeatureSelections(
             const current = existingMap.get(feat.key);
             target[feat.key] = {
                 enabled: current !== undefined,
-                value_type: feat.feature_type === 'boolean' ? 'boolean' : 'integer',
+                value_type:
+                    feat.feature_type === 'boolean' ? 'boolean' : 'integer',
                 value:
                     current?.value ??
                     (feat.feature_type === 'boolean' ? 'true' : '1'),
@@ -191,8 +192,7 @@ function serializeFeatureSelections(
 ): Array<{ entitlement_key: string; value_type: string; value: string }> {
     return Object.entries(target)
         .filter(
-            ([key, state]) =>
-                state.enabled && planFeatureKeys.value.has(key),
+            ([key, state]) => state.enabled && planFeatureKeys.value.has(key),
         )
         .map(([entitlement_key, state]) => ({
             entitlement_key,
@@ -262,7 +262,8 @@ function latestPublishedPrice(
     // Rows arrive sorted by effective_from descending from the server.
     return (
         prices.find(
-            (price) => price.interval === interval && price.status === 'published',
+            (price) =>
+                price.interval === interval && price.status === 'published',
         ) ??
         prices.find((price) => price.interval === interval) ??
         null
@@ -743,10 +744,14 @@ function submitRequestApproval(): void {
 
 const reviewApprovalForm = useForm({ note: '' });
 function approvePending(approval: PendingApprovalRow): void {
-    reviewApprovalForm.post(`/platform/catalog/approvals/${approval.id}/approve`);
+    reviewApprovalForm.post(
+        `/platform/catalog/approvals/${approval.id}/approve`,
+    );
 }
 function rejectPending(approval: PendingApprovalRow): void {
-    reviewApprovalForm.post(`/platform/catalog/approvals/${approval.id}/reject`);
+    reviewApprovalForm.post(
+        `/platform/catalog/approvals/${approval.id}/reject`,
+    );
 }
 </script>
 
@@ -919,28 +924,68 @@ function rejectPending(approval: PendingApprovalRow): void {
                         >
                             <tr>
                                 <th class="py-2.5 pr-4 font-medium">Plan</th>
-                                <th class="py-2.5 pr-4 font-medium">Plan / month</th>
-                                <th class="py-2.5 pr-4 font-medium">Add-ons / month</th>
-                                <th class="py-2.5 pr-4 font-medium">Total / month</th>
-                                <th class="py-2.5 pr-4 font-medium">Total / year</th>
+                                <th class="py-2.5 pr-4 font-medium">
+                                    Plan / month
+                                </th>
+                                <th class="py-2.5 pr-4 font-medium">
+                                    Add-ons / month
+                                </th>
+                                <th class="py-2.5 pr-4 font-medium">
+                                    Total / month
+                                </th>
+                                <th class="py-2.5 pr-4 font-medium">
+                                    Total / year
+                                </th>
                             </tr>
                         </thead>
                         <tbody class="divide-border/60 divide-y">
-                            <tr v-for="row in pricingPreview" :key="row.plan_key">
-                                <td class="py-3 pr-4 font-medium">{{ row.plan_name }}</td>
-                                <td class="text-muted-foreground py-3 pr-4 tabular-nums">
-                                    <template v-if="row.monthly !== null">{{ formatMinor(row.monthly, row.currency) }}</template>
+                            <tr
+                                v-for="row in pricingPreview"
+                                :key="row.plan_key"
+                            >
+                                <td class="py-3 pr-4 font-medium">
+                                    {{ row.plan_name }}
+                                </td>
+                                <td
+                                    class="text-muted-foreground py-3 pr-4 tabular-nums"
+                                >
+                                    <template v-if="row.monthly !== null">{{
+                                        formatMinor(row.monthly, row.currency)
+                                    }}</template>
                                     <template v-else>—</template>
                                 </td>
-                                <td class="text-muted-foreground py-3 pr-4 tabular-nums">
-                                    {{ formatMinor(row.addon_monthly, row.currency) }}
+                                <td
+                                    class="text-muted-foreground py-3 pr-4 tabular-nums"
+                                >
+                                    {{
+                                        formatMinor(
+                                            row.addon_monthly,
+                                            row.currency,
+                                        )
+                                    }}
                                 </td>
                                 <td class="py-3 pr-4 font-medium tabular-nums">
-                                    <template v-if="row.total_monthly !== null">{{ formatMinor(row.total_monthly, row.currency) }}</template>
+                                    <template
+                                        v-if="row.total_monthly !== null"
+                                        >{{
+                                            formatMinor(
+                                                row.total_monthly,
+                                                row.currency,
+                                            )
+                                        }}</template
+                                    >
                                     <template v-else>—</template>
                                 </td>
                                 <td class="py-3 pr-4 tabular-nums">
-                                    <template v-if="row.total_annual !== null">{{ formatMinor(row.total_annual, row.currency) }}</template>
+                                    <template
+                                        v-if="row.total_annual !== null"
+                                        >{{
+                                            formatMinor(
+                                                row.total_annual,
+                                                row.currency,
+                                            )
+                                        }}</template
+                                    >
                                     <template v-else>—</template>
                                 </td>
                             </tr>
@@ -953,20 +998,52 @@ function rejectPending(approval: PendingApprovalRow): void {
                         :key="row.plan_key"
                         class="border-border/60 bg-muted/20 space-y-2 rounded-xl border p-3.5"
                     >
-                        <p class="text-foreground text-sm font-semibold">{{ row.plan_name }}</p>
+                        <p class="text-foreground text-sm font-semibold">
+                            {{ row.plan_name }}
+                        </p>
                         <div class="text-xs">
                             <p class="text-muted-foreground">
-                                Plan {{ row.monthly !== null ? formatMinor(row.monthly, row.currency) : '—' }}/month
-                                · Add-ons {{ formatMinor(row.addon_monthly, row.currency) }}/month
+                                Plan
+                                {{
+                                    row.monthly !== null
+                                        ? formatMinor(row.monthly, row.currency)
+                                        : '—'
+                                }}/month · Add-ons
+                                {{
+                                    formatMinor(
+                                        row.addon_monthly,
+                                        row.currency,
+                                    )
+                                }}/month
                             </p>
-                            <p class="text-foreground mt-1 font-medium tabular-nums">
-                                Total {{ row.total_monthly !== null ? formatMinor(row.total_monthly, row.currency) : '—' }}/month
-                                · {{ row.total_annual !== null ? formatMinor(row.total_annual, row.currency) : '—' }}/year
+                            <p
+                                class="text-foreground mt-1 font-medium tabular-nums"
+                            >
+                                Total
+                                {{
+                                    row.total_monthly !== null
+                                        ? formatMinor(
+                                              row.total_monthly,
+                                              row.currency,
+                                          )
+                                        : '—'
+                                }}/month ·
+                                {{
+                                    row.total_annual !== null
+                                        ? formatMinor(
+                                              row.total_annual,
+                                              row.currency,
+                                          )
+                                        : '—'
+                                }}/year
                             </p>
                         </div>
                     </div>
                 </div>
-                <p v-if="pricingPreview.length === 0" class="text-muted-foreground py-2 text-sm">
+                <p
+                    v-if="pricingPreview.length === 0"
+                    class="text-muted-foreground py-2 text-sm"
+                >
                     No plans to preview yet.
                 </p>
             </ChartCard>
@@ -1030,7 +1107,9 @@ function rejectPending(approval: PendingApprovalRow): void {
                         <div
                             class="flex flex-wrap items-center justify-between gap-2"
                         >
-                            <div class="flex flex-wrap items-center gap-2 text-sm">
+                            <div
+                                class="flex flex-wrap items-center gap-2 text-sm"
+                            >
                                 <span class="font-medium tabular-nums"
                                     >v{{ version.version }}</span
                                 >
@@ -1094,7 +1173,9 @@ function rejectPending(approval: PendingApprovalRow): void {
                         </div>
 
                         <div
-                            v-if="version.features && version.features.length > 0"
+                            v-if="
+                                version.features && version.features.length > 0
+                            "
                             class="mt-2 flex flex-wrap gap-1.5"
                         >
                             <Badge
@@ -1166,16 +1247,34 @@ function rejectPending(approval: PendingApprovalRow): void {
                         </Button>
                     </template>
 
-                    <div class="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-sm tabular-nums">
+                    <div
+                        class="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-sm tabular-nums"
+                    >
                         <span v-if="addonPrices(addon).monthly">
-                            <span class="text-foreground font-medium">{{ formatMinor(addonPrices(addon).monthly!.amount_minor, addonPrices(addon).currency) }}</span>
+                            <span class="text-foreground font-medium">{{
+                                formatMinor(
+                                    addonPrices(addon).monthly!.amount_minor,
+                                    addonPrices(addon).currency,
+                                )
+                            }}</span>
                             <span class="text-muted-foreground">/month</span>
                         </span>
                         <span v-if="addonPrices(addon).annual">
-                            <span class="text-foreground font-medium">{{ formatMinor(addonPrices(addon).annual!.amount_minor, addonPrices(addon).currency) }}</span>
+                            <span class="text-foreground font-medium">{{
+                                formatMinor(
+                                    addonPrices(addon).annual!.amount_minor,
+                                    addonPrices(addon).currency,
+                                )
+                            }}</span>
                             <span class="text-muted-foreground">/year</span>
                         </span>
-                        <span v-if="!addonPrices(addon).monthly && !addonPrices(addon).annual" class="text-muted-foreground text-xs">
+                        <span
+                            v-if="
+                                !addonPrices(addon).monthly &&
+                                !addonPrices(addon).annual
+                            "
+                            class="text-muted-foreground text-xs"
+                        >
                             No effective prices configured yet.
                         </span>
                     </div>
@@ -1226,7 +1325,9 @@ function rejectPending(approval: PendingApprovalRow): void {
                 class="delay-200"
             >
                 <template #header-action>
-                    <Badge variant="outline">{{ module.key }} · {{ module.billing_kind }}</Badge>
+                    <Badge variant="outline"
+                        >{{ module.key }} · {{ module.billing_kind }}</Badge
+                    >
                 </template>
 
                 <!-- Desktop Table -->
@@ -1331,7 +1432,9 @@ function rejectPending(approval: PendingApprovalRow): void {
                     >
                         <div class="flex items-start justify-between gap-2">
                             <div>
-                                <p class="text-foreground text-sm font-semibold">
+                                <p
+                                    class="text-foreground text-sm font-semibold"
+                                >
                                     {{ feature.name }}
                                 </p>
                                 <p class="text-muted-foreground text-xs">
@@ -1400,7 +1503,6 @@ function rejectPending(approval: PendingApprovalRow): void {
                 </div>
             </ChartCard>
 
-
             <p
                 v-if="coreModules.length === 0"
                 class="text-muted-foreground text-sm"
@@ -1426,7 +1528,9 @@ function rejectPending(approval: PendingApprovalRow): void {
                 class="delay-200"
             >
                 <template #header-action>
-                    <Badge variant="outline">{{ module.key }} · {{ module.billing_kind }}</Badge>
+                    <Badge variant="outline"
+                        >{{ module.key }} · {{ module.billing_kind }}</Badge
+                    >
                 </template>
 
                 <!-- Desktop Table -->
@@ -1525,7 +1629,9 @@ function rejectPending(approval: PendingApprovalRow): void {
                     >
                         <div class="flex items-start justify-between gap-2">
                             <div>
-                                <p class="text-foreground text-sm font-semibold">
+                                <p
+                                    class="text-foreground text-sm font-semibold"
+                                >
                                     {{ feature.name }}
                                 </p>
                                 <p class="text-muted-foreground text-xs">
@@ -1588,7 +1694,6 @@ function rejectPending(approval: PendingApprovalRow): void {
                 </div>
             </ChartCard>
 
-
             <p
                 v-if="addonModules.length === 0"
                 class="text-muted-foreground text-sm"
@@ -1628,7 +1733,9 @@ function rejectPending(approval: PendingApprovalRow): void {
                             />
                         </div>
                         <div class="grid gap-2">
-                            <Label for="plan-currency">Currency (3-letter)</Label>
+                            <Label for="plan-currency"
+                                >Currency (3-letter)</Label
+                            >
                             <Input
                                 id="plan-currency"
                                 v-model="createPlanForm.currency"
@@ -1691,7 +1798,10 @@ function rejectPending(approval: PendingApprovalRow): void {
                 </DialogHeader>
                 <form class="space-y-4" @submit.prevent="submitDraftVersion">
                     <div
-                        v-if="draftPlanTarget && draftPlanTarget.versions.length > 0"
+                        v-if="
+                            draftPlanTarget &&
+                            draftPlanTarget.versions.length > 0
+                        "
                         class="grid gap-2"
                     >
                         <Label for="copy-version">Clone features from</Label>
@@ -1746,8 +1856,10 @@ function rejectPending(approval: PendingApprovalRow): void {
             <DialogContent class="max-h-[85vh] max-w-2xl overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle>
-                        Configure Features · {{ featureVersionTarget?.plan.name }}
-                        v{{ featureVersionTarget?.version.version }}
+                        Configure Features ·
+                        {{ featureVersionTarget?.plan.name }} v{{
+                            featureVersionTarget?.version.version
+                        }}
                     </DialogTitle>
                     <DialogDescription>
                         Select which modules and features are included in this
@@ -2005,7 +2117,9 @@ function rejectPending(approval: PendingApprovalRow): void {
                         />
                     </div>
                     <div class="grid gap-2">
-                        <Label for="addon-module">Linked Module (optional)</Label>
+                        <Label for="addon-module"
+                            >Linked Module (optional)</Label
+                        >
                         <select
                             id="addon-module"
                             v-model="createAddonForm.module_id"
@@ -2047,7 +2161,11 @@ function rejectPending(approval: PendingApprovalRow): void {
                                         "
                                     />
                                     <span>
-                                        <span class="block">{{ feat.name }} ({{ feat.key }})</span>
+                                        <span class="block"
+                                            >{{ feat.name }} ({{
+                                                feat.key
+                                            }})</span
+                                        >
                                         <span
                                             v-if="feat.description"
                                             class="text-muted-foreground block text-xs"
@@ -2246,10 +2364,7 @@ function rejectPending(approval: PendingApprovalRow): void {
                         operator can approve it.
                     </DialogDescription>
                 </DialogHeader>
-                <form
-                    class="space-y-4"
-                    @submit.prevent="submitRequestApproval"
-                >
+                <form class="space-y-4" @submit.prevent="submitRequestApproval">
                     <div class="grid gap-2">
                         <Label for="approval-action">Action</Label>
                         <select
@@ -2305,9 +2420,12 @@ function rejectPending(approval: PendingApprovalRow): void {
         >
             <DialogContent class="max-h-[85vh] max-w-2xl overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle>Edit Plan — {{ editPlanTarget?.name }}</DialogTitle>
+                    <DialogTitle
+                        >Edit Plan — {{ editPlanTarget?.name }}</DialogTitle
+                    >
                     <DialogDescription>
-                        Update public marketing details, visibility, and module/feature entitlements.
+                        Update public marketing details, visibility, and
+                        module/feature entitlements.
                     </DialogDescription>
                 </DialogHeader>
                 <form class="space-y-4" @submit.prevent="submitEditPlan">
@@ -2320,7 +2438,9 @@ function rejectPending(approval: PendingApprovalRow): void {
                         />
                     </div>
                     <div class="grid gap-2">
-                        <Label for="edit-plan-description">Public Description</Label>
+                        <Label for="edit-plan-description"
+                            >Public Description</Label
+                        >
                         <Input
                             id="edit-plan-description"
                             v-model="editPlanForm.description"
@@ -2328,7 +2448,9 @@ function rejectPending(approval: PendingApprovalRow): void {
                         />
                     </div>
                     <div class="grid gap-2">
-                        <Label for="edit-plan-highlights">Highlights (one per line)</Label>
+                        <Label for="edit-plan-highlights"
+                            >Highlights (one per line)</Label
+                        >
                         <textarea
                             id="edit-plan-highlights"
                             v-model="editPlanForm.highlightsText"
@@ -2349,17 +2471,24 @@ function rejectPending(approval: PendingApprovalRow): void {
                         </div>
                         <div class="flex flex-col justify-end gap-2 pb-1">
                             <label class="flex items-center gap-2 text-sm">
-                                <Checkbox v-model:checked="editPlanForm.is_active" />
+                                <Checkbox
+                                    v-model:checked="editPlanForm.is_active"
+                                />
                                 Active (visible on public page)
                             </label>
                             <label class="flex items-center gap-2 text-sm">
-                                <Checkbox v-model:checked="editPlanForm.is_enterprise" />
+                                <Checkbox
+                                    v-model:checked="editPlanForm.is_enterprise"
+                                />
                                 Enterprise (custom pricing)
                             </label>
                         </div>
                     </div>
                     <div v-if="planModules.length > 0" class="space-y-2.5">
-                        <Label>Core Modules &amp; Limits (applied to draft version)</Label>
+                        <Label
+                            >Core Modules &amp; Limits (applied to draft
+                            version)</Label
+                        >
                         <ModuleFeatureSelector
                             :modules="planModules"
                             :selections="editPlanFeatures"

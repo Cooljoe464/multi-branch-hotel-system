@@ -16,15 +16,19 @@ if (!BRIDGE_TOKEN && process.env.NODE_ENV === 'production') {
     process.exit(1);
 }
 
-const sha256 = (value) => crypto.createHash('sha256').update(String(value)).digest('hex');
-const timingSafeEqual = (a, b) =>
-    crypto.timingSafeEqual(sha256(a), sha256(b));
+const sha256 = (value) =>
+    crypto.createHash('sha256').update(String(value)).digest('hex');
+const timingSafeEqual = (a, b) => crypto.timingSafeEqual(sha256(a), sha256(b));
 
 const requireBearerToken = (req, res, next) => {
     const header = req.headers.authorization ?? '';
     const [scheme, token] = header.split(' ');
 
-    if (scheme !== 'Bearer' || !token || !timingSafeEqual(token, BRIDGE_TOKEN)) {
+    if (
+        scheme !== 'Bearer' ||
+        !token ||
+        !timingSafeEqual(token, BRIDGE_TOKEN)
+    ) {
         return res.status(401).json({ error: 'unauthorized' });
     }
 
@@ -47,7 +51,10 @@ const scheduleReconnect = () => {
     }
 
     reconnectAttempts += 1;
-    const delay = Math.min(1000 * (2 ** Math.min(reconnectAttempts, 5)), MAX_RECONNECT_DELAY_MS);
+    const delay = Math.min(
+        1000 * 2 ** Math.min(reconnectAttempts, 5),
+        MAX_RECONNECT_DELAY_MS,
+    );
 
     reconnectTimer = setTimeout(() => {
         reconnectTimer = null;
@@ -69,7 +76,9 @@ function connectSerial() {
         port.on('open', () => {
             serialOpen = true;
             reconnectAttempts = 0;
-            console.log(`Serial port ${SERIAL_PATH} opened at ${SERIAL_BAUD} baud`);
+            console.log(
+                `Serial port ${SERIAL_PATH} opened at ${SERIAL_BAUD} baud`,
+            );
         });
     } catch (err) {
         console.error('Failed to open serial port:', err.message);
@@ -140,7 +149,9 @@ app.post('/encode', async (req, res) => {
     const { room_number, pin_code, valid_from, valid_until } = req.body ?? {};
 
     if (!room_number || !pin_code) {
-        return res.status(400).json({ error: 'room_number and pin_code are required' });
+        return res
+            .status(400)
+            .json({ error: 'room_number and pin_code are required' });
     }
 
     if (!serialOpen) {
@@ -163,7 +174,11 @@ app.post('/encode', async (req, res) => {
             writeCommand(payload).then((raw) => {
                 try {
                     const parsed = JSON.parse(raw);
-                    return { card_id: parsed.card_id, room_number, success: true };
+                    return {
+                        card_id: parsed.card_id,
+                        room_number,
+                        success: true,
+                    };
                 } catch {
                     return { card_id: raw, room_number, success: true };
                 }
@@ -225,7 +240,9 @@ app.post('/extend', async (req, res) => {
     const { card_id, valid_until } = req.body ?? {};
 
     if (!card_id || !valid_until) {
-        return res.status(400).json({ error: 'card_id and valid_until are required' });
+        return res
+            .status(400)
+            .json({ error: 'card_id and valid_until are required' });
     }
 
     if (!serialOpen) {

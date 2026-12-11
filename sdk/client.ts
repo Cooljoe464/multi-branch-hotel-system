@@ -10,7 +10,7 @@ export interface ClientOptions {
     idempotencyKey?: string;
 }
 
-const buildQueryString = (params: Record<string, unknown>, excluded: string[] = []): string => {
+const buildQueryString = (params: object, excluded: string[] = []): string => {
     const search = new URLSearchParams();
 
     for (const [key, value] of Object.entries(params)) {
@@ -30,8 +30,8 @@ const buildQueryString = (params: Record<string, unknown>, excluded: string[] = 
     return queryString === "" ? "" : `?${queryString}`;
 };
 
-const buildPath = (path: string, params: Record<string, unknown>): string =>
-    path.replace(/\{([\w-]+)\}/g, (match, key: string) => encodeURIComponent(String(params[key] ?? "")));
+const buildPath = (path: string, params: object): string =>
+    path.replace(/\{([\w-]+)\}/g, (match, key: string) => encodeURIComponent(String((params as Record<string, unknown>)[key] ?? "") as string));
 
 interface ApiAvailabilityParams {
     roomTypeId: number;
@@ -74,7 +74,7 @@ interface ApiConflictsIndexParams {
 type ApiConflictsIndexResponse = Record<string, unknown>;
 
 export const apiConflictsIndex = async (
-    params: ApiConflictsIndexParams = {},,
+    params: ApiConflictsIndexParams = {},
     options: ClientOptions = {},
 ): Promise<ApiConflictsIndexResponse> => {
     const response = await fetch(
@@ -105,7 +105,7 @@ interface ApiConflictsDiscardParams {
 type ApiConflictsDiscardResponse = Record<string, unknown>;
 
 export const apiConflictsDiscard = async (
-    params: ApiConflictsDiscardParams = {},,
+    params: ApiConflictsDiscardParams = {},
     options: ClientOptions = {},
 ): Promise<ApiConflictsDiscardResponse> => {
     const response = await fetch(
@@ -137,7 +137,7 @@ interface ApiConflictsResolveParams {
 type ApiConflictsResolveResponse = Record<string, unknown>;
 
 export const apiConflictsResolve = async (
-    params: ApiConflictsResolveParams = {},,
+    params: ApiConflictsResolveParams = {},
     options: ClientOptions = {},
 ): Promise<ApiConflictsResolveResponse> => {
     const response = await fetch(
@@ -168,7 +168,7 @@ interface ApiEdgeHeartbeatParams {
 type ApiEdgeHeartbeatResponse = Record<string, unknown>;
 
 export const apiEdgeHeartbeat = async (
-    params: ApiEdgeHeartbeatParams = {},,
+    params: ApiEdgeHeartbeatParams = {},
     options: ClientOptions = {},
 ): Promise<ApiEdgeHeartbeatResponse> => {
     const response = await fetch(
@@ -198,7 +198,7 @@ interface ApiEdgePolicyParams {
 type ApiEdgePolicyResponse = Record<string, unknown>;
 
 export const apiEdgePolicy = async (
-    params: ApiEdgePolicyParams = {},,
+    params: ApiEdgePolicyParams = {},
     options: ClientOptions = {},
 ): Promise<ApiEdgePolicyResponse> => {
     const response = await fetch(
@@ -228,7 +228,7 @@ interface ApiFoliosShowParams {
 type ApiFoliosShowResponse = Record<string, unknown>;
 
 export const apiFoliosShow = async (
-    params: ApiFoliosShowParams = {},,
+    params: ApiFoliosShowParams = {},
     options: ClientOptions = {},
 ): Promise<ApiFoliosShowResponse> => {
     const response = await fetch(
@@ -292,7 +292,7 @@ interface ApiMeEntitlementsParams {
 type ApiMeEntitlementsResponse = Record<string, unknown>;
 
 export const apiMeEntitlements = async (
-    params: ApiMeEntitlementsParams = {},,
+    params: ApiMeEntitlementsParams = {},
     options: ClientOptions = {},
 ): Promise<ApiMeEntitlementsResponse> => {
     const response = await fetch(
@@ -326,7 +326,7 @@ interface ApiRatesParams {
 type ApiRatesResponse = Record<string, unknown>;
 
 export const apiRates = async (
-    params: ApiRatesParams = {},,
+    params: ApiRatesParams = {},
     options: ClientOptions = {},
 ): Promise<ApiRatesResponse> => {
     const response = await fetch(
@@ -357,7 +357,7 @@ interface ApiReportsConciergeParams {
 type ApiReportsConciergeResponse = Record<string, unknown>;
 
 export const apiReportsConcierge = async (
-    params: ApiReportsConciergeParams = {},,
+    params: ApiReportsConciergeParams = {},
     options: ClientOptions = {},
 ): Promise<ApiReportsConciergeResponse> => {
     const response = await fetch(
@@ -421,7 +421,7 @@ interface ApiReservationsStoreParams {
 type ApiReservationsStoreResponse = Record<string, unknown>;
 
 export const apiReservationsStore = async (
-    params: ApiReservationsStoreParams = {},,
+    params: ApiReservationsStoreParams = {},
     options: ClientOptions = {},
 ): Promise<ApiReservationsStoreResponse> => {
     const response = await fetch(
@@ -453,7 +453,7 @@ interface ApiReservationsShowParams {
 type ApiReservationsShowResponse = Record<string, unknown>;
 
 export const apiReservationsShow = async (
-    params: ApiReservationsShowParams = {},,
+    params: ApiReservationsShowParams = {},
     options: ClientOptions = {},
 ): Promise<ApiReservationsShowResponse> => {
     const response = await fetch(
@@ -484,7 +484,7 @@ interface ApiReservationsCancelParams {
 type ApiReservationsCancelResponse = Record<string, unknown>;
 
 export const apiReservationsCancel = async (
-    params: ApiReservationsCancelParams = {},,
+    params: ApiReservationsCancelParams = {},
     options: ClientOptions = {},
 ): Promise<ApiReservationsCancelResponse> => {
     const response = await fetch(
@@ -516,7 +516,7 @@ interface ApiSaasInvoicesParams {
 type ApiSaasInvoicesResponse = Record<string, unknown>;
 
 export const apiSaasInvoices = async (
-    params: ApiSaasInvoicesParams = {},,
+    params: ApiSaasInvoicesParams = {},
     options: ClientOptions = {},
 ): Promise<ApiSaasInvoicesResponse> => {
     const response = await fetch(
@@ -547,7 +547,7 @@ interface ApiSaasSubscriptionParams {
 type ApiSaasSubscriptionResponse = Record<string, unknown>;
 
 export const apiSaasSubscription = async (
-    params: ApiSaasSubscriptionParams = {},,
+    params: ApiSaasSubscriptionParams = {},
     options: ClientOptions = {},
 ): Promise<ApiSaasSubscriptionResponse> => {
     const response = await fetch(
@@ -578,7 +578,7 @@ interface ApiSyncOverrideTokenParams {
 type ApiSyncOverrideTokenResponse = Record<string, unknown>;
 
 export const apiSyncOverrideToken = async (
-    params: ApiSyncOverrideTokenParams = {},,
+    params: ApiSyncOverrideTokenParams = {},
     options: ClientOptions = {},
 ): Promise<ApiSyncOverrideTokenResponse> => {
     const response = await fetch(
@@ -610,7 +610,7 @@ interface ApiSyncPullParams {
 type ApiSyncPullResponse = Record<string, unknown>;
 
 export const apiSyncPull = async (
-    params: ApiSyncPullParams = {},,
+    params: ApiSyncPullParams = {},
     options: ClientOptions = {},
 ): Promise<ApiSyncPullResponse> => {
     const response = await fetch(
@@ -641,7 +641,7 @@ interface ApiSyncPushParams {
 type ApiSyncPushResponse = Record<string, unknown>;
 
 export const apiSyncPush = async (
-    params: ApiSyncPushParams = {},,
+    params: ApiSyncPushParams = {},
     options: ClientOptions = {},
 ): Promise<ApiSyncPushResponse> => {
     const response = await fetch(
@@ -673,7 +673,7 @@ interface ApiWarehouseManifestsParams {
 type ApiWarehouseManifestsResponse = Record<string, unknown>;
 
 export const apiWarehouseManifests = async (
-    params: ApiWarehouseManifestsParams = {},,
+    params: ApiWarehouseManifestsParams = {},
     options: ClientOptions = {},
 ): Promise<ApiWarehouseManifestsResponse> => {
     const response = await fetch(
@@ -704,7 +704,7 @@ interface ApiWebhooksDeliveriesParams {
 type ApiWebhooksDeliveriesResponse = Record<string, unknown>;
 
 export const apiWebhooksDeliveries = async (
-    params: ApiWebhooksDeliveriesParams = {},,
+    params: ApiWebhooksDeliveriesParams = {},
     options: ClientOptions = {},
 ): Promise<ApiWebhooksDeliveriesResponse> => {
     const response = await fetch(
@@ -735,7 +735,7 @@ interface ApiWebhooksReplayParams {
 type ApiWebhooksReplayResponse = Record<string, unknown>;
 
 export const apiWebhooksReplay = async (
-    params: ApiWebhooksReplayParams = {},,
+    params: ApiWebhooksReplayParams = {},
     options: ClientOptions = {},
 ): Promise<ApiWebhooksReplayResponse> => {
     const response = await fetch(
@@ -799,7 +799,7 @@ interface PublicHoldsStoreParams {
 type PublicHoldsStoreResponse = Record<string, unknown>;
 
 export const publicHoldsStore = async (
-    params: PublicHoldsStoreParams = {},,
+    params: PublicHoldsStoreParams = {},
     options: ClientOptions = {},
 ): Promise<PublicHoldsStoreResponse> => {
     const response = await fetch(
@@ -830,7 +830,7 @@ interface PublicHoldsDestroyParams {
 type PublicHoldsDestroyResponse = Record<string, unknown>;
 
 export const publicHoldsDestroy = async (
-    params: PublicHoldsDestroyParams = {},,
+    params: PublicHoldsDestroyParams = {},
     options: ClientOptions = {},
 ): Promise<PublicHoldsDestroyResponse> => {
     const response = await fetch(
@@ -859,7 +859,7 @@ interface PublicPaymentsIntentsStoreParams {
 type PublicPaymentsIntentsStoreResponse = Record<string, unknown>;
 
 export const publicPaymentsIntentsStore = async (
-    params: PublicPaymentsIntentsStoreParams = {},,
+    params: PublicPaymentsIntentsStoreParams = {},
     options: ClientOptions = {},
 ): Promise<PublicPaymentsIntentsStoreResponse> => {
     const response = await fetch(
@@ -881,6 +881,36 @@ export const publicPaymentsIntentsStore = async (
     }
 
     return (await response.json()) as PublicPaymentsIntentsStoreResponse;
+};
+
+interface PublicPaymentsIntentsShowParams {
+    intentId: number;
+}
+
+type PublicPaymentsIntentsShowResponse = Record<string, unknown>;
+
+export const publicPaymentsIntentsShow = async (
+    params: PublicPaymentsIntentsShowParams,
+    options: ClientOptions = {},
+): Promise<PublicPaymentsIntentsShowResponse> => {
+    const response = await fetch(
+        `${options.baseUrl ?? "http://localhost"}${buildPath("/public/v1/payments/intents/{intentId}", params)}${buildQueryString(params, ["intentId"])}`,
+        {
+            method: "GET",
+            headers: {
+                Accept: "application/json",
+                ...(options.bearerToken ? { Authorization: `Bearer ${options.bearerToken}` } : {}),
+                ...(options.apiKey ? { "X-API-Key": options.apiKey } : {}),
+                ...(options.idempotencyKey ? { "Idempotency-Key": options.idempotencyKey } : {}),
+            },
+        },
+    );
+
+    if (!response.ok) {
+        throw new Error(`Request failed with status ${response.status}`);
+    }
+
+    return (await response.json()) as PublicPaymentsIntentsShowResponse;
 };
 
 interface PublicPropertiesShowParams {
@@ -913,13 +943,43 @@ export const publicPropertiesShow = async (
     return (await response.json()) as PublicPropertiesShowResponse;
 };
 
+interface PublicPropertiesBrandingParams {
+    propertyId: number;
+}
+
+type PublicPropertiesBrandingResponse = Record<string, unknown>;
+
+export const publicPropertiesBranding = async (
+    params: PublicPropertiesBrandingParams,
+    options: ClientOptions = {},
+): Promise<PublicPropertiesBrandingResponse> => {
+    const response = await fetch(
+        `${options.baseUrl ?? "http://localhost"}${buildPath("/public/v1/properties/{propertyId}/branding", params)}${buildQueryString(params, ["propertyId"])}`,
+        {
+            method: "GET",
+            headers: {
+                Accept: "application/json",
+                ...(options.bearerToken ? { Authorization: `Bearer ${options.bearerToken}` } : {}),
+                ...(options.apiKey ? { "X-API-Key": options.apiKey } : {}),
+                ...(options.idempotencyKey ? { "Idempotency-Key": options.idempotencyKey } : {}),
+            },
+        },
+    );
+
+    if (!response.ok) {
+        throw new Error(`Request failed with status ${response.status}`);
+    }
+
+    return (await response.json()) as PublicPropertiesBrandingResponse;
+};
+
 interface PublicQuotesStoreParams {
 }
 
 type PublicQuotesStoreResponse = Record<string, unknown>;
 
 export const publicQuotesStore = async (
-    params: PublicQuotesStoreParams = {},,
+    params: PublicQuotesStoreParams = {},
     options: ClientOptions = {},
 ): Promise<PublicQuotesStoreResponse> => {
     const response = await fetch(
@@ -949,7 +1009,7 @@ interface PublicReservationsStoreParams {
 type PublicReservationsStoreResponse = Record<string, unknown>;
 
 export const publicReservationsStore = async (
-    params: PublicReservationsStoreParams = {},,
+    params: PublicReservationsStoreParams = {},
     options: ClientOptions = {},
 ): Promise<PublicReservationsStoreResponse> => {
     const response = await fetch(
@@ -1034,13 +1094,228 @@ export const publicReservationsCancel = async (
     return (await response.json()) as PublicReservationsCancelResponse;
 };
 
+interface PublicGuestFolioParams {
+    confirmationNumber: string;
+}
+
+type PublicGuestFolioResponse = Record<string, unknown>;
+
+export const publicGuestFolio = async (
+    params: PublicGuestFolioParams,
+    options: ClientOptions = {},
+): Promise<PublicGuestFolioResponse> => {
+    const response = await fetch(
+        `${options.baseUrl ?? "http://localhost"}${buildPath("/public/v1/reservations/{confirmationNumber}/folio", params)}${buildQueryString(params, ["confirmationNumber"])}`,
+        {
+            method: "GET",
+            headers: {
+                Accept: "application/json",
+                ...(options.bearerToken ? { Authorization: `Bearer ${options.bearerToken}` } : {}),
+                ...(options.apiKey ? { "X-API-Key": options.apiKey } : {}),
+                ...(options.idempotencyKey ? { "Idempotency-Key": options.idempotencyKey } : {}),
+            },
+        },
+    );
+
+    if (!response.ok) {
+        throw new Error(`Request failed with status ${response.status}`);
+    }
+
+    return (await response.json()) as PublicGuestFolioResponse;
+};
+
+interface PublicGuestSelfCheckoutParams {
+    confirmationNumber: string;
+}
+
+type PublicGuestSelfCheckoutResponse = Record<string, unknown>;
+
+export const publicGuestSelfCheckout = async (
+    params: PublicGuestSelfCheckoutParams,
+    options: ClientOptions = {},
+): Promise<PublicGuestSelfCheckoutResponse> => {
+    const response = await fetch(
+        `${options.baseUrl ?? "http://localhost"}${buildPath("/public/v1/reservations/{confirmationNumber}/self-checkout", params)}${buildQueryString(params, ["confirmationNumber"])}`,
+        {
+            method: "POST",
+            headers: {
+                Accept: "application/json",
+                ...(options.bearerToken ? { Authorization: `Bearer ${options.bearerToken}` } : {}),
+                ...(options.apiKey ? { "X-API-Key": options.apiKey } : {}),
+                ...(options.idempotencyKey ? { "Idempotency-Key": options.idempotencyKey } : {}),
+            },
+            body: JSON.stringify(params),
+        },
+    );
+
+    if (!response.ok) {
+        throw new Error(`Request failed with status ${response.status}`);
+    }
+
+    return (await response.json()) as PublicGuestSelfCheckoutResponse;
+};
+
+interface PublicSpaAppointmentsIndexParams {
+    confirmationNumber: string;
+}
+
+type PublicSpaAppointmentsIndexResponse = Record<string, unknown>;
+
+export const publicSpaAppointmentsIndex = async (
+    params: PublicSpaAppointmentsIndexParams,
+    options: ClientOptions = {},
+): Promise<PublicSpaAppointmentsIndexResponse> => {
+    const response = await fetch(
+        `${options.baseUrl ?? "http://localhost"}${buildPath("/public/v1/reservations/{confirmationNumber}/spa/appointments", params)}${buildQueryString(params, ["confirmationNumber"])}`,
+        {
+            method: "GET",
+            headers: {
+                Accept: "application/json",
+                ...(options.bearerToken ? { Authorization: `Bearer ${options.bearerToken}` } : {}),
+                ...(options.apiKey ? { "X-API-Key": options.apiKey } : {}),
+                ...(options.idempotencyKey ? { "Idempotency-Key": options.idempotencyKey } : {}),
+            },
+        },
+    );
+
+    if (!response.ok) {
+        throw new Error(`Request failed with status ${response.status}`);
+    }
+
+    return (await response.json()) as PublicSpaAppointmentsIndexResponse;
+};
+
+interface PublicSpaAppointmentsStoreParams {
+    confirmationNumber: string;
+}
+
+type PublicSpaAppointmentsStoreResponse = Record<string, unknown>;
+
+export const publicSpaAppointmentsStore = async (
+    params: PublicSpaAppointmentsStoreParams,
+    options: ClientOptions = {},
+): Promise<PublicSpaAppointmentsStoreResponse> => {
+    const response = await fetch(
+        `${options.baseUrl ?? "http://localhost"}${buildPath("/public/v1/reservations/{confirmationNumber}/spa/appointments", params)}${buildQueryString(params, ["confirmationNumber"])}`,
+        {
+            method: "POST",
+            headers: {
+                Accept: "application/json",
+                ...(options.bearerToken ? { Authorization: `Bearer ${options.bearerToken}` } : {}),
+                ...(options.apiKey ? { "X-API-Key": options.apiKey } : {}),
+                ...(options.idempotencyKey ? { "Idempotency-Key": options.idempotencyKey } : {}),
+            },
+            body: JSON.stringify(params),
+        },
+    );
+
+    if (!response.ok) {
+        throw new Error(`Request failed with status ${response.status}`);
+    }
+
+    return (await response.json()) as PublicSpaAppointmentsStoreResponse;
+};
+
+interface PublicSpaAppointmentsCancelParams {
+    confirmationNumber: string;
+    appointmentId: number;
+}
+
+type PublicSpaAppointmentsCancelResponse = Record<string, unknown>;
+
+export const publicSpaAppointmentsCancel = async (
+    params: PublicSpaAppointmentsCancelParams,
+    options: ClientOptions = {},
+): Promise<PublicSpaAppointmentsCancelResponse> => {
+    const response = await fetch(
+        `${options.baseUrl ?? "http://localhost"}${buildPath("/public/v1/reservations/{confirmationNumber}/spa/appointments/{appointmentId}/cancel", params)}${buildQueryString(params, ["confirmationNumber", "appointmentId"])}`,
+        {
+            method: "POST",
+            headers: {
+                Accept: "application/json",
+                ...(options.bearerToken ? { Authorization: `Bearer ${options.bearerToken}` } : {}),
+                ...(options.apiKey ? { "X-API-Key": options.apiKey } : {}),
+                ...(options.idempotencyKey ? { "Idempotency-Key": options.idempotencyKey } : {}),
+            },
+            body: JSON.stringify(params),
+        },
+    );
+
+    if (!response.ok) {
+        throw new Error(`Request failed with status ${response.status}`);
+    }
+
+    return (await response.json()) as PublicSpaAppointmentsCancelResponse;
+};
+
+interface PublicGuestUpsellsIndexParams {
+    confirmationNumber: string;
+}
+
+type PublicGuestUpsellsIndexResponse = Record<string, unknown>;
+
+export const publicGuestUpsellsIndex = async (
+    params: PublicGuestUpsellsIndexParams,
+    options: ClientOptions = {},
+): Promise<PublicGuestUpsellsIndexResponse> => {
+    const response = await fetch(
+        `${options.baseUrl ?? "http://localhost"}${buildPath("/public/v1/reservations/{confirmationNumber}/upsells", params)}${buildQueryString(params, ["confirmationNumber"])}`,
+        {
+            method: "GET",
+            headers: {
+                Accept: "application/json",
+                ...(options.bearerToken ? { Authorization: `Bearer ${options.bearerToken}` } : {}),
+                ...(options.apiKey ? { "X-API-Key": options.apiKey } : {}),
+                ...(options.idempotencyKey ? { "Idempotency-Key": options.idempotencyKey } : {}),
+            },
+        },
+    );
+
+    if (!response.ok) {
+        throw new Error(`Request failed with status ${response.status}`);
+    }
+
+    return (await response.json()) as PublicGuestUpsellsIndexResponse;
+};
+
+interface PublicGuestUpsellsAcceptParams {
+    confirmationNumber: string;
+}
+
+type PublicGuestUpsellsAcceptResponse = Record<string, unknown>;
+
+export const publicGuestUpsellsAccept = async (
+    params: PublicGuestUpsellsAcceptParams,
+    options: ClientOptions = {},
+): Promise<PublicGuestUpsellsAcceptResponse> => {
+    const response = await fetch(
+        `${options.baseUrl ?? "http://localhost"}${buildPath("/public/v1/reservations/{confirmationNumber}/upsells", params)}${buildQueryString(params, ["confirmationNumber"])}`,
+        {
+            method: "POST",
+            headers: {
+                Accept: "application/json",
+                ...(options.bearerToken ? { Authorization: `Bearer ${options.bearerToken}` } : {}),
+                ...(options.apiKey ? { "X-API-Key": options.apiKey } : {}),
+                ...(options.idempotencyKey ? { "Idempotency-Key": options.idempotencyKey } : {}),
+            },
+            body: JSON.stringify(params),
+        },
+    );
+
+    if (!response.ok) {
+        throw new Error(`Request failed with status ${response.status}`);
+    }
+
+    return (await response.json()) as PublicGuestUpsellsAcceptResponse;
+};
+
 interface PublicRoomTypesIndexParams {
 }
 
 type PublicRoomTypesIndexResponse = Record<string, unknown>;
 
 export const publicRoomTypesIndex = async (
-    params: PublicRoomTypesIndexParams = {},,
+    params: PublicRoomTypesIndexParams = {},
     options: ClientOptions = {},
 ): Promise<PublicRoomTypesIndexResponse> => {
     const response = await fetch(
@@ -1061,4 +1336,33 @@ export const publicRoomTypesIndex = async (
     }
 
     return (await response.json()) as PublicRoomTypesIndexResponse;
+};
+
+interface PublicSpaServicesParams {
+}
+
+type PublicSpaServicesResponse = Record<string, unknown>;
+
+export const publicSpaServices = async (
+    params: PublicSpaServicesParams = {},
+    options: ClientOptions = {},
+): Promise<PublicSpaServicesResponse> => {
+    const response = await fetch(
+        `${options.baseUrl ?? "http://localhost"}${buildPath("/public/v1/spa/services", params)}${buildQueryString(params, [])}`,
+        {
+            method: "GET",
+            headers: {
+                Accept: "application/json",
+                ...(options.bearerToken ? { Authorization: `Bearer ${options.bearerToken}` } : {}),
+                ...(options.apiKey ? { "X-API-Key": options.apiKey } : {}),
+                ...(options.idempotencyKey ? { "Idempotency-Key": options.idempotencyKey } : {}),
+            },
+        },
+    );
+
+    if (!response.ok) {
+        throw new Error(`Request failed with status ${response.status}`);
+    }
+
+    return (await response.json()) as PublicSpaServicesResponse;
 };

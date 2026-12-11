@@ -184,7 +184,10 @@ function deleteRate(id: number) {
             </div>
 
             <!-- Per-Branch Overrides -->
-            <div v-if="!isPlatformOwner && branches.length > 0" class="space-y-4">
+            <div
+                v-if="!isPlatformOwner && branches.length > 0"
+                class="space-y-4"
+            >
                 <Heading
                     variant="small"
                     title="Branch Overrides"

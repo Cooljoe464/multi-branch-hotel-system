@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\CashierShiftFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -41,6 +42,7 @@ use Illuminate\Support\Carbon;
 ])]
 class CashierShift extends Model
 {
+    /** @use HasFactory<CashierShiftFactory> */
     use HasFactory;
 
     public const STATUS_OPEN = 'open';

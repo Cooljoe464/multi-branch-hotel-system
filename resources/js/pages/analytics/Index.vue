@@ -296,7 +296,7 @@ function clearDateRange() {
         <!-- Financial Summary Mini-Cards -->
         <div class="grid gap-4 sm:grid-cols-3">
             <Card
-                class="border-border/60 bg-card/95 animate-in fade-in slide-in-from-bottom-2 shadow-xs backdrop-blur-md transition-all duration-200 fill-mode-both delay-300 hover:shadow-md"
+                class="border-border/60 bg-card/95 animate-in fade-in slide-in-from-bottom-2 fill-mode-both shadow-xs backdrop-blur-md transition-all delay-300 duration-200 hover:shadow-md"
             >
                 <CardContent class="flex items-center justify-between p-5">
                     <div>
@@ -323,7 +323,7 @@ function clearDateRange() {
             </Card>
 
             <Card
-                class="border-border/60 bg-card/95 animate-in fade-in slide-in-from-bottom-2 shadow-xs backdrop-blur-md transition-all duration-200 fill-mode-both delay-300 hover:shadow-md"
+                class="border-border/60 bg-card/95 animate-in fade-in slide-in-from-bottom-2 fill-mode-both shadow-xs backdrop-blur-md transition-all delay-300 duration-200 hover:shadow-md"
             >
                 <CardContent class="flex items-center justify-between p-5">
                     <div>
@@ -350,7 +350,7 @@ function clearDateRange() {
             </Card>
 
             <Card
-                class="border-border/60 bg-card/95 animate-in fade-in slide-in-from-bottom-2 shadow-xs backdrop-blur-md transition-all duration-200 fill-mode-both delay-300 hover:shadow-md"
+                class="border-border/60 bg-card/95 animate-in fade-in slide-in-from-bottom-2 fill-mode-both shadow-xs backdrop-blur-md transition-all delay-300 duration-200 hover:shadow-md"
             >
                 <CardContent class="flex items-center justify-between p-5">
                     <div>

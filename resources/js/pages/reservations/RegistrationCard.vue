@@ -87,9 +87,7 @@ const submit = () => {
     if (signatureCanvas.value) {
         form.signature_image_url = signatureCanvas.value.toDataURL();
     }
-    form.post(
-        `/reservations/${props.reservation.id}/registration-card`,
-    );
+    form.post(`/reservations/${props.reservation.id}/registration-card`);
 };
 
 const goBack = () => {
@@ -160,10 +158,7 @@ const goBack = () => {
                     >Clear Signature</Button
                 >
             </div>
-            <Button
-                type="submit"
-                class="w-full"
-                :disabled="form.processing"
+            <Button type="submit" class="w-full" :disabled="form.processing"
                 >Save Registration Card</Button
             >
         </form>

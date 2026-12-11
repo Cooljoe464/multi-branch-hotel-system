@@ -151,8 +151,8 @@ class RoomTypeController extends Controller
             'viewTypes' => RoomType::VIEW_TYPES,
             'amenityOptions' => RoomType::DEFAULT_AMENITIES,
             'currency' => [
-                'code' => $branch?->currency_code ?? 'NGN',
-                'symbol' => $branch?->currency_symbol ?? '₦',
+                'code' => $branch->currency_code ?? 'NGN',
+                'symbol' => $branch->currency_symbol ?? '₦',
             ],
         ]);
     }
@@ -480,7 +480,7 @@ class RoomTypeController extends Controller
         $candidate = trim((string) ($slug ?? ''));
 
         if ($candidate === '') {
-            $candidate = (string) ($existing?->slug ?? $this->slugFromName($name));
+            $candidate = (string) ($existing->slug ?? $this->slugFromName($name));
         }
 
         $base = Str::limit($candidate, 120, '');

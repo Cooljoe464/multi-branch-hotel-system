@@ -56,6 +56,7 @@ export default defineConfig({
             'resources/js/components/ui/*',
             'resources/js/routes/**',
             'resources/js/wayfinder/**',
+            'sdk/**',
         ],
         options: {
             denyWarnings: true,
@@ -75,6 +76,7 @@ export default defineConfig({
             'docs/api-v1.json',
             'resources/js/components/ui/*',
             'resources/views/mail/*',
+            'sdk/**',
         ],
         sortTailwindcss: {
             functions: ['clsx', 'cn', 'cva'],

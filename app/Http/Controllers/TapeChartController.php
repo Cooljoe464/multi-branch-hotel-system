@@ -83,11 +83,9 @@ class TapeChartController extends Controller
             return back()->withErrors(['room_id' => $e->getMessage()]);
         }
 
-        $movedReservation = $moved instanceof Reservation ? $moved : $reservation->fresh();
-
         return back()->with('toast', [
             'type' => 'success',
-            'message' => 'Reservation '.$movedReservation->confirmation_number.' assigned to room '.$room->number.'.',
+            'message' => 'Reservation '.$moved->confirmation_number.' assigned to room '.$room->number.'.',
         ]);
     }
 
@@ -247,9 +245,9 @@ class TapeChartController extends Controller
                 'check_out_date' => $reservation->check_out_date->toDateString(),
                 'nights' => (int) $reservation->check_in_date->diffInDays($reservation->check_out_date),
                 'room_type' => [
-                    'id' => $reservation->roomType?->id ?? 0,
-                    'name' => $reservation->roomType?->name ?? '',
-                    'code' => $reservation->roomType?->code ?? '',
+                    'id' => $reservation->roomType->id ?? 0,
+                    'name' => $reservation->roomType->name ?? '',
+                    'code' => $reservation->roomType->code ?? '',
                 ],
             ];
         }
@@ -288,7 +286,6 @@ class TapeChartController extends Controller
     }
 
     /**
-     * @param  Collection<int, Reservation>  $reservations
      * @return list<string>
      */
     private function nights(Reservation $reservation): array

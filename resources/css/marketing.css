@@ -1,6 +1,5 @@
 @theme {
-    --font-display:
-        'Instrument Serif', Georgia, 'Times New Roman', serif;
+    --font-display: 'Instrument Serif', Georgia, 'Times New Roman', serif;
 
     --color-canvas: var(--m-canvas);
     --color-surface: var(--m-surface);
@@ -37,7 +36,9 @@
 .marketing-root {
     background-color: var(--m-canvas);
     color: var(--m-ink);
-    font-feature-settings: 'ss01' on, 'cv11' on;
+    font-feature-settings:
+        'ss01' on,
+        'cv11' on;
 }
 
 .marketing-root ::selection {
@@ -50,7 +51,11 @@
         linear-gradient(to right, var(--m-line) 1px, transparent 1px),
         linear-gradient(to bottom, var(--m-line) 1px, transparent 1px);
     background-size: 48px 48px;
-    mask-image: radial-gradient(ellipse 80% 70% at 50% 20%, black 20%, transparent 75%);
+    mask-image: radial-gradient(
+        ellipse 80% 70% at 50% 20%,
+        black 20%,
+        transparent 75%
+    );
 }
 
 .marketing-hairline {

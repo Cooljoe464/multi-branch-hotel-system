@@ -7,7 +7,7 @@ use RuntimeException;
 class AvailabilityException extends RuntimeException
 {
     /**
-     * @param  list<string>  $unavailableDates
+     * @param  list<string>|array<string, mixed>  $unavailableDates
      */
     public function __construct(
         public readonly string $availabilityCode,

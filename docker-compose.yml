@@ -3,7 +3,10 @@ services:
     # Nginx — Reverse proxy + static assets + SSL
     # ──────────────────────────────────────────────
     nginx:
-        image: nginx:1.27-alpine
+        build:
+            context: .
+            dockerfile: Dockerfile
+            target: web
         ports:
             - '80:80'
             - '443:443'
@@ -11,7 +14,7 @@ services:
         volumes:
             - ./docker/nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
             - ./docker/nginx/entrypoint.sh:/usr/local/bin/render-nginx.sh:ro
-            - ./public:/app/public:ro
+            - storage_data:/app/storage:ro
             - certbot_certs:/etc/letsencrypt
             - certbot_www:/var/www/certbot:ro
         environment:
@@ -46,11 +49,17 @@ services:
                 condition: service_healthy
             valkey-queue:
                 condition: service_healthy
+            ssr:
+                condition: service_started
         env_file: .env
         networks:
             - hms-network
         healthcheck:
-            test: ['CMD-SHELL', 'test -f /tmp/hms-migrations-ready && php-fpm -t >/dev/null 2>&1']
+            test:
+                [
+                    'CMD-SHELL',
+                    'test -f /tmp/hms-migrations-ready && php-fpm -t >/dev/null 2>&1',
+                ]
             interval: 5s
             timeout: 5s
             retries: 30
@@ -102,7 +111,11 @@ services:
               --maxmemory-policy allkeys-lru
               --requirepass ${REDIS_CACHE_PASSWORD:-${REDIS_PASSWORD:?Set a strong REDIS_PASSWORD}}
         healthcheck:
-            test: ['CMD-SHELL', 'valkey-cli -a "$${REDIS_CACHE_PASSWORD:-$${REDIS_PASSWORD}}" ping | grep PONG']
+            test:
+                [
+                    'CMD-SHELL',
+                    'valkey-cli -a "$${REDIS_CACHE_PASSWORD:-$${REDIS_PASSWORD}}" ping | grep PONG',
+                ]
             interval: 5s
             timeout: 3s
             retries: 5
@@ -125,7 +138,11 @@ services:
               --appendonly yes
               --requirepass ${REDIS_QUEUE_PASSWORD:-${REDIS_PASSWORD:?Set a strong REDIS_PASSWORD}}
         healthcheck:
-            test: ['CMD-SHELL', 'valkey-cli -a "$${REDIS_QUEUE_PASSWORD:-$${REDIS_PASSWORD}}" ping | grep PONG']
+            test:
+                [
+                    'CMD-SHELL',
+                    'valkey-cli -a "$${REDIS_QUEUE_PASSWORD:-$${REDIS_PASSWORD}}" ping | grep PONG',
+                ]
             interval: 5s
             timeout: 3s
             retries: 5
@@ -207,6 +224,30 @@ services:
             valkey-cache:
                 condition: service_healthy
         env_file: .env
+        networks:
+            - hms-network
+        restart: unless-stopped
+
+    # ──────────────────────────────────────────────
+    # Inertia SSR — Node server that pre-renders pages
+    # ──────────────────────────────────────────────
+    ssr:
+        build:
+            context: .
+            dockerfile: Dockerfile
+            target: ssr
+        expose:
+            - '13714'
+        healthcheck:
+            test:
+                [
+                    'CMD-SHELL',
+                    'wget -qO- http://127.0.0.1:13714/health >/dev/null 2>&1',
+                ]
+            interval: 10s
+            timeout: 3s
+            retries: 5
+            start_period: 15s
         networks:
             - hms-network
         restart: unless-stopped

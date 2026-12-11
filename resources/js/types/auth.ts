@@ -31,7 +31,7 @@ export type Auth = {
 export type SupportSession = {
     id: number;
     tenant_id: number;
-    scope: 'read' | 'impersonate' | string;
+    scope: 'read' | 'impersonate';
     reason_code: string | null;
     expires_at: string | null;
     impersonated_user_id: number | null;

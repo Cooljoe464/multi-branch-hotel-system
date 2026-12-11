@@ -80,11 +80,10 @@ const canViewPhotos = computed(() =>
         'rooms.view',
     ),
 );
-const canManagePhotos = computed(
-    () =>
-        ((page.props.auth?.permissions as string[] | undefined) ?? []).includes(
-            'rooms.manage',
-        ),
+const canManagePhotos = computed(() =>
+    ((page.props.auth?.permissions as string[] | undefined) ?? []).includes(
+        'rooms.manage',
+    ),
 );
 const photoForm = useForm({ images: [] as File[] });
 const uploadingType = ref<number | null>(null);
@@ -146,7 +145,10 @@ const bulkPreview = computed(() => {
     const start = Number(bulkForm.start_number) || 0;
     const count = Math.min(Math.max(Number(bulkForm.count) || 0, 0), 200);
 
-    return Array.from({ length: count }, (_, i) => `${bulkForm.prefix}${start + i}`);
+    return Array.from(
+        { length: count },
+        (_, i) => `${bulkForm.prefix}${start + i}`,
+    );
 });
 
 function openBulk(): void {
@@ -305,7 +307,9 @@ const goToPage = (page: number) => {
                     <Link href="/admin/import/rooms">Import Rooms</Link>
                 </Button>
                 <Button v-if="canManagePhotos" variant="outline" as-child>
-                    <Link href="/admin/import/template/rooms">Download Template</Link>
+                    <Link href="/admin/import/template/rooms"
+                        >Download Template</Link
+                    >
                 </Button>
             </div>
         </div>
@@ -373,7 +377,7 @@ const goToPage = (page: number) => {
                         <div
                             v-for="(url, index) in type.image_urls"
                             :key="url"
-                            class="group relative aspect-square overflow-hidden rounded border border-border"
+                            class="group border-border relative aspect-square overflow-hidden rounded border"
                         >
                             <img
                                 :src="url"
@@ -627,7 +631,8 @@ const goToPage = (page: number) => {
 
                         <div class="border-border rounded-lg border p-3">
                             <p class="text-muted-foreground mb-2 text-xs">
-                                {{ bulkPreview.length }} room(s) will be created:
+                                {{ bulkPreview.length }} room(s) will be
+                                created:
                             </p>
                             <div class="flex flex-wrap gap-1.5">
                                 <span

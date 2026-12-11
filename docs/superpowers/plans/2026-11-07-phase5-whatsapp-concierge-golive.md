@@ -18,6 +18,7 @@ Move the WhatsApp concierge from the approved Phase 5 design into executed, sequ
 ## Implementation tasks
 
 ### Task 1 — Meta-direct onboarding (external, gated)
+
 - [ ] User creates Meta Business app + WhatsApp product + WABA in Meta developer account.
 - [ ] Register phone number (test number for pilot; production later).
 - [ ] Issue permanent System User token (`whatsapp_business_messaging`, `whatsapp_business_management`).
@@ -25,18 +26,22 @@ Move the WhatsApp concierge from the approved Phase 5 design into executed, sequ
 - [ ] Add app secret; wire branch secret + `X-Hub-Signature-256` verification (code-side done in Phase 3/4; runtime config pending).
 
 ### Task 2 — Branch configuration & runtime enablement (app-side)
+
 - [ ] Write per-branch settings: `enabled`, `phone_number_id`, `waba_id`, `verify_token` in `branches.settings.whatsapp`.
 - [ ] Store token/secret via `WhatsAppCloudApiService` methods (encrypted at rest).
 - [ ] Populate branch KB before enabling.
 - [ ] Keep kill switch OFF until pilot checks pass.
 
 ### Task 3 — AI provider & compliance (app-side)
+
 - [ ] Set `CONCIERGE_AI_PROVIDER` + `CONCIERGE_AI_*_API_KEY` / `_MODEL`.
 - [ ] Run `php artisan config:cache`.
 - [ ] Confirm no-key → heuristic fallback (no external calls).
 
 ### Task 4 — Pilot checks execution (operational, ordered)
+
 Run against single pilot branch via test number:
+
 1. Webhook verification challenge + signature rejection.
 2. FAQ answer w/ AI disclosure; low-confidence/complaint/money → handoff.
 3. Rate quote parity with RateEngine; no invented price.
@@ -48,6 +53,7 @@ Run against single pilot branch via test number:
 9. Document 24h customer-service window (free-form replies outside require approved templates; proactive marketing deferred).
 
 ### Task 5 — Go-live cutover
+
 - Enable branch → production phone + App Review + Advanced Access → privacy/DPA → production pilot.
 
 ## Sequencing

@@ -156,6 +156,15 @@ class DoorLockAuditLog extends Model
         return true;
     }
 
+    public function markRevoked(): bool
+    {
+        $this->update([
+            'status' => 'revoked',
+        ]);
+
+        return true;
+    }
+
     public function markFailed(string $errorMessage): bool
     {
         $this->update([

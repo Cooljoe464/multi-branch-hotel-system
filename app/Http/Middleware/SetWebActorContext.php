@@ -20,7 +20,7 @@ class SetWebActorContext
             $userId = is_int($validatedUserId) && $validatedUserId > 0 ? $validatedUserId : null;
         }
 
-        $loginEmail = $request->routeIs('login', 'password.email', 'password.update', 'register', 'register.store')
+        $loginEmail = $request->routeIs('login', 'login.store', 'password.email', 'password.update', 'register', 'register.store')
             ? $request->string('email')->value()
             : null;
 

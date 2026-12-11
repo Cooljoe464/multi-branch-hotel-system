@@ -41,7 +41,7 @@ class SmsService
      */
     public function sendCheckinPasscode(string $phone, string $guestName, string $roomNumber, string $passcode, ?Branch $branch = null): array
     {
-        $hotel = $branch?->name ?? 'the hotel';
+        $hotel = $branch->name ?? 'the hotel';
         $message = "Welcome to {$hotel}, {$guestName}! Your room is {$roomNumber}. Your door entry PIN is {$passcode}. Enjoy your stay!";
 
         $response = $this->driver->send($phone, $message, $branch, 'dnd');

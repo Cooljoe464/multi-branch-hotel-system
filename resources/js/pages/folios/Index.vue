@@ -452,9 +452,7 @@ const getGuestName = (folio: Folio) => {
                             @click="showCreateModal = false"
                             >Cancel</Button
                         >
-                        <Button
-                            type="submit"
-                            :disabled="createForm.processing"
+                        <Button type="submit" :disabled="createForm.processing"
                             >Create Folio</Button
                         >
                     </DialogFooter>

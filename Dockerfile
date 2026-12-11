@@ -17,8 +17,17 @@ RUN composer install \
 
 COPY . .
 
+# Provide dummy broadcasting/env vars so `artisan package:discover` (run by
+# composer dump-autoload) can load routes/channels.php without a real .env.
+# The reverb driver expects a 'key' config entry; config/broadcasting.php
+# supplies 'app_key', so we set BROADCAST_CONNECTION=log for the build.
 RUN mkdir -p bootstrap/cache storage/framework/cache storage/framework/sessions storage/framework/views storage/logs \
-    && composer dump-autoload \
+    && BROADCAST_CONNECTION=log \
+       REVERB_APP_ID=build \
+       REVERB_APP_KEY=build \
+       REVERB_APP_SECRET=build \
+       REVERB_HOST=localhost \
+       composer dump-autoload \
     --optimize \
     --classmap-authoritative
 
@@ -51,12 +60,54 @@ COPY --from=composer /app /app
 
 RUN npm ci --no-audit --no-fund
 
+# Dummy env so artisan can boot during wayfinder generation (see composer stage).
+# ENV (not just RUN prefixes) so the Vite wayfinder plugin — which spawns
+# `php artisan wayfinder:generate` itself — also inherits these values.
+ENV BROADCAST_CONNECTION=log \
+    REVERB_APP_ID=build \
+    REVERB_APP_KEY=build \
+    REVERB_APP_SECRET=build \
+    REVERB_HOST=localhost
+
 RUN php artisan wayfinder:generate --with-form
 
-RUN npm run build
+RUN npm run build:ssr
 
 # ──────────────────────────────────────────────
-# Stage 3: PHP-FPM runtime
+# Stage 3: Inertia SSR server (Node)
+# ──────────────────────────────────────────────
+FROM node:22.22-alpine3.24 AS ssr
+
+WORKDIR /app
+
+COPY --from=node /app/package.json /app/package-lock.json ./
+COPY --from=node /app/node_modules node_modules
+COPY --from=node /app/bootstrap/ssr bootstrap/ssr
+
+ENV NODE_ENV=production
+
+EXPOSE 13714
+
+USER node
+
+CMD ["node", "bootstrap/ssr/app.js"]
+
+# ──────────────────────────────────────────────
+# Stage 4: Nginx web server (static assets baked in)
+# ──────────────────────────────────────────────
+FROM nginx:1.27-alpine AS web
+
+# Source static files (index.php, favicon, manifest, …), then overlay the
+# built Vite assets so nginx never depends on the host's ./public directory.
+COPY --from=composer /app/public /app/public
+COPY --from=node /app/public/build /app/public/build
+
+# Uploaded files are served via the shared storage volume (mounted ro).
+RUN rm -rf /app/public/storage \
+    && ln -s /app/storage/app/public /app/public/storage
+
+# ──────────────────────────────────────────────
+# Stage 5: PHP-FPM runtime
 # ──────────────────────────────────────────────
 FROM php:8.4-fpm-alpine3.24 AS php
 
@@ -116,6 +167,10 @@ COPY --from=node /app/public/build public/build
 
 # Copy application source
 COPY . .
+
+# SSR bundle must exist locally so Inertia dispatches to the ssr service
+# instead of silently falling back to client rendering.
+COPY --from=node /app/bootstrap/ssr bootstrap/ssr
 
 # Copy supervisord config
 COPY docker/supervisord.conf /etc/supervisor/conf.d/supervisord.conf

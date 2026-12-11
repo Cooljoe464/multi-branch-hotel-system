@@ -356,9 +356,7 @@ function autoAllocate() {
                         />
                     </div>
                     <div class="col-span-2 flex items-end">
-                        <Button
-                            type="submit"
-                            :disabled="oooForm.processing"
+                        <Button type="submit" :disabled="oooForm.processing"
                             >Take out of order</Button
                         >
                     </div>
@@ -419,9 +417,7 @@ function autoAllocate() {
                             "
                             >Add line</Button
                         >
-                        <Button
-                            type="submit"
-                            :disabled="minibarForm.processing"
+                        <Button type="submit" :disabled="minibarForm.processing"
                             >Post to folio</Button
                         >
                     </div>

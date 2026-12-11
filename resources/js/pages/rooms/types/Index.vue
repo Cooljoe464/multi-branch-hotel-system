@@ -1,13 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
-import {
-    ImagePlus,
-    Layers,
-    Pencil,
-    Plus,
-    Trash2,
-} from '@lucide/vue';
+import { ImagePlus, Layers, Pencil, Plus, Trash2 } from '@lucide/vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -322,7 +316,9 @@ const sourceCopyTypes = computed(() => {
         return [];
     }
 
-    return props.copyTypes.filter((type) => type.branch_id === copySourceId.value);
+    return props.copyTypes.filter(
+        (type) => type.branch_id === copySourceId.value,
+    );
 });
 
 function openCopy(): void {
@@ -378,7 +374,11 @@ function submitCopy(): void {
                 <Button v-if="canManage" @click="openCreate">
                     <Plus class="mr-1 size-4" /> Add room type
                 </Button>
-                <Button v-if="canManage" variant="outline" @click="openBulkPrice">
+                <Button
+                    v-if="canManage"
+                    variant="outline"
+                    @click="openBulkPrice"
+                >
                     Percent / fixed
                 </Button>
                 <Button v-if="canManage" variant="outline" @click="openCopy">
@@ -403,10 +403,14 @@ function submitCopy(): void {
             >
                 <div class="mb-3 flex items-start justify-between gap-2">
                     <div>
-                        <div class="text-foreground flex items-center gap-2 font-semibold">
+                        <div
+                            class="text-foreground flex items-center gap-2 font-semibold"
+                        >
                             <Layers class="text-muted-foreground size-4" />
                             {{ type.name }}
-                            <span class="text-muted-foreground font-mono text-xs">
+                            <span
+                                class="text-muted-foreground font-mono text-xs"
+                            >
                                 {{ type.code }}
                             </span>
                             <span
@@ -485,13 +489,21 @@ function submitCopy(): void {
                             {{ type.bed_count }} × {{ label(type.bed_type) }}
                         </dd>
                     </div>
-                    <div v-if="type.size_sqm" class="flex justify-between gap-2">
+                    <div
+                        v-if="type.size_sqm"
+                        class="flex justify-between gap-2"
+                    >
                         <dt>Size</dt>
                         <dd class="text-foreground">{{ type.size_sqm }} m²</dd>
                     </div>
-                    <div v-if="type.view_type" class="flex justify-between gap-2">
+                    <div
+                        v-if="type.view_type"
+                        class="flex justify-between gap-2"
+                    >
                         <dt>View</dt>
-                        <dd class="text-foreground">{{ label(type.view_type) }}</dd>
+                        <dd class="text-foreground">
+                            {{ label(type.view_type) }}
+                        </dd>
                     </div>
                 </dl>
 
@@ -510,11 +522,14 @@ function submitCopy(): void {
                     </div>
                 </div>
 
-                <div v-if="type.image_urls.length" class="mb-3 grid grid-cols-4 gap-1.5">
+                <div
+                    v-if="type.image_urls.length"
+                    class="mb-3 grid grid-cols-4 gap-1.5"
+                >
                     <div
                         v-for="(url, index) in type.image_urls.slice(0, 4)"
                         :key="url"
-                        class="group bg-muted relative aspect-square overflow-hidden rounded border border-border"
+                        class="group bg-muted border-border relative aspect-square overflow-hidden rounded border"
                     >
                         <img
                             :src="url"
@@ -539,14 +554,18 @@ function submitCopy(): void {
                     No photos yet.
                 </div>
 
-                <div class="mt-auto flex items-center justify-between gap-1 border-t pt-3">
+                <div
+                    class="mt-auto flex items-center justify-between gap-1 border-t pt-3"
+                >
                     <label
                         v-if="canManage"
                         class="border-input hover:bg-accent inline-flex cursor-pointer items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium"
                     >
                         <ImagePlus class="size-3.5" />
                         {{
-                            uploadingType === type.id ? 'Uploading…' : 'Upload photos'
+                            uploadingType === type.id
+                                ? 'Uploading…'
+                                : 'Upload photos'
                         }}
                         <input
                             type="file"
@@ -558,7 +577,11 @@ function submitCopy(): void {
                         />
                     </label>
                     <div v-if="canManage" class="ml-auto flex gap-1">
-                        <Button variant="ghost" size="sm" @click="openEdit(type)">
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            @click="openEdit(type)"
+                        >
                             <Pencil class="size-3.5" /> Edit
                         </Button>
                         <Button
@@ -590,7 +613,10 @@ function submitCopy(): void {
                             v-model="form.name"
                             placeholder="Deluxe Suite"
                         />
-                        <p v-if="form.errors.name" class="text-destructive text-xs">
+                        <p
+                            v-if="form.errors.name"
+                            class="text-destructive text-xs"
+                        >
                             {{ form.errors.name }}
                         </p>
                     </div>
@@ -606,7 +632,10 @@ function submitCopy(): void {
                             Unique per property. Generated from the name when
                             blank.
                         </p>
-                        <p v-if="form.errors.code" class="text-destructive text-xs">
+                        <p
+                            v-if="form.errors.code"
+                            class="text-destructive text-xs"
+                        >
                             {{ form.errors.code }}
                         </p>
                     </div>
@@ -619,10 +648,13 @@ function submitCopy(): void {
                             placeholder="deluxe-suite"
                         />
                         <p class="text-muted-foreground text-xs">
-                            Used in the public page URL. Generated from the
-                            name when blank.
+                            Used in the public page URL. Generated from the name
+                            when blank.
                         </p>
-                        <p v-if="form.errors.slug" class="text-destructive text-xs">
+                        <p
+                            v-if="form.errors.slug"
+                            class="text-destructive text-xs"
+                        >
                             {{ form.errors.slug }}
                         </p>
                     </div>
@@ -639,7 +671,10 @@ function submitCopy(): void {
                             min="0"
                             placeholder="75000.00"
                         />
-                        <p v-if="form.errors.base_rate" class="text-destructive text-xs">
+                        <p
+                            v-if="form.errors.base_rate"
+                            class="text-destructive text-xs"
+                        >
                             {{ form.errors.base_rate }}
                         </p>
                     </div>
@@ -653,7 +688,10 @@ function submitCopy(): void {
                             class="border-input bg-background text-foreground focus-visible:ring-ring w-full rounded-md border px-3 py-2 text-sm shadow-xs outline-none focus-visible:ring-[3px]"
                             placeholder="What makes this room type distinct?"
                         />
-                        <p v-if="form.errors.description" class="text-destructive text-xs">
+                        <p
+                            v-if="form.errors.description"
+                            class="text-destructive text-xs"
+                        >
                             {{ form.errors.description }}
                         </p>
                     </div>
@@ -667,7 +705,10 @@ function submitCopy(): void {
                             min="1"
                             max="20"
                         />
-                        <p v-if="form.errors.max_adults" class="text-destructive text-xs">
+                        <p
+                            v-if="form.errors.max_adults"
+                            class="text-destructive text-xs"
+                        >
                             {{ form.errors.max_adults }}
                         </p>
                     </div>
@@ -681,7 +722,10 @@ function submitCopy(): void {
                             min="0"
                             max="10"
                         />
-                        <p v-if="form.errors.max_children" class="text-destructive text-xs">
+                        <p
+                            v-if="form.errors.max_children"
+                            class="text-destructive text-xs"
+                        >
                             {{ form.errors.max_children }}
                         </p>
                     </div>
@@ -695,7 +739,10 @@ function submitCopy(): void {
                             min="0"
                             max="10"
                         />
-                        <p v-if="form.errors.max_infants" class="text-destructive text-xs">
+                        <p
+                            v-if="form.errors.max_infants"
+                            class="text-destructive text-xs"
+                        >
                             {{ form.errors.max_infants }}
                         </p>
                     </div>
@@ -709,7 +756,10 @@ function submitCopy(): void {
                             min="1"
                             placeholder="Optional"
                         />
-                        <p v-if="form.errors.size_sqm" class="text-destructive text-xs">
+                        <p
+                            v-if="form.errors.size_sqm"
+                            class="text-destructive text-xs"
+                        >
                             {{ form.errors.size_sqm }}
                         </p>
                     </div>
@@ -739,7 +789,10 @@ function submitCopy(): void {
                                 </SelectContent>
                             </Select>
                         </div>
-                        <p v-if="form.errors.bed_type" class="text-destructive text-xs">
+                        <p
+                            v-if="form.errors.bed_type"
+                            class="text-destructive text-xs"
+                        >
                             {{ form.errors.bed_type }}
                         </p>
                     </div>
@@ -789,7 +842,10 @@ function submitCopy(): void {
                                 {{ label(amenity) }}
                             </label>
                         </div>
-                        <p v-if="form.errors.amenities" class="text-destructive text-xs">
+                        <p
+                            v-if="form.errors.amenities"
+                            class="text-destructive text-xs"
+                        >
                             {{ form.errors.amenities }}
                         </p>
                     </div>
@@ -830,13 +886,19 @@ function submitCopy(): void {
                             id="bulk-price-mode"
                             v-model="bulkPriceForm.mode"
                         >
-                            <SelectItem value="percent">Percent (e.g. 10 = +10%)</SelectItem>
+                            <SelectItem value="percent"
+                                >Percent (e.g. 10 = +10%)</SelectItem
+                            >
                             <SelectItem value="fixed">Fixed amount</SelectItem>
                         </Select>
                     </div>
                     <div class="grid gap-2">
                         <Label for="bulk-price-value">
-                            {{ bulkPriceForm.mode === 'percent' ? 'Percent' : 'New rate' }}
+                            {{
+                                bulkPriceForm.mode === 'percent'
+                                    ? 'Percent'
+                                    : 'New rate'
+                            }}
                         </Label>
                         <Input
                             id="bulk-price-value"
@@ -846,17 +908,32 @@ function submitCopy(): void {
                             step="any"
                         />
                         <p class="text-muted-foreground text-xs">
-                            {{ bulkPriceForm.mode === 'percent'
-                                ? 'Applies to every room type at this property.'
-                                : 'Sets every room type rate to this value.' }}
+                            {{
+                                bulkPriceForm.mode === 'percent'
+                                    ? 'Applies to every room type at this property.'
+                                    : 'Sets every room type rate to this value.'
+                            }}
                         </p>
                     </div>
                     <label class="flex items-center gap-2 text-sm">
-                        <input v-model="bulkPriceForm.apply_to_all" type="checkbox" />
+                        <input
+                            v-model="bulkPriceForm.apply_to_all"
+                            type="checkbox"
+                        />
                         Apply to all room types
                     </label>
-                    <p v-if="bulkPriceForm.errors.value || bulkPriceForm.errors.mode" class="text-destructive text-xs">
-                        {{ (bulkPriceForm.errors.value?.[0] ?? bulkPriceForm.errors.mode?.[0] ?? '') }}
+                    <p
+                        v-if="
+                            bulkPriceForm.errors.value ||
+                            bulkPriceForm.errors.mode
+                        "
+                        class="text-destructive text-xs"
+                    >
+                        {{
+                            bulkPriceForm.errors.value?.[0] ??
+                            bulkPriceForm.errors.mode?.[0] ??
+                            ''
+                        }}
                     </p>
                 </div>
 
@@ -864,7 +941,10 @@ function submitCopy(): void {
                     <Button variant="outline" @click="bulkPriceOpen = false">
                         Cancel
                     </Button>
-                    <Button :disabled="bulkPriceForm.processing" @click="submitBulkPrice">
+                    <Button
+                        :disabled="bulkPriceForm.processing"
+                        @click="submitBulkPrice"
+                    >
                         Apply
                     </Button>
                 </DialogFooter>
@@ -874,7 +954,9 @@ function submitCopy(): void {
         <Dialog v-model:open="copyOpen">
             <DialogContent class="sm:max-w-md">
                 <DialogHeader>
-                    <DialogTitle>Copy room types from another property</DialogTitle>
+                    <DialogTitle
+                        >Copy room types from another property</DialogTitle
+                    >
                 </DialogHeader>
 
                 <div class="grid gap-4">
@@ -934,7 +1016,10 @@ function submitCopy(): void {
                     <Button variant="outline" @click="copyOpen = false">
                         Cancel
                     </Button>
-                    <Button :disabled="selectedCopyIds.length === 0" @click="submitCopy">
+                    <Button
+                        :disabled="selectedCopyIds.length === 0"
+                        @click="submitCopy"
+                    >
                         Copy
                     </Button>
                 </DialogFooter>

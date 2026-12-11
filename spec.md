@@ -67,21 +67,21 @@ Core functional areas:
 
 ### 1.2 Foundational decisions
 
-| Area | Decision | Rationale |
-|---|---|---|
-| Backend | Laravel 13 / PHP 8.3+ | Mature framework, domain orchestration, APIs, queues, policies |
-| Frontend | Vue 3 + TypeScript + Pinia | Typed component-driven multi-portal experience |
-| Offline web DB | WatermelonDB with web LokiJS/IndexedDB adapter | Reactive local data and explicit sync contract; validate package compatibility early |
-| Primary persistence | PostgreSQL | Strong relational invariants and transactional consistency |
-| Cache/queue | Redis + Laravel Horizon | Background work, bounded retry, operational visibility |
-| Local development | PostgreSQL and Redis in Docker | Reproducible testing; optionally run API/workers/FreeRADIUS in Docker |
-| Core deployment | **Modular monolith first** | Lower distributed-transaction and operational complexity |
-| Integrations | Dedicated asynchronous worker processes/adapters | Failure isolation and back-pressure |
-| Wi-Fi AAA | FreeRADIUS + MikroTik RouterOS | Protocol-native NAS authentication/accounting and dynamic authorization |
-| Edge mode | Optional hotel-local FreeRADIUS, persistent policy store, agent | Authentication survives WAN failure if hotel LAN and power remain available |
-| Monetization | Subscription tier + add-ons + usage + setup charges | Fits differing hotel sizes and optional modules |
-| Accounting | Append-only ledger with compensating corrections | Auditability; no destructive editing of posted financial records |
-| Service communication | Domain events, transactional outbox, idempotent consumers | Reliable asynchronous workflows without premature microservice extraction |
+| Area                  | Decision                                                        | Rationale                                                                            |
+| --------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Backend               | Laravel 13 / PHP 8.3+                                           | Mature framework, domain orchestration, APIs, queues, policies                       |
+| Frontend              | Vue 3 + TypeScript + Pinia                                      | Typed component-driven multi-portal experience                                       |
+| Offline web DB        | WatermelonDB with web LokiJS/IndexedDB adapter                  | Reactive local data and explicit sync contract; validate package compatibility early |
+| Primary persistence   | PostgreSQL                                                      | Strong relational invariants and transactional consistency                           |
+| Cache/queue           | Redis + Laravel Horizon                                         | Background work, bounded retry, operational visibility                               |
+| Local development     | PostgreSQL and Redis in Docker                                  | Reproducible testing; optionally run API/workers/FreeRADIUS in Docker                |
+| Core deployment       | **Modular monolith first**                                      | Lower distributed-transaction and operational complexity                             |
+| Integrations          | Dedicated asynchronous worker processes/adapters                | Failure isolation and back-pressure                                                  |
+| Wi-Fi AAA             | FreeRADIUS + MikroTik RouterOS                                  | Protocol-native NAS authentication/accounting and dynamic authorization              |
+| Edge mode             | Optional hotel-local FreeRADIUS, persistent policy store, agent | Authentication survives WAN failure if hotel LAN and power remain available          |
+| Monetization          | Subscription tier + add-ons + usage + setup charges             | Fits differing hotel sizes and optional modules                                      |
+| Accounting            | Append-only ledger with compensating corrections                | Auditability; no destructive editing of posted financial records                     |
+| Service communication | Domain events, transactional outbox, idempotent consumers       | Reliable asynchronous workflows without premature microservice extraction            |
 
 ### 1.3 Architecture principle
 
@@ -91,7 +91,7 @@ Start with a Laravel 13 PMS application organized into enforceable bounded conte
 
 ### 1.4 Primary non-negotiables
 
-- No confirmed overselling from concurrent *direct* reservations within the authoritative inventory system. OTA synchronization is ultimately asynchronous and must have contingency management.
+- No confirmed overselling from concurrent _direct_ reservations within the authoritative inventory system. OTA synchronization is ultimately asynchronous and must have contingency management.
 - No financial posting without a balanced, traceable ledger operation.
 - No successful payment inferred solely from a browser callback or an unverified webhook.
 - No cross-tenant data reads or writes, including search, queues, analytics, exports, file storage, and local edge traffic.
@@ -114,20 +114,20 @@ Start with a Laravel 13 PMS application organized into enforceable bounded conte
 
 ### 2.2 Personas
 
-| Persona | Jobs to be done | Typical scope |
-|---|---|---|
-| SaaS platform admin | Plans, invoices, tenants, support controls, global integration health | SaaS control plane; privileged and audited |
-| Tenant/group owner | Company setup, multi-property reports, subscription, oversight | Assigned tenant(s) and properties |
-| Property manager | Occupancy, pricing, staff, operations, exceptions | Assigned property |
-| Receptionist | Search rooms, reservations, walk-ins, check-in/out, folios | Front desk and limited guest records |
-| Accountant | Tax, revenue, ledger, receivables, cash reconciliation, exports | Financial permissions |
-| Housekeeper | Room status, tasks, exceptions, limited guest details | Room operations only |
-| Maintenance staff | Work orders, equipment, preventive maintenance | Assigned property |
-| POS cashier | Restaurant/bar sales, tenders, room-charge requests | POS and assigned shift |
-| Security personnel | Approved incident and access logs | Least privilege |
-| Network technician | NAS settings, voucher health, Wi-Fi diagnostic logs | Wi-Fi administration; no guest finance rights |
-| Guest | Own booking, online check-in, receipts, service requests, Wi-Fi | Self-service tenant/property-scoped identity |
-| Corporate client | Authorized bookings, terms, account statements | Contract-limited company access |
+| Persona             | Jobs to be done                                                       | Typical scope                                 |
+| ------------------- | --------------------------------------------------------------------- | --------------------------------------------- |
+| SaaS platform admin | Plans, invoices, tenants, support controls, global integration health | SaaS control plane; privileged and audited    |
+| Tenant/group owner  | Company setup, multi-property reports, subscription, oversight        | Assigned tenant(s) and properties             |
+| Property manager    | Occupancy, pricing, staff, operations, exceptions                     | Assigned property                             |
+| Receptionist        | Search rooms, reservations, walk-ins, check-in/out, folios            | Front desk and limited guest records          |
+| Accountant          | Tax, revenue, ledger, receivables, cash reconciliation, exports       | Financial permissions                         |
+| Housekeeper         | Room status, tasks, exceptions, limited guest details                 | Room operations only                          |
+| Maintenance staff   | Work orders, equipment, preventive maintenance                        | Assigned property                             |
+| POS cashier         | Restaurant/bar sales, tenders, room-charge requests                   | POS and assigned shift                        |
+| Security personnel  | Approved incident and access logs                                     | Least privilege                               |
+| Network technician  | NAS settings, voucher health, Wi-Fi diagnostic logs                   | Wi-Fi administration; no guest finance rights |
+| Guest               | Own booking, online check-in, receipts, service requests, Wi-Fi       | Self-service tenant/property-scoped identity  |
+| Corporate client    | Authorized bookings, terms, account statements                        | Contract-limited company access               |
 
 ### 2.3 Business goals
 
@@ -140,17 +140,17 @@ Start with a Laravel 13 PMS application organized into enforceable bounded conte
 
 ### 2.4 Product success metrics (proposed)
 
-| Metric | Initial target / measurement |
-|---|---|
-| Direct reservation correctness | Zero confirmed overlaps from tested core concurrency paths |
-| Financial posting | 100% balanced ledger transactions by database-enforced validation |
-| Tenant isolation | Zero cross-tenant findings in access-control security tests |
-| Front desk task completion | Instrument search-to-book, check-in, checkout median times |
-| Channel sync reliability | Lag, retries, last acknowledgment, and discrepancy count visible per channel |
-| Offline operation | All designated offline-safe commands eventually resolve or visibly fail without silent loss |
-| Wi-Fi AAA | Authentication p95, accounting ingestion lag, disconnect delivery outcomes measured |
-| SaaS billing | Invoice/payment match rate and entitlement consistency tracked |
-| Adoption | Activated properties, paid add-on attachment, retained subscribed rooms |
+| Metric                         | Initial target / measurement                                                                |
+| ------------------------------ | ------------------------------------------------------------------------------------------- |
+| Direct reservation correctness | Zero confirmed overlaps from tested core concurrency paths                                  |
+| Financial posting              | 100% balanced ledger transactions by database-enforced validation                           |
+| Tenant isolation               | Zero cross-tenant findings in access-control security tests                                 |
+| Front desk task completion     | Instrument search-to-book, check-in, checkout median times                                  |
+| Channel sync reliability       | Lag, retries, last acknowledgment, and discrepancy count visible per channel                |
+| Offline operation              | All designated offline-safe commands eventually resolve or visibly fail without silent loss |
+| Wi-Fi AAA                      | Authentication p95, accounting ingestion lag, disconnect delivery outcomes measured         |
+| SaaS billing                   | Invoice/payment match rate and entitlement consistency tracked                              |
+| Adoption                       | Activated properties, paid add-on attachment, retained subscribed rooms                     |
 
 Targets must be established through pilot telemetry rather than treated as contractual SLAs today.
 
@@ -168,97 +168,98 @@ Targets must be established through pilot telemetry rather than treated as contr
 
 ## 3. Functional requirements by domain
 
-Each requirement is tagged `FR-...`; *P0 = core commercial launch*, *P1 = Nigeria-ready operations*, *P2 = integration/expansion*, *P3 = later optimization*. Priority is a sequencing recommendation, not a deletion of scope.
+Each requirement is tagged `FR-...`; _P0 = core commercial launch_, _P1 = Nigeria-ready operations_, _P2 = integration/expansion_, _P3 = later optimization_. Priority is a sequencing recommendation, not a deletion of scope.
 
 ### 3.1 Reservations, room inventory, pricing, and distribution
 
-| ID | Priority | Requirement |
-|---|---|---|
-| FR-RES-001 | P0 | Accept direct web reservations, front-desk walk-ins, phone bookings, group bookings, and corporate reservations; record source/channel. |
-| FR-RES-002 | P0 | Represent hotel, building/floor, room type, physical room, status, occupancy capacity, amenities, and out-of-order periods. |
-| FR-RES-003 | P0 | Search available room types over arrival/departure intervals with price quote and policy; display tax, fees, inclusions, cancellation rules. |
-| FR-RES-004 | P0 | Support configurable rate plans, base/seasonal/weekend rates, length-of-stay restrictions, blackout dates, promotions, manual manager-approved overrides. |
-| FR-RES-005 | P0 | Support reservation `hold`, `confirmed`, `modified`, `cancelled`, `no_show`, `checked_in`, `checked_out` workflows with transition audit. |
-| FR-RES-006 | P0 | Prevent double-confirmation inside the authoritative room inventory service with transactional reservation/availability enforcement. |
-| FR-RES-007 | P0 | Generate a booking reference, event history, invoice/receipt links, and optional arrival reminder. |
-| FR-RES-008 | P1 | Support deposit rules, cancellation penalties, partial cancellations, upgrades, room swaps, early arrival, late checkout and extensions. |
-| FR-RES-009 | P1 | Group booking blocks, rooming lists, corporate contracts, negotiated rates and consolidated folios. |
-| FR-RES-010 | P2 | OTA/channel inventory push, booking imports, amendments/cancellations, channel mapping, discrepancy resolution. |
+| ID         | Priority | Requirement                                                                                                                                               |
+| ---------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FR-RES-001 | P0       | Accept direct web reservations, front-desk walk-ins, phone bookings, group bookings, and corporate reservations; record source/channel.                   |
+| FR-RES-002 | P0       | Represent hotel, building/floor, room type, physical room, status, occupancy capacity, amenities, and out-of-order periods.                               |
+| FR-RES-003 | P0       | Search available room types over arrival/departure intervals with price quote and policy; display tax, fees, inclusions, cancellation rules.              |
+| FR-RES-004 | P0       | Support configurable rate plans, base/seasonal/weekend rates, length-of-stay restrictions, blackout dates, promotions, manual manager-approved overrides. |
+| FR-RES-005 | P0       | Support reservation `hold`, `confirmed`, `modified`, `cancelled`, `no_show`, `checked_in`, `checked_out` workflows with transition audit.                 |
+| FR-RES-006 | P0       | Prevent double-confirmation inside the authoritative room inventory service with transactional reservation/availability enforcement.                      |
+| FR-RES-007 | P0       | Generate a booking reference, event history, invoice/receipt links, and optional arrival reminder.                                                        |
+| FR-RES-008 | P1       | Support deposit rules, cancellation penalties, partial cancellations, upgrades, room swaps, early arrival, late checkout and extensions.                  |
+| FR-RES-009 | P1       | Group booking blocks, rooming lists, corporate contracts, negotiated rates and consolidated folios.                                                       |
+| FR-RES-010 | P2       | OTA/channel inventory push, booking imports, amendments/cancellations, channel mapping, discrepancy resolution.                                           |
 
 **Acceptance rules:** Night boundaries are calculated using each property's timezone and declared check-in/check-out policy. Define departure date as the **exclusive** end of the occupied-night interval. Distinguish `room type inventory` from `specific assigned physical room`. Expired unpaid holds release atomically; external channels never read transient uncommitted availability.
 
 ### 3.2 Front desk, guest identity, and stay lifecycle
 
-| ID | Priority | Requirement |
-|---|---|---|
-| FR-FD-001 | P0 | Guest profiles, deduplication candidates, contact details, communication preferences, consent records. |
-| FR-FD-002 | P0 | Check-in only with a valid reservation or approved walk-in; require an available assignable room and consistent stay dates. |
-| FR-FD-003 | P0 | Check-out with review of folio balance, unsettled items, deposit/refund decisions, room status update, and receipt. |
-| FR-FD-004 | P1 | ID document capture: NIN/passport/driver's license metadata and, when necessary, secured media capture; configurable retention and access. |
-| FR-FD-005 | P1 | Early check-in, late checkout, extensions, stay transfer, additional occupants, incident notes, guest requests. |
-| FR-FD-006 | P1 | On check-in/out publish lifecycle events to Wi-Fi and lock integration subscribers. |
-| FR-FD-007 | P2 | Corporate guest allocation, repeat-guest preferences, loyalty history, online self check-in with staff approval where required. |
+| ID        | Priority | Requirement                                                                                                                                |
+| --------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| FR-FD-001 | P0       | Guest profiles, deduplication candidates, contact details, communication preferences, consent records.                                     |
+| FR-FD-002 | P0       | Check-in only with a valid reservation or approved walk-in; require an available assignable room and consistent stay dates.                |
+| FR-FD-003 | P0       | Check-out with review of folio balance, unsettled items, deposit/refund decisions, room status update, and receipt.                        |
+| FR-FD-004 | P1       | ID document capture: NIN/passport/driver's license metadata and, when necessary, secured media capture; configurable retention and access. |
+| FR-FD-005 | P1       | Early check-in, late checkout, extensions, stay transfer, additional occupants, incident notes, guest requests.                            |
+| FR-FD-006 | P1       | On check-in/out publish lifecycle events to Wi-Fi and lock integration subscribers.                                                        |
+| FR-FD-007 | P2       | Corporate guest allocation, repeat-guest preferences, loyalty history, online self check-in with staff approval where required.            |
 
 **Advice:** Never use NIN as an ordinary search token, public reservation reference, voucher username, or document storage path. Prefer verification tokens and masked identifiers to unrestricted ID copies. Requirement to collect particular identity fields must be validated against law and hotel operational necessity.
 
 ### 3.3 Folios, cashiering, tax, guest payments, and night audit
 
-| ID | Priority | Requirement |
-|---|---|---|
-| FR-FIN-001 | P0 | Folios with line-item charges, credits, transfers, deposits, receipts, split payments, and settlement status. |
-| FR-FIN-002 | P0 | Append-only double-entry journal for posted financial activity; reversals and adjustment entries only. |
-| FR-FIN-003 | P0 | Cash/card/transfer/POS payment recording with verified status and correct ownership of funds. |
-| FR-FIN-004 | P0 | Tax calculator using versioned configurable tax codes and jurisdiction-specific applicability; default Nigerian standard VAT rule where legally applicable. |
-| FR-FIN-005 | P0 | Close out a business date with night-audit checks, room-night postings, exception review, and immutable audit run record. |
-| FR-FIN-006 | P1 | Paystack and Flutterwave payments, webhooks, DVA/virtual account settlement, refunds, deposit capture/release, reconciliation. |
-| FR-FIN-007 | P1 | Split bills by guest, room, company, department; allow room charges from POS after authorization. |
-| FR-FIN-008 | P1 | Corporate credit ledger, statements, due dates, collections, and credit limits. |
-| FR-FIN-009 | P1 | Register shifts, cashier opening/closing float, tender counts, discrepancies, cash drop and approvals. |
-| FR-FIN-010 | P2 | Tax reports, accrual/deferral policies, general ledger export to QuickBooks/Zoho Books/Sage as supported. |
+| ID         | Priority | Requirement                                                                                                                                                 |
+| ---------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FR-FIN-001 | P0       | Folios with line-item charges, credits, transfers, deposits, receipts, split payments, and settlement status.                                               |
+| FR-FIN-002 | P0       | Append-only double-entry journal for posted financial activity; reversals and adjustment entries only.                                                      |
+| FR-FIN-003 | P0       | Cash/card/transfer/POS payment recording with verified status and correct ownership of funds.                                                               |
+| FR-FIN-004 | P0       | Tax calculator using versioned configurable tax codes and jurisdiction-specific applicability; default Nigerian standard VAT rule where legally applicable. |
+| FR-FIN-005 | P0       | Close out a business date with night-audit checks, room-night postings, exception review, and immutable audit run record.                                   |
+| FR-FIN-006 | P1       | Paystack and Flutterwave payments, webhooks, DVA/virtual account settlement, refunds, deposit capture/release, reconciliation.                              |
+| FR-FIN-007 | P1       | Split bills by guest, room, company, department; allow room charges from POS after authorization.                                                           |
+| FR-FIN-008 | P1       | Corporate credit ledger, statements, due dates, collections, and credit limits.                                                                             |
+| FR-FIN-009 | P1       | Register shifts, cashier opening/closing float, tender counts, discrepancies, cash drop and approvals.                                                      |
+| FR-FIN-010 | P2       | Tax reports, accrual/deferral policies, general ledger export to QuickBooks/Zoho Books/Sage as supported.                                                   |
 
 **Advice:** Maintain separate legal ledgers for **hotel guest transactions** and **the SaaS company's own subscriptions**. Never assume that a single Paystack/Flutterwave merchant account should receive all tenants' hotel revenues. The settlement model requires explicit payment onboarding/merchant ownership decisions.
 
 ### 3.4 Housekeeping, maintenance, utilities, and expenses
 
-| ID | Priority | Requirement |
-|---|---|---|
-| FR-OPS-001 | P0 | Room status board: occupied/vacant versus clean/dirty/inspected/out-of-order modeled on separate axes. |
-| FR-OPS-002 | P0 | Housekeeping task assignment, progress, timestamps, inspector approval, and housekeeping notes. |
-| FR-OPS-003 | P1 | Maintenance requests, urgency, asset/room assignment, SLA, photos, vendor costs, resolution approval. |
-| FR-OPS-004 | P1 | Expense categories, approval routing, attachments, recurring and nonrecurring costs. |
-| FR-OPS-005 | P1 | Generator diesel purchases, runtime/hours, fuel stock, power sources, utility meter readings, variance reporting. |
-| FR-OPS-006 | P1 | Employee shifts, cash handovers, operational checklists, incident logs. |
-| FR-OPS-007 | P2 | Preventive maintenance, asset histories, stock reorder links, mobile task assignment. |
+| ID         | Priority | Requirement                                                                                                       |
+| ---------- | -------- | ----------------------------------------------------------------------------------------------------------------- |
+| FR-OPS-001 | P0       | Room status board: occupied/vacant versus clean/dirty/inspected/out-of-order modeled on separate axes.            |
+| FR-OPS-002 | P0       | Housekeeping task assignment, progress, timestamps, inspector approval, and housekeeping notes.                   |
+| FR-OPS-003 | P1       | Maintenance requests, urgency, asset/room assignment, SLA, photos, vendor costs, resolution approval.             |
+| FR-OPS-004 | P1       | Expense categories, approval routing, attachments, recurring and nonrecurring costs.                              |
+| FR-OPS-005 | P1       | Generator diesel purchases, runtime/hours, fuel stock, power sources, utility meter readings, variance reporting. |
+| FR-OPS-006 | P1       | Employee shifts, cash handovers, operational checklists, incident logs.                                           |
+| FR-OPS-007 | P2       | Preventive maintenance, asset histories, stock reorder links, mobile task assignment.                             |
 
 **Advice:** A room that is `vacant` is not necessarily `sellable`; combine inventory allocation, maintenance blocks, cleanliness policy, and management overrides before assignment.
 
 ### 3.5 POS, inventory, procurement, and events
 
-| ID | Priority | Requirement |
-|---|---|---|
-| FR-POS-001 | P2 | Restaurant/bar menus, price lists, discounts, bill splitting, tenders, shift-level settlement. |
-| FR-POS-002 | P2 | Verified room-charge posting tied to an active stay, authorized amount, and idempotency key. |
-| FR-POS-003 | P2 | Stock items by location/unit, recipes/BOM where relevant, purchase orders, receipts, wastage, adjustments. |
-| FR-POS-004 | P2 | Track linen and amenity consumption independently of food/beverage inventory where workflows differ. |
-| FR-EVT-001 | P2 | Event/conference space inventory, time-slot availability, quotes, deposits, catering/resource allocation and contracts. |
-| FR-EVT-002 | P2 | Event folios/invoices; optional consolidated corporate billing. |
+| ID         | Priority | Requirement                                                                                                             |
+| ---------- | -------- | ----------------------------------------------------------------------------------------------------------------------- |
+| FR-POS-001 | P2       | Restaurant/bar menus, price lists, discounts, bill splitting, tenders, shift-level settlement.                          |
+| FR-POS-002 | P2       | Verified room-charge posting tied to an active stay, authorized amount, and idempotency key.                            |
+| FR-POS-003 | P2       | Stock items by location/unit, recipes/BOM where relevant, purchase orders, receipts, wastage, adjustments.              |
+| FR-POS-004 | P2       | Track linen and amenity consumption independently of food/beverage inventory where workflows differ.                    |
+| FR-EVT-001 | P2       | Event/conference space inventory, time-slot availability, quotes, deposits, catering/resource allocation and contracts. |
+| FR-EVT-002 | P2       | Event folios/invoices; optional consolidated corporate billing.                                                         |
 
 **Advice:** A consumable item should not be decremented twice because a POS request is retried. Inventory valuation and COGS rules require an explicit accounting policy.
 
 ### 3.6 Reporting, communication, and guest experience
 
-| ID | Priority | Requirement |
-|---|---|---|
-| FR-REP-001 | P0 | Occupancy, room revenue, ADR, RevPAR, arrivals/departures, cancellation/no-show trends, source mix. |
-| FR-REP-002 | P0 | Daily night-audit report, shifts/cash reconciliation, adjustment and exception reports. |
-| FR-REP-003 | P1 | Staff performance with context (volume, SLA, quality), property comparisons, diesel/utility cost trends. |
-| FR-REP-004 | P1 | Exports to CSV/XLSX/PDF with permission checks and redaction; asynchronous for large reports. |
-| FR-COM-001 | P1 | Booking confirmation, reminder, cancellation, checkout and guest request SMS/WhatsApp templates. |
-| FR-COM-002 | P1 | Delivery status, opt-in/opt-out, consent/legitimate-basis tracking, retry caps, quiet hours, cost metering. |
-| FR-GUEST-001 | P2 | Self-service portal: booking details, online check-in request, receipts, service requests, Wi-Fi vouchers. |
-| FR-GUEST-002 | P2 | Loyalty/CRM, repeat-stay history, targeted promotions subject to marketing consent and rules. |
+| ID           | Priority | Requirement                                                                                                 |
+| ------------ | -------- | ----------------------------------------------------------------------------------------------------------- |
+| FR-REP-001   | P0       | Occupancy, room revenue, ADR, RevPAR, arrivals/departures, cancellation/no-show trends, source mix.         |
+| FR-REP-002   | P0       | Daily night-audit report, shifts/cash reconciliation, adjustment and exception reports.                     |
+| FR-REP-003   | P1       | Staff performance with context (volume, SLA, quality), property comparisons, diesel/utility cost trends.    |
+| FR-REP-004   | P1       | Exports to CSV/XLSX/PDF with permission checks and redaction; asynchronous for large reports.               |
+| FR-COM-001   | P1       | Booking confirmation, reminder, cancellation, checkout and guest request SMS/WhatsApp templates.            |
+| FR-COM-002   | P1       | Delivery status, opt-in/opt-out, consent/legitimate-basis tracking, retry caps, quiet hours, cost metering. |
+| FR-GUEST-001 | P2       | Self-service portal: booking details, online check-in request, receipts, service requests, Wi-Fi vouchers.  |
+| FR-GUEST-002 | P2       | Loyalty/CRM, repeat-stay history, targeted promotions subject to marketing consent and rules.               |
 
 **Metric definitions:**
+
 - `occupancy % = occupied room-nights / available sellable room-nights × 100`; clearly define exclusion of out-of-order inventory.
 - `ADR = eligible room revenue / rooms sold`.
 - `RevPAR = eligible room revenue / available rooms`, equivalently ADR × occupancy on the same population/basis.
@@ -266,35 +267,35 @@ Each requirement is tagged `FR-...`; *P0 = core commercial launch*, *P1 = Nigeri
 
 ### 3.7 Staff identity, permissions, and audit
 
-| ID | Priority | Requirement |
-|---|---|---|
-| FR-IAM-001 | P0 | Role- and property-scoped permissions for receptionist, manager, accountant, housekeeper, owner and custom roles. |
-| FR-IAM-002 | P0 | MFA for privileged users (owners, managers, platform administrators), sessions, device revocation and secure password reset. |
-| FR-IAM-003 | P0 | Full business-level audit logging for material reads/changes, privilege changes, identity access, financial activity, Wi-Fi revocations and lock actions. |
-| FR-IAM-004 | P1 | Manager approval for rate overrides, refunds, write-offs, cash discrepancies, privileged exports. |
-| FR-IAM-005 | P2 | Enterprise SSO/SCIM if justified; separation of duties and support impersonation with explicit consent, time bound, and logging. |
+| ID         | Priority | Requirement                                                                                                                                               |
+| ---------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FR-IAM-001 | P0       | Role- and property-scoped permissions for receptionist, manager, accountant, housekeeper, owner and custom roles.                                         |
+| FR-IAM-002 | P0       | MFA for privileged users (owners, managers, platform administrators), sessions, device revocation and secure password reset.                              |
+| FR-IAM-003 | P0       | Full business-level audit logging for material reads/changes, privilege changes, identity access, financial activity, Wi-Fi revocations and lock actions. |
+| FR-IAM-004 | P1       | Manager approval for rate overrides, refunds, write-offs, cash discrepancies, privileged exports.                                                         |
+| FR-IAM-005 | P2       | Enterprise SSO/SCIM if justified; separation of duties and support impersonation with explicit consent, time bound, and logging.                          |
 
 ### 3.8 Door locks and physical security
 
-| ID | Priority | Requirement |
-|---|---|---|
-| FR-LOCK-001 | P2 | Vendor-neutral credential issue, duplicate/replacement, staff/master card types, extension, revocation requests, event history. |
-| FR-LOCK-002 | P2 | Douwin-compatible RFID encoder bridge only where validated against exact encoder, lock, SDK/protocol, OS, and licensing. |
-| FR-LOCK-003 | P2 | Cloud/vendor adapter layer for TTLock, Salto, and additional qualified vendors. |
-| FR-LOCK-004 | P2 | Correlate credential issuance with active stay and approved room; log operator, terminal and device results. |
-| FR-LOCK-005 | P2 | Support lock audit trail retrieval when the vendor exposes it; retain tamper-resistant security events. |
+| ID          | Priority | Requirement                                                                                                                     |
+| ----------- | -------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| FR-LOCK-001 | P2       | Vendor-neutral credential issue, duplicate/replacement, staff/master card types, extension, revocation requests, event history. |
+| FR-LOCK-002 | P2       | Douwin-compatible RFID encoder bridge only where validated against exact encoder, lock, SDK/protocol, OS, and licensing.        |
+| FR-LOCK-003 | P2       | Cloud/vendor adapter layer for TTLock, Salto, and additional qualified vendors.                                                 |
+| FR-LOCK-004 | P2       | Correlate credential issuance with active stay and approved room; log operator, terminal and device results.                    |
+| FR-LOCK-005 | P2       | Support lock audit trail retrieval when the vendor exposes it; retain tamper-resistant security events.                         |
 
 **Safety boundary:** For offline cards/locks, a database `revoked` flag is not proof that a physical lock has invalidated a previously encoded card. UI MUST show requested/applied/verified status separately.
 
 ### 3.9 Channel management and distribution
 
-| ID | Priority | Requirement |
-|---|---|---|
-| FR-CH-001 | P2 | Normalize rate plans, room types, taxes, currency, occupancy policies and channel identifiers. |
-| FR-CH-002 | P2 | Push rate/inventory changes with acknowledgments; pull/import reservations and modifications idempotently. |
-| FR-CH-003 | P2 | Dead-letter queue and alert for failed sync, stale channels, mapping errors and potential overbookings. |
-| FR-CH-004 | P2 | Support Booking.com, Expedia, Hotels.ng, Travelbeta **only after technical/contractual access is verified**; adapter capability status per provider. |
-| FR-CH-005 | P2 | Manual reconciliation screen and override workflow when an OTA is offline or out of sync. |
+| ID        | Priority | Requirement                                                                                                                                          |
+| --------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FR-CH-001 | P2       | Normalize rate plans, room types, taxes, currency, occupancy policies and channel identifiers.                                                       |
+| FR-CH-002 | P2       | Push rate/inventory changes with acknowledgments; pull/import reservations and modifications idempotently.                                           |
+| FR-CH-003 | P2       | Dead-letter queue and alert for failed sync, stale channels, mapping errors and potential overbookings.                                              |
+| FR-CH-004 | P2       | Support Booking.com, Expedia, Hotels.ng, Travelbeta **only after technical/contractual access is verified**; adapter capability status per provider. |
+| FR-CH-005 | P2       | Manual reconciliation screen and override workflow when an OTA is offline or out of sync.                                                            |
 
 **Current external constraint:** Booking.com's connectivity portal states that integrations with **new connectivity providers are paused** and individual properties should use channel managers. Plan for an established connectivity partner or explicitly budget for partnership onboarding risk; do not advertise a direct Booking.com integration as complete before approval.
 
@@ -313,12 +314,12 @@ Each requirement is tagged `FR-...`; *P0 = core commercial launch*, *P1 = Nigeri
 
 ### 4.2 Illustrative initial tier catalog (not approved prices)
 
-| Tier | Illustrative monthly base | Guideline capacity | Included baseline |
-|---|---:|---|---|
-| Starter | ₦39,000 | 1 property, up to 15 rooms | Core reservations, front desk, folios, receipts, basic housekeeping and reporting, security |
-| Growth | ₦99,000 | 1 property, up to 50 rooms | Starter + advanced operations, expenses, shifts, reconciliation tools, supported offline workflows |
-| Professional | ₦199,000 | 1 property, up to 100 rooms | Growth + richer reporting, inventory, corporate/CRM functions and integration capabilities |
-| Enterprise | Contract | Multiple properties | Negotiated property/room limits, consolidated reporting, support and integration package |
+| Tier         | Illustrative monthly base | Guideline capacity          | Included baseline                                                                                  |
+| ------------ | ------------------------: | --------------------------- | -------------------------------------------------------------------------------------------------- |
+| Starter      |                   ₦39,000 | 1 property, up to 15 rooms  | Core reservations, front desk, folios, receipts, basic housekeeping and reporting, security        |
+| Growth       |                   ₦99,000 | 1 property, up to 50 rooms  | Starter + advanced operations, expenses, shifts, reconciliation tools, supported offline workflows |
+| Professional |                  ₦199,000 | 1 property, up to 100 rooms | Growth + richer reporting, inventory, corporate/CRM functions and integration capabilities         |
+| Enterprise   |                  Contract | Multiple properties         | Negotiated property/room limits, consolidated reporting, support and integration package           |
 
 Example optional catalog, subject to research and unit economics: POS ₦25k/property/month; channel manager ₦35k/property/month plus provider costs; smart locks ₦20k/property/month plus devices/implementation; CRM ₦15k/property/month; events ₦15k/property/month; Wi-Fi software **pricing to be validated** per property; hotel-local managed Wi-Fi edge quoted separately; SMS/WhatsApp metered. Do not automatically include real hardware, carrier charges, third-party platform access, or staff installation in a software line item.
 
@@ -474,17 +475,17 @@ The diagram shows **logical ownership**, not an instruction to create dozens of 
 
 ### 5.2 Deployment units (recommended baseline)
 
-| Unit | Initial deployment | Owns | Why |
-|---|---|---|---|
-| `web-frontend` | Static web deployment + PWA service worker | Staff/guest UI assets | Independent build/versioning |
-| `api-core` | Laravel application | Domain commands, REST, auth, entitlement checks | Strong transaction boundary |
-| `queue-workers` | Laravel worker containers | External I/O, event delivery, retries | Workload/back-pressure isolation |
-| `scheduler` | One active Laravel scheduler process | Night audit triggers, recurring tasks | Prevent duplicate cron execution |
-| `postgres` | Docker locally; HA-oriented deployment in production | Core OLTP database | Correctness |
-| `redis` | Docker locally; monitored deployment in production | Queue/cache/realtime | Transient operational state |
-| `radius-runtime` | Separate service/container, edge preferred for offline hotels | RADIUS auth, accounting and CoA | Protocol uptime, specialized configuration |
-| `edge-agent` | Hotel-hosted signed daemon/container where hardware supports it | Policy sync, RFID adapter, NAS command delivery | Locality and WAN resilience |
-| `reporting-worker` | Initially Laravel queue worker | Read models, exports, heavy reports | Avoid synchronous heavy queries |
+| Unit               | Initial deployment                                              | Owns                                            | Why                                        |
+| ------------------ | --------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------ |
+| `web-frontend`     | Static web deployment + PWA service worker                      | Staff/guest UI assets                           | Independent build/versioning               |
+| `api-core`         | Laravel application                                             | Domain commands, REST, auth, entitlement checks | Strong transaction boundary                |
+| `queue-workers`    | Laravel worker containers                                       | External I/O, event delivery, retries           | Workload/back-pressure isolation           |
+| `scheduler`        | One active Laravel scheduler process                            | Night audit triggers, recurring tasks           | Prevent duplicate cron execution           |
+| `postgres`         | Docker locally; HA-oriented deployment in production            | Core OLTP database                              | Correctness                                |
+| `redis`            | Docker locally; monitored deployment in production              | Queue/cache/realtime                            | Transient operational state                |
+| `radius-runtime`   | Separate service/container, edge preferred for offline hotels   | RADIUS auth, accounting and CoA                 | Protocol uptime, specialized configuration |
+| `edge-agent`       | Hotel-hosted signed daemon/container where hardware supports it | Policy sync, RFID adapter, NAS command delivery | Locality and WAN resilience                |
+| `reporting-worker` | Initially Laravel queue worker                                  | Read models, exports, heavy reports             | Avoid synchronous heavy queries            |
 
 ### 5.3 Laravel bounded contexts and dependencies
 
@@ -560,25 +561,25 @@ Candidate later extracts: high-volume channel manager, messaging service, Wi-Fi 
 
 ## 6. Technology stack and engineering standards
 
-| Concern | Recommended technology / practice | Note |
-|---|---|---|
-| Backend | PHP 8.3+ / Laravel 13 | Check package compatibility before lockfile creation |
-| Runtime | PHP-FPM or Laravel-supported application server | Establish benchmark and operational expertise |
-| Frontend | Vue 3, TypeScript, Vite, Vue Router | Typed build, route-level RBAC hints |
-| State | Pinia | Remote state distinct from local WatermelonDB models |
-| Styling | Tailwind CSS + accessible Vue component library | Keyboard and screen reader validation |
-| Primary DB | PostgreSQL 17 locally as reproducible baseline | Upgrade policy; extension approvals |
-| Queue/cache | Redis 7 locally + Laravel Horizon | Different Redis logical uses and eviction policy |
-| Offline DB | WatermelonDB + LokiJS/IndexedDB | Requires Vue integration and browser resilience PoC |
-| PWA | Service worker + manifest + Workbox | Offline assets and controlled upgrades |
-| Identity | Sanctum for first-party sessions, policies/gates, MFA | Use OAuth/OIDC if federation required |
-| Auth web | HttpOnly Secure SameSite cookies, CSRF defenses | Token lifecycle managed on server |
-| Live updates | Laravel Reverb (if suited) | Subscriptions filtered by tenant/property |
-| Objects | S3-compatible private encrypted storage | Presigned, short-lived downloads |
-| Events | Transactional outbox/inbox | Versioned schemas |
-| Telemetry | OpenTelemetry-compatible traces, logs, metrics | PII filtering |
-| Tests | PHPUnit/Pest, Vitest, Playwright, Docker contract tests | CI gates |
-| Delivery | Docker Compose locally, CI/CD, managed secrets | Separate environments and immutable images |
+| Concern      | Recommended technology / practice                       | Note                                                 |
+| ------------ | ------------------------------------------------------- | ---------------------------------------------------- |
+| Backend      | PHP 8.3+ / Laravel 13                                   | Check package compatibility before lockfile creation |
+| Runtime      | PHP-FPM or Laravel-supported application server         | Establish benchmark and operational expertise        |
+| Frontend     | Vue 3, TypeScript, Vite, Vue Router                     | Typed build, route-level RBAC hints                  |
+| State        | Pinia                                                   | Remote state distinct from local WatermelonDB models |
+| Styling      | Tailwind CSS + accessible Vue component library         | Keyboard and screen reader validation                |
+| Primary DB   | PostgreSQL 17 locally as reproducible baseline          | Upgrade policy; extension approvals                  |
+| Queue/cache  | Redis 7 locally + Laravel Horizon                       | Different Redis logical uses and eviction policy     |
+| Offline DB   | WatermelonDB + LokiJS/IndexedDB                         | Requires Vue integration and browser resilience PoC  |
+| PWA          | Service worker + manifest + Workbox                     | Offline assets and controlled upgrades               |
+| Identity     | Sanctum for first-party sessions, policies/gates, MFA   | Use OAuth/OIDC if federation required                |
+| Auth web     | HttpOnly Secure SameSite cookies, CSRF defenses         | Token lifecycle managed on server                    |
+| Live updates | Laravel Reverb (if suited)                              | Subscriptions filtered by tenant/property            |
+| Objects      | S3-compatible private encrypted storage                 | Presigned, short-lived downloads                     |
+| Events       | Transactional outbox/inbox                              | Versioned schemas                                    |
+| Telemetry    | OpenTelemetry-compatible traces, logs, metrics          | PII filtering                                        |
+| Tests        | PHPUnit/Pest, Vitest, Playwright, Docker contract tests | CI gates                                             |
+| Delivery     | Docker Compose locally, CI/CD, managed secrets          | Separate environments and immutable images           |
 
 **Compatibility checkpoint:** Laravel 13's official release notes say minimum PHP 8.3. WatermelonDB official web docs show the LokiJS adapter with IndexedDB persistence; they do **not** imply a native browser SQLite store. Research maintenance status, peer dependencies, Vue reactive adapter, multi-tab behavior and browser support at spike time. If a critical compatibility issue is proven, raise an ADR before changing the agreed WatermelonDB choice.
 
@@ -633,17 +634,17 @@ Permission = **role capability** AND **property membership** AND **resource rela
 
 Sample matrix (`R`=read, `W`=create/update, `A`=approve, `-`=denied by default):
 
-| Operation | Reception | Manager | Accountant | Housekeeper | Owner | Network admin |
-|---|---|---|---|---|---|---|
-| Reservation / check-in | RW | RWA | R | Limited | R | - |
-| Folio charge/refund | Limited W | A | RWA | - | R/A | - |
-| Tax and ledger export | - | R | RWA | - | R | - |
-| Room status/tasks | R | RWA | - | RW | R | - |
-| Pricing override | - | A | - | - | A | - |
-| Wi-Fi issue/disable | Limited W | RWA | R | - | R | RWA |
-| NAS/CoA configuration | - | - | - | - | Oversight | RWA |
-| Lock master/staff cards | - | Approval | - | - | Approval | - |
-| Subscription management | - | - | Limited R | - | RWA | - |
+| Operation               | Reception | Manager  | Accountant | Housekeeper | Owner     | Network admin |
+| ----------------------- | --------- | -------- | ---------- | ----------- | --------- | ------------- |
+| Reservation / check-in  | RW        | RWA      | R          | Limited     | R         | -             |
+| Folio charge/refund     | Limited W | A        | RWA        | -           | R/A       | -             |
+| Tax and ledger export   | -         | R        | RWA        | -           | R         | -             |
+| Room status/tasks       | R         | RWA      | -          | RW          | R         | -             |
+| Pricing override        | -         | A        | -          | -           | A         | -             |
+| Wi-Fi issue/disable     | Limited W | RWA      | R          | -           | R         | RWA           |
+| NAS/CoA configuration   | -         | -        | -          | -           | Oversight | RWA           |
+| Lock master/staff cards | -         | Approval | -          | -           | Approval  | -             |
+| Subscription management | -         | -        | Limited R  | -           | RWA       | -             |
 
 Implement fine-grained permissions (`folios.refund.approve`, `wifi.nas.configure`, `guest.identity.read_full`) rather than relying only on the table.
 
@@ -782,22 +783,22 @@ The PWA service worker handles cached static assets and selected safe GET conten
 
 ### 9.2 Offline data classification
 
-| Data/action | Offline read | Offline edit | Sync policy |
-|---|---|---|---|
-| Assigned room lists / current housekeeping task snapshots | Yes, filtered | Yes | Merge/optimistic version with conflict resolution |
-| Housekeeping checklists and notes | Yes | Yes | Locally queued; server validates transition |
-| Maintenance tickets / non-sensitive photos | Selected | Draft allowed | Versioned update; deferred attachment upload |
-| Operational expenses | Selected | Draft allowed | Server approves before ledger posting |
-| Reservation search | Last-known snapshot only | No guaranteed confirmation | Online authoritative inventory |
-| Reservation draft | Yes | Draft only | Quote/availability revalidated online |
-| Check-in/out | Last-known state | Restricted/offline provisional workflow only if later explicitly designed | Server validates; pending never masquerades as complete |
-| Folios, ledger, refunds | Limited non-sensitive snapshots | No final posting offline | Server authoritative |
-| Guest ID images / NIN | No by default | No | Secure server upload only |
-| Wi-Fi plans / voucher lists | Limited masked snapshot | No browser-side authoritative activation | Edge/cloud policy authority |
-| Live RADIUS accounting | Last known with timestamp | No | Authoritative AAA/accounting service |
-| Door-lock issuance | No browser direct access | Edge-agent-mediated, only under explicit local approved policy | Agent-signed result and audit |
-| Channel inventory | Last known with freshness warning | No authoritative offline push | Reconcile after reconnect |
-| SaaS subscription and entitlements | Signed/expiring snapshot for UX | No local purchase confirmation | Server authority; safe offline policy |
+| Data/action                                               | Offline read                      | Offline edit                                                              | Sync policy                                             |
+| --------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Assigned room lists / current housekeeping task snapshots | Yes, filtered                     | Yes                                                                       | Merge/optimistic version with conflict resolution       |
+| Housekeeping checklists and notes                         | Yes                               | Yes                                                                       | Locally queued; server validates transition             |
+| Maintenance tickets / non-sensitive photos                | Selected                          | Draft allowed                                                             | Versioned update; deferred attachment upload            |
+| Operational expenses                                      | Selected                          | Draft allowed                                                             | Server approves before ledger posting                   |
+| Reservation search                                        | Last-known snapshot only          | No guaranteed confirmation                                                | Online authoritative inventory                          |
+| Reservation draft                                         | Yes                               | Draft only                                                                | Quote/availability revalidated online                   |
+| Check-in/out                                              | Last-known state                  | Restricted/offline provisional workflow only if later explicitly designed | Server validates; pending never masquerades as complete |
+| Folios, ledger, refunds                                   | Limited non-sensitive snapshots   | No final posting offline                                                  | Server authoritative                                    |
+| Guest ID images / NIN                                     | No by default                     | No                                                                        | Secure server upload only                               |
+| Wi-Fi plans / voucher lists                               | Limited masked snapshot           | No browser-side authoritative activation                                  | Edge/cloud policy authority                             |
+| Live RADIUS accounting                                    | Last known with timestamp         | No                                                                        | Authoritative AAA/accounting service                    |
+| Door-lock issuance                                        | No browser direct access          | Edge-agent-mediated, only under explicit local approved policy            | Agent-signed result and audit                           |
+| Channel inventory                                         | Last known with freshness warning | No authoritative offline push                                             | Reconcile after reconnect                               |
+| SaaS subscription and entitlements                        | Signed/expiring snapshot for UX   | No local purchase confirmation                                            | Server authority; safe offline policy                   |
 
 ### 9.3 WatermelonDB sync contract
 
@@ -817,12 +818,12 @@ GET  /api/v1/offline-commands/{id}
 
 ```json
 {
-  "device_id": "device_01",
-  "property_id": "prop_01",
-  "last_pulled_at": null,
-  "schema_version": 1,
-  "migration": null,
-  "collections": ["rooms_public", "housekeeping_tasks"]
+    "device_id": "device_01",
+    "property_id": "prop_01",
+    "last_pulled_at": null,
+    "schema_version": 1,
+    "migration": null,
+    "collections": ["rooms_public", "housekeeping_tasks"]
 }
 ```
 
@@ -830,14 +831,21 @@ Example response shape (simplified):
 
 ```json
 {
-  "changes": {
-    "housekeeping_tasks": {
-      "created": [{"id":"6An8RjT2dF4kL0pQ", "room_id":"room_01", "status":"assigned", "version":1}],
-      "updated": [],
-      "deleted": []
-    }
-  },
-  "timestamp": 1790000000000
+    "changes": {
+        "housekeeping_tasks": {
+            "created": [
+                {
+                    "id": "6An8RjT2dF4kL0pQ",
+                    "room_id": "room_01",
+                    "status": "assigned",
+                    "version": 1
+                }
+            ],
+            "updated": [],
+            "deleted": []
+        }
+    },
+    "timestamp": 1790000000000
 }
 ```
 
@@ -872,16 +880,16 @@ Use same-device single sync leader where possible (e.g., Web Locks API with fall
 
 ### 9.5 Conflict resolution table
 
-| Conflict | Required resolution |
-|---|---|
+| Conflict                               | Required resolution                                                                     |
+| -------------------------------------- | --------------------------------------------------------------------------------------- |
 | Housekeeping task changed by two staff | Server version check; merge safe notes; supervisor resolves incompatible status changes |
-| Maintenance note append | Command append with idempotency key; preserve authorship |
-| Expense draft edited twice | Last accepted version plus explicit conflict warning, not silent overwrite |
-| Booking after availability changes | Reject confirmation and present fresh quote/alternatives |
-| Financial adjustment while offline | Do not accept final ledger command offline |
-| Role revoked while device offline | Offline capability expires; reject later unauthorized sync |
-| Property reassigned while offline | Rescope and tombstone unauthorized local data on next authenticated sync |
-| Session timeout while offline | Allow only explicitly permitted low-risk local data; disable privileged actions |
+| Maintenance note append                | Command append with idempotency key; preserve authorship                                |
+| Expense draft edited twice             | Last accepted version plus explicit conflict warning, not silent overwrite              |
+| Booking after availability changes     | Reject confirmation and present fresh quote/alternatives                                |
+| Financial adjustment while offline     | Do not accept final ledger command offline                                              |
+| Role revoked while device offline      | Offline capability expires; reject later unauthorized sync                              |
+| Property reassigned while offline      | Rescope and tombstone unauthorized local data on next authenticated sync                |
+| Session timeout while offline          | Allow only explicitly permitted low-risk local data; disable privileged actions         |
 
 ### 9.6 Browser security and reliability
 
@@ -940,19 +948,19 @@ sequenceDiagram
 
 ### 10.3 Feature and attribute mapping
 
-| Feature | Authority/Mechanism | Important operational detail |
-|---|---|---|
-| Voucher authentication | `Access-Request` → `Access-Accept/Reject` | Check expiry, stay state, credential status on every login |
-| Bandwidth tiers | `Mikrotik-Rate-Limit` in Accept | MikroTik rate string uses **router perspective**: RX client upload, TX client download |
-| Session duration | `Session-Timeout`, `Idle-Timeout` | Server checks actual voucher/stay expiry; timeout is not a substitute |
-| Volume/data quota | MikroTik vendor-specific total limit where verified, accounting/CoA cutoff | Interim interval affects overshoot when using accounting-based enforcement |
-| Per-NAS device/concurrency | `Port-Limit` where suitable | Not equivalent to globally unique device count across all NAS devices |
-| Cross-NAS limit | Central session/device registration + session verification | Account for delayed/missing Stop; enforce unique active sessions and verified identity |
-| Accounting history | Accounting Start/Interim/Stop, `radacct` | Persist locally first and sync upstream idempotently |
-| Revocation | Disconnect-Request | Expect ACK/NAK; can fail if NAS unreachable |
-| Tier upgrades | CoA changing supported attributes | Retry/fallback to disconnect/re-login if not supported |
-| Check-in/out activation | `stay.checked_in`/`stay.checked_out` event handling | Local edge must receive changes; show applied vs pending |
-| Shadow validation | Non-authoritative policy comparison | Never allow shadow to grant access or send production CoA |
+| Feature                    | Authority/Mechanism                                                        | Important operational detail                                                           |
+| -------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Voucher authentication     | `Access-Request` → `Access-Accept/Reject`                                  | Check expiry, stay state, credential status on every login                             |
+| Bandwidth tiers            | `Mikrotik-Rate-Limit` in Accept                                            | MikroTik rate string uses **router perspective**: RX client upload, TX client download |
+| Session duration           | `Session-Timeout`, `Idle-Timeout`                                          | Server checks actual voucher/stay expiry; timeout is not a substitute                  |
+| Volume/data quota          | MikroTik vendor-specific total limit where verified, accounting/CoA cutoff | Interim interval affects overshoot when using accounting-based enforcement             |
+| Per-NAS device/concurrency | `Port-Limit` where suitable                                                | Not equivalent to globally unique device count across all NAS devices                  |
+| Cross-NAS limit            | Central session/device registration + session verification                 | Account for delayed/missing Stop; enforce unique active sessions and verified identity |
+| Accounting history         | Accounting Start/Interim/Stop, `radacct`                                   | Persist locally first and sync upstream idempotently                                   |
+| Revocation                 | Disconnect-Request                                                         | Expect ACK/NAK; can fail if NAS unreachable                                            |
+| Tier upgrades              | CoA changing supported attributes                                          | Retry/fallback to disconnect/re-login if not supported                                 |
+| Check-in/out activation    | `stay.checked_in`/`stay.checked_out` event handling                        | Local edge must receive changes; show applied vs pending                               |
+| Shadow validation          | Non-authoritative policy comparison                                        | Never allow shadow to grant access or send production CoA                              |
 
 ### 10.4 Ports and transport
 
@@ -1027,16 +1035,16 @@ Required components for resilient deployments:
 
 Behavior matrix:
 
-| Failure | Intended behavior |
-|---|---|
-| Cloud API down | Local AAA accepts previously provisioned valid vouchers; local accounting retained |
-| WAN internet down | Local network authentication can still work; actual internet browsing unavailable until upstream recovers |
+| Failure                                              | Intended behavior                                                                                                                     |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Cloud API down                                       | Local AAA accepts previously provisioned valid vouchers; local accounting retained                                                    |
+| WAN internet down                                    | Local network authentication can still work; actual internet browsing unavailable until upstream recovers                             |
 | Cloud/WAN down while receptionist issues new voucher | Only if authorized local edge issuance policy and credentials already provisioned; browser alone cannot invent authoritative vouchers |
-| Guest checkout locally while cloud down | Agent updates local policy and disconnects NAS immediately; later syncs proof upstream |
-| NAS offline | Store revocation request; cannot claim active session ended |
-| Edge down | Authentication fails over only if configured secondary RADIUS is reachable and authorized; otherwise deny per security policy |
-| Power down without UPS | Neither LAN nor local auth availability guaranteed |
-| Reconnect | Version-aware bidirectional reconciliation; revoke stale entitlements before accepting new changes; dedupe accounting |
+| Guest checkout locally while cloud down              | Agent updates local policy and disconnects NAS immediately; later syncs proof upstream                                                |
+| NAS offline                                          | Store revocation request; cannot claim active session ended                                                                           |
+| Edge down                                            | Authentication fails over only if configured secondary RADIUS is reachable and authorized; otherwise deny per security policy         |
+| Power down without UPS                               | Neither LAN nor local auth availability guaranteed                                                                                    |
+| Reconnect                                            | Version-aware bidirectional reconciliation; revoke stale entitlements before accepting new changes; dedupe accounting                 |
 
 **Cloud/edge conflict recommendation:** Use a single-writer ownership model for critical policy transitions, signed monotonic revisions per voucher, short-lived credentials, and explicit edge delegation policy for outage issuance. Edge-recorded commands have an origin/revision; cloud reconciliation must not blindly overwrite newer revocations with older activations.
 
@@ -1145,23 +1153,23 @@ Providers differ in rate restrictions, reservation acknowledgment, allotment, ca
 
 ### 12.2 Core API inventory
 
-| Domain | Example endpoints |
-|---|---|
-| Tenant/property | `GET /tenants`, `GET /properties`, `POST /properties`, `GET /properties/{id}` |
-| Rooms/rates | `GET /rooms`, `POST /rooms`, `GET /rate-plans`, `POST /availability/quotes` |
-| Reservations | `POST /reservations/holds`, `POST /reservations`, `PATCH /reservations/{id}`, `POST /reservations/{id}/cancel` |
-| Front desk | `POST /stays/{id}/check-in`, `POST /stays/{id}/extend`, `POST /stays/{id}/check-out`, `POST /stays/{id}/transfer` |
-| Guests | `GET /guests`, `POST /guests`, `POST /guests/{id}/documents`, `GET /guests/{id}/requests` |
-| Finance | `GET /folios/{id}`, `POST /folios/{id}/charges`, `POST /folios/{id}/payments`, `POST /refunds`, `POST /night-audits` |
-| Payments | `POST /payments/intents`, `GET /payments/{id}`, `POST /webhooks/{provider}` |
-| Ops | `GET /housekeeping/board`, `PATCH /housekeeping/tasks/{id}`, `POST /maintenance/tickets`, `POST /expenses/drafts` |
-| Staff | `GET /staff`, `POST /staff/invitations`, `GET /roles`, `POST /approvals` |
-| POS | `POST /pos/orders`, `POST /pos/orders/{id}/settle`, `POST /pos/orders/{id}/room-charge` |
-| Reports | `GET /reports/occupancy`, `POST /reports/exports`, `GET /night-audits/{id}` |
-| Wi-Fi | `GET /wifi/plans`, `POST /wifi/vouchers`, `GET /wifi/sessions`, `POST /wifi/sessions/{id}/disconnect` |
-| Locks | `POST /locks/credentials`, `POST /locks/credentials/{id}/revoke`, `GET /locks/commands/{id}` |
-| SaaS | `GET /saas/catalog`, `GET /saas/subscription`, `POST /saas/subscription/changes/quote` |
-| Sync | `POST /sync/pull`, `POST /sync/push`, `POST /offline-commands/batch` |
+| Domain          | Example endpoints                                                                                                    |
+| --------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Tenant/property | `GET /tenants`, `GET /properties`, `POST /properties`, `GET /properties/{id}`                                        |
+| Rooms/rates     | `GET /rooms`, `POST /rooms`, `GET /rate-plans`, `POST /availability/quotes`                                          |
+| Reservations    | `POST /reservations/holds`, `POST /reservations`, `PATCH /reservations/{id}`, `POST /reservations/{id}/cancel`       |
+| Front desk      | `POST /stays/{id}/check-in`, `POST /stays/{id}/extend`, `POST /stays/{id}/check-out`, `POST /stays/{id}/transfer`    |
+| Guests          | `GET /guests`, `POST /guests`, `POST /guests/{id}/documents`, `GET /guests/{id}/requests`                            |
+| Finance         | `GET /folios/{id}`, `POST /folios/{id}/charges`, `POST /folios/{id}/payments`, `POST /refunds`, `POST /night-audits` |
+| Payments        | `POST /payments/intents`, `GET /payments/{id}`, `POST /webhooks/{provider}`                                          |
+| Ops             | `GET /housekeeping/board`, `PATCH /housekeeping/tasks/{id}`, `POST /maintenance/tickets`, `POST /expenses/drafts`    |
+| Staff           | `GET /staff`, `POST /staff/invitations`, `GET /roles`, `POST /approvals`                                             |
+| POS             | `POST /pos/orders`, `POST /pos/orders/{id}/settle`, `POST /pos/orders/{id}/room-charge`                              |
+| Reports         | `GET /reports/occupancy`, `POST /reports/exports`, `GET /night-audits/{id}`                                          |
+| Wi-Fi           | `GET /wifi/plans`, `POST /wifi/vouchers`, `GET /wifi/sessions`, `POST /wifi/sessions/{id}/disconnect`                |
+| Locks           | `POST /locks/credentials`, `POST /locks/credentials/{id}/revoke`, `GET /locks/commands/{id}`                         |
+| SaaS            | `GET /saas/catalog`, `GET /saas/subscription`, `POST /saas/subscription/changes/quote`                               |
+| Sync            | `POST /sync/pull`, `POST /sync/push`, `POST /offline-commands/batch`                                                 |
 
 All are **proposed interfaces**, not existing deployed endpoints. Prefer `/properties/{propertyId}/...` paths or authorized property context consistently; never silently infer data access from path alone.
 
@@ -1190,13 +1198,13 @@ Example success:
 
 ```json
 {
-  "id": "res_01",
-  "reference": "HTL-2026-000123",
-  "status": "confirmed",
-  "arrival_date": "2026-11-02",
-  "departure_date": "2026-11-05",
-  "version": 1,
-  "total": {"amount_minor": 15000000, "currency": "NGN"}
+    "id": "res_01",
+    "reference": "HTL-2026-000123",
+    "status": "confirmed",
+    "arrival_date": "2026-11-02",
+    "departure_date": "2026-11-05",
+    "version": 1,
+    "total": { "amount_minor": 15000000, "currency": "NGN" }
 }
 ```
 
@@ -1206,49 +1214,49 @@ If inventory has changed, return HTTP `409 Conflict` with `code: "INVENTORY_CHAN
 
 ```json
 {
-  "event_id": "01JEXAMPLEEVENTID",
-  "event_type": "stay.checked_in.v1",
-  "occurred_at": "2026-11-02T13:15:00Z",
-  "tenant_id": "tenant_01",
-  "property_id": "prop_01",
-  "aggregate_id": "stay_01",
-  "aggregate_version": 4,
-  "correlation_id": "req_01",
-  "causation_id": "command_01",
-  "data": {
-    "reservation_id": "res_01",
-    "room_id": "room_105",
-    "check_in_at": "2026-11-02T13:15:00Z"
-  }
+    "event_id": "01JEXAMPLEEVENTID",
+    "event_type": "stay.checked_in.v1",
+    "occurred_at": "2026-11-02T13:15:00Z",
+    "tenant_id": "tenant_01",
+    "property_id": "prop_01",
+    "aggregate_id": "stay_01",
+    "aggregate_version": 4,
+    "correlation_id": "req_01",
+    "causation_id": "command_01",
+    "data": {
+        "reservation_id": "res_01",
+        "room_id": "room_105",
+        "check_in_at": "2026-11-02T13:15:00Z"
+    }
 }
 ```
 
-| Event | Main subscribers | Failure handling |
-|---|---|---|
-| `reservation.confirmed.v1` | messaging, analytics, channel sync | Outbox retry; booking remains confirmed |
-| `reservation.cancelled.v1` | inventory, messaging, reporting | Inventory change within authority; downstream retry |
-| `stay.checked_in.v1` | Wi-Fi, locks, guest communication | Provision pending with visible status and retry |
-| `stay.extended.v1` | Wi-Fi, locks, folio posting | Explicit policy/credential validity update |
-| `stay.checked_out.v1` | Wi-Fi revoke, lock revoke, housekeeping | Revocation attempts observable and retriable |
-| `folio.charge_posted.v1` | reporting, integration export | Idempotent projection updates |
-| `payment.verified.v1` | guest folio or SaaS invoice | Correct settlement owner identified explicitly |
-| `saas.entitlements_changed.v1` | API caches, UI notification | Atomic contract version, cache invalidation |
-| `wifi.voucher_issued.v1` | edge policy sync, notifications | Queue and report provision ACK |
-| `wifi.entitlement_revoked.v1` | edge, dynamic authorization | First deny new login then disconnect sessions |
-| `lock.credential_issued.v1` | audit, notifications | Never imply hardware success before device ACK |
-| `channel.inventory_changed.v1` | OTA adapters | Retry and mark provider sync freshness |
+| Event                          | Main subscribers                        | Failure handling                                    |
+| ------------------------------ | --------------------------------------- | --------------------------------------------------- |
+| `reservation.confirmed.v1`     | messaging, analytics, channel sync      | Outbox retry; booking remains confirmed             |
+| `reservation.cancelled.v1`     | inventory, messaging, reporting         | Inventory change within authority; downstream retry |
+| `stay.checked_in.v1`           | Wi-Fi, locks, guest communication       | Provision pending with visible status and retry     |
+| `stay.extended.v1`             | Wi-Fi, locks, folio posting             | Explicit policy/credential validity update          |
+| `stay.checked_out.v1`          | Wi-Fi revoke, lock revoke, housekeeping | Revocation attempts observable and retriable        |
+| `folio.charge_posted.v1`       | reporting, integration export           | Idempotent projection updates                       |
+| `payment.verified.v1`          | guest folio or SaaS invoice             | Correct settlement owner identified explicitly      |
+| `saas.entitlements_changed.v1` | API caches, UI notification             | Atomic contract version, cache invalidation         |
+| `wifi.voucher_issued.v1`       | edge policy sync, notifications         | Queue and report provision ACK                      |
+| `wifi.entitlement_revoked.v1`  | edge, dynamic authorization             | First deny new login then disconnect sessions       |
+| `lock.credential_issued.v1`    | audit, notifications                    | Never imply hardware success before device ACK      |
+| `channel.inventory_changed.v1` | OTA adapters                            | Retry and mark provider sync freshness              |
 
 ### 12.5 Problem response example
 
 ```json
 {
-  "type": "https://api.example.invalid/problems/inventory-changed",
-  "title": "Inventory changed",
-  "status": 409,
-  "code": "INVENTORY_CHANGED",
-  "detail": "The quoted availability is no longer valid.",
-  "correlation_id": "req_01",
-  "retryable": false
+    "type": "https://api.example.invalid/problems/inventory-changed",
+    "title": "Inventory changed",
+    "status": 409,
+    "code": "INVENTORY_CHANGED",
+    "detail": "The quoted availability is no longer valid.",
+    "correlation_id": "req_01",
+    "retryable": false
 }
 ```
 
@@ -1267,25 +1275,25 @@ If inventory has changed, return HTTP `409 Conflict` with `code: "INVENTORY_CHAN
 
 ### 13.1 Key aggregates and ownership
 
-| Owner | Primary entities / tables | Constraints to enforce |
-|---|---|---|
-| Platform | `tenants`, `properties`, `tenant_memberships`, `subscription_*`, `feature_*`, `saas_invoices` | Tenant isolation, price snapshots, entitlement state |
-| Identity | `users`, `property_memberships`, `roles`, `permissions`, `mfa_factors`, `audit_events` | Role scope, active status, MFA policies |
-| Inventory | `room_types`, `rooms`, `room_blocks`, `availability_day`, `rate_plans`, `daily_rates`, `offers` | Unique room numbers per property, safe sellable capacity |
-| Reservations | `reservation_headers`, `reservation_room_allocations`, `holds`, `reservation_guests`, `group_blocks` | Status versions, idempotency, no confirmed overselling |
-| Front desk | `stays`, `stay_room_assignments`, `checkin_events`, `checkout_events` | No overlapping assigned physical room occupancy |
-| Guest | `guests`, `guest_consents`, `identity_document_metadata`, `guest_requests` | Least privilege, retention/PII safeguards |
-| Finance | `folios`, `folio_items`, `journal_headers`, `journal_lines`, `payments`, `refunds`, `tax_rule_versions`, `night_audit_runs` | Balanced journal, no mutation to posted records |
-| Operations | `housekeeping_tasks`, `maintenance_tickets`, `shifts`, `cash_drops`, `expenses`, `utility_readings` | Scope, approvals, lifecycle history |
-| POS | `pos_orders`, `pos_order_lines`, `pos_payments`, `pos_room_charge_requests` | Idempotent charges and stock handling |
-| Stock | `products`, `stock_locations`, `stock_movements`, `purchase_orders`, `goods_receipts` | Nonnegative / controlled stock adjustments |
-| Events | `venues`, `venue_booking_slots`, `event_bookings`, `event_invoices` | No time-range conflicts for confirmed slots |
-| Channel | `channel_connections`, `channel_mappings`, `external_reservations`, `channel_sync_jobs`, `sync_discrepancies` | External ID uniqueness per channel/property |
-| Locks | `lock_devices`, `lock_credential_issues`, `lock_agent_commands`, `lock_audit_events` | Authorized stay/property, verifiable status |
-| Wi-Fi app | `wifi_plans`, `wifi_vouchers`, `wifi_entitlements`, `wifi_nas_devices`, `wifi_sessions`, `wifi_usage_aggregates` | Property/NAS scoping, policy versioning |
-| RADIUS | FreeRADIUS SQL `radacct`, config/policy projection tables | Accounting uniqueness, dedicated DB permissions |
-| Integration | `webhook_inbox`, `outbox_events`, `consumer_inbox`, `integration_health`, `external_references` | Deduplication, event ordering per aggregate |
-| Offline sync | `sync_change_log`, `sync_tombstones`, `sync_clients`, `offline_command_receipts` | Consistent cursor, scoped visibility, version checks |
+| Owner        | Primary entities / tables                                                                                                   | Constraints to enforce                                   |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Platform     | `tenants`, `properties`, `tenant_memberships`, `subscription_*`, `feature_*`, `saas_invoices`                               | Tenant isolation, price snapshots, entitlement state     |
+| Identity     | `users`, `property_memberships`, `roles`, `permissions`, `mfa_factors`, `audit_events`                                      | Role scope, active status, MFA policies                  |
+| Inventory    | `room_types`, `rooms`, `room_blocks`, `availability_day`, `rate_plans`, `daily_rates`, `offers`                             | Unique room numbers per property, safe sellable capacity |
+| Reservations | `reservation_headers`, `reservation_room_allocations`, `holds`, `reservation_guests`, `group_blocks`                        | Status versions, idempotency, no confirmed overselling   |
+| Front desk   | `stays`, `stay_room_assignments`, `checkin_events`, `checkout_events`                                                       | No overlapping assigned physical room occupancy          |
+| Guest        | `guests`, `guest_consents`, `identity_document_metadata`, `guest_requests`                                                  | Least privilege, retention/PII safeguards                |
+| Finance      | `folios`, `folio_items`, `journal_headers`, `journal_lines`, `payments`, `refunds`, `tax_rule_versions`, `night_audit_runs` | Balanced journal, no mutation to posted records          |
+| Operations   | `housekeeping_tasks`, `maintenance_tickets`, `shifts`, `cash_drops`, `expenses`, `utility_readings`                         | Scope, approvals, lifecycle history                      |
+| POS          | `pos_orders`, `pos_order_lines`, `pos_payments`, `pos_room_charge_requests`                                                 | Idempotent charges and stock handling                    |
+| Stock        | `products`, `stock_locations`, `stock_movements`, `purchase_orders`, `goods_receipts`                                       | Nonnegative / controlled stock adjustments               |
+| Events       | `venues`, `venue_booking_slots`, `event_bookings`, `event_invoices`                                                         | No time-range conflicts for confirmed slots              |
+| Channel      | `channel_connections`, `channel_mappings`, `external_reservations`, `channel_sync_jobs`, `sync_discrepancies`               | External ID uniqueness per channel/property              |
+| Locks        | `lock_devices`, `lock_credential_issues`, `lock_agent_commands`, `lock_audit_events`                                        | Authorized stay/property, verifiable status              |
+| Wi-Fi app    | `wifi_plans`, `wifi_vouchers`, `wifi_entitlements`, `wifi_nas_devices`, `wifi_sessions`, `wifi_usage_aggregates`            | Property/NAS scoping, policy versioning                  |
+| RADIUS       | FreeRADIUS SQL `radacct`, config/policy projection tables                                                                   | Accounting uniqueness, dedicated DB permissions          |
+| Integration  | `webhook_inbox`, `outbox_events`, `consumer_inbox`, `integration_health`, `external_references`                             | Deduplication, event ordering per aggregate              |
+| Offline sync | `sync_change_log`, `sync_tombstones`, `sync_clients`, `offline_command_receipts`                                            | Consistent cursor, scoped visibility, version checks     |
 
 ### 13.2 Core ERD (simplified)
 
@@ -1359,21 +1367,21 @@ This is one recommended inventory representation, not a mandatory literal schema
 
 **Baseline:** OWASP ASVS and OWASP API Top 10 mapped to each public/admin endpoint; threat modeling for guest PII, payment webhooks, SaaS billing, OTA credentials, RADIUS AAA, lock issuance and edge sync.
 
-| Control | Requirement |
-|---|---|
-| Identity | Strong password policy or modern passkeys when available; mandatory MFA for privileged staff; account lockout/rate limiting |
-| Session | Secure HttpOnly cookies, CSRF protections, session rotation, short privileged session lifetime |
-| Authorization | Deny by default, property and tenant ABAC/RBAC, protection against IDOR/BOLA |
-| API | Request schema validation, payload size caps, rate limiting, idempotency, signed webhooks, explicit host/merchant checks |
-| Encryption in transit | TLS 1.2+ externally; private overlay/mTLS for service-to-edge where feasible |
-| Encryption at rest | Encrypted databases/backups/objects; sensitive field encryption for high-risk identifiers |
-| Secrets | Dedicated managed vault or encrypted orchestrator secrets; rotate NAS secrets, gateway keys and agent credentials |
-| Files | Virus/malware scan, content-type validation, private object ACL, signed limited-lived downloads, no public document buckets |
-| Logging | Structured records, no access tokens/secrets/full NIN/card values; tamper-evident audit retention |
-| Development | Dependency/SBOM checks, secret scanning, SAST/DAST, protected branches, code review |
-| Operational | Least-privileged DB/Redis/worker roles; firewall controls, patch program, incident response and backup restore drills |
-| Edge | Signed updates, device certificate, outbound-only control when possible, network segmentation, physical access controls |
-| Browser | Strong CSP, anti-XSS defenses, minimal IndexedDB PII, secure logout/purge and shared-terminal policies |
+| Control               | Requirement                                                                                                                 |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Identity              | Strong password policy or modern passkeys when available; mandatory MFA for privileged staff; account lockout/rate limiting |
+| Session               | Secure HttpOnly cookies, CSRF protections, session rotation, short privileged session lifetime                              |
+| Authorization         | Deny by default, property and tenant ABAC/RBAC, protection against IDOR/BOLA                                                |
+| API                   | Request schema validation, payload size caps, rate limiting, idempotency, signed webhooks, explicit host/merchant checks    |
+| Encryption in transit | TLS 1.2+ externally; private overlay/mTLS for service-to-edge where feasible                                                |
+| Encryption at rest    | Encrypted databases/backups/objects; sensitive field encryption for high-risk identifiers                                   |
+| Secrets               | Dedicated managed vault or encrypted orchestrator secrets; rotate NAS secrets, gateway keys and agent credentials           |
+| Files                 | Virus/malware scan, content-type validation, private object ACL, signed limited-lived downloads, no public document buckets |
+| Logging               | Structured records, no access tokens/secrets/full NIN/card values; tamper-evident audit retention                           |
+| Development           | Dependency/SBOM checks, secret scanning, SAST/DAST, protected branches, code review                                         |
+| Operational           | Least-privileged DB/Redis/worker roles; firewall controls, patch program, incident response and backup restore drills       |
+| Edge                  | Signed updates, device certificate, outbound-only control when possible, network segmentation, physical access controls     |
+| Browser               | Strong CSP, anti-XSS defenses, minimal IndexedDB PII, secure logout/purge and shared-terminal policies                      |
 
 ### 14.2 Nigeria Data Protection Act and GAID
 
@@ -1455,40 +1463,40 @@ Place the following at the repository root or `infra/compose/compose.yaml` with 
 ```yaml
 name: hospitalityos-dev
 services:
-  postgres:
-    image: postgres:17-alpine
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: hotel_saas
-      POSTGRES_USER: hotel_dev
-      POSTGRES_PASSWORD: local_dev_only_replace_me
-    ports:
-      - "127.0.0.1:5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U hotel_dev -d hotel_saas"]
-      interval: 5s
-      timeout: 5s
-      retries: 15
+    postgres:
+        image: postgres:17-alpine
+        restart: unless-stopped
+        environment:
+            POSTGRES_DB: hotel_saas
+            POSTGRES_USER: hotel_dev
+            POSTGRES_PASSWORD: local_dev_only_replace_me
+        ports:
+            - '127.0.0.1:5432:5432'
+        volumes:
+            - postgres_data:/var/lib/postgresql/data
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U hotel_dev -d hotel_saas']
+            interval: 5s
+            timeout: 5s
+            retries: 15
 
-  redis:
-    image: redis:7-alpine
-    restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes"]
-    ports:
-      - "127.0.0.1:6379:6379"
-    volumes:
-      - redis_data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 5s
-      retries: 15
+    redis:
+        image: redis:7-alpine
+        restart: unless-stopped
+        command: ['redis-server', '--appendonly', 'yes']
+        ports:
+            - '127.0.0.1:6379:6379'
+        volumes:
+            - redis_data:/data
+        healthcheck:
+            test: ['CMD', 'redis-cli', 'ping']
+            interval: 5s
+            timeout: 5s
+            retries: 15
 
 volumes:
-  postgres_data:
-  redis_data:
+    postgres_data:
+    redis_data:
 ```
 
 **Local Laravel `.env` example (not for source control):**
@@ -1540,14 +1548,14 @@ For the real router lab, never point test FreeRADIUS at production MikroTik addr
 
 ### 15.4 Environments
 
-| Environment | Purpose | Rules |
-|---|---|---|
-| Local | Fast development | Synthetic fixtures, Docker PG/Redis, optional Radius |
-| CI | Unit/contract/integration tests | Disposable databases, no live third-party production credentials |
-| Development shared | Integrated feature testing | Synthetic data, isolated gateway sandboxes |
-| Staging | Production-like regression/UAT | Redacted seeded fixtures and dedicated edge/NAS sandbox |
-| Production | Customer use | Private DB/network, encryption, backups, monitoring, gated deployments |
-| Hotel edge | Per-property local AAA/hardware | Registered device, private network, staged upgrades, optional high availability |
+| Environment        | Purpose                         | Rules                                                                           |
+| ------------------ | ------------------------------- | ------------------------------------------------------------------------------- |
+| Local              | Fast development                | Synthetic fixtures, Docker PG/Redis, optional Radius                            |
+| CI                 | Unit/contract/integration tests | Disposable databases, no live third-party production credentials                |
+| Development shared | Integrated feature testing      | Synthetic data, isolated gateway sandboxes                                      |
+| Staging            | Production-like regression/UAT  | Redacted seeded fixtures and dedicated edge/NAS sandbox                         |
+| Production         | Customer use                    | Private DB/network, encryption, backups, monitoring, gated deployments          |
+| Hotel edge         | Per-property local AAA/hardware | Registered device, private network, staged upgrades, optional high availability |
 
 ### 15.5 Production deployment approach
 
@@ -1591,19 +1599,19 @@ CDN / WAF + TLS
 
 ### 16.1 Proposed nonfunctional targets (to validate in pilot)
 
-| Area | Proposed target | Scope/notes |
-|---|---|---|
-| SaaS core availability | 99.9% monthly initially | Define maintenance exclusions, region and credits before contract |
-| API latency | p95 ≤ 500 ms for ordinary read/write commands | Excludes external provider wait; measure tenant/property cardinality |
-| Search availability | p95 ≤ 1 s at pilot room inventory scale | Server-authoritative, cache only safe reads |
-| Reservation race safety | 0 oversells in load/concurrency harness for local authority | OTA external races measured/alerted separately |
-| Ledger balance | 100% posted journal headers balanced | Transactional/db assertion |
-| Offline task durability | No acknowledged local task lost under tested reload/network interruption | Browser storage eviction caveat displayed |
-| Wi-Fi local auth | p95 target established after NAS test | Local path independent of cloud round trip |
-| Cloud↔edge sync | p95 freshness target measured | Offline periods reported with timestamps |
-| Backups | Daily full + WAL/PITR where available | Specific RPO/RTO below require validation |
-| RPO/RTO | Initial proposed RPO ≤ 15 min; RTO ≤ 4 h for cloud core | Depends on backup replication, infra budget and drills |
-| Audit retention | Policy/legal-specific | Not a hardcoded universal number |
+| Area                    | Proposed target                                                          | Scope/notes                                                          |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| SaaS core availability  | 99.9% monthly initially                                                  | Define maintenance exclusions, region and credits before contract    |
+| API latency             | p95 ≤ 500 ms for ordinary read/write commands                            | Excludes external provider wait; measure tenant/property cardinality |
+| Search availability     | p95 ≤ 1 s at pilot room inventory scale                                  | Server-authoritative, cache only safe reads                          |
+| Reservation race safety | 0 oversells in load/concurrency harness for local authority              | OTA external races measured/alerted separately                       |
+| Ledger balance          | 100% posted journal headers balanced                                     | Transactional/db assertion                                           |
+| Offline task durability | No acknowledged local task lost under tested reload/network interruption | Browser storage eviction caveat displayed                            |
+| Wi-Fi local auth        | p95 target established after NAS test                                    | Local path independent of cloud round trip                           |
+| Cloud↔edge sync         | p95 freshness target measured                                            | Offline periods reported with timestamps                             |
+| Backups                 | Daily full + WAL/PITR where available                                    | Specific RPO/RTO below require validation                            |
+| RPO/RTO                 | Initial proposed RPO ≤ 15 min; RTO ≤ 4 h for cloud core                  | Depends on backup replication, infra budget and drills               |
+| Audit retention         | Policy/legal-specific                                                    | Not a hardcoded universal number                                     |
 
 ### 16.2 Observability
 
@@ -1639,56 +1647,56 @@ Use distinct status language: `online`, `offline locally cached`, `synchronizing
 
 ### 17.1 Test pyramid
 
-| Test type | Examples | Required outcome |
-|---|---|---|
-| Domain unit tests | Pricing, tax rounding, room overlap, voucher expiry, entitlement resolution | Deterministic and comprehensive edge cases |
-| PostgreSQL integration | Reservation concurrent writes, financial journal constraints, RLS, tenant FKs | Invariants hold under real transactions |
-| Contract tests | OpenAPI DTOs, event schemas, provider adapter interface, edge protocol | Producers/consumers agree across versions |
-| Vue component tests | Role-based visibility, folio views, PWA sync indicators | Accessible and accurately stateful UI |
-| Playwright E2E | Reservation → check-in → folio → checkout; subscriptions; offline task sync | Real-user flow works in supported browsers |
-| Network fault tests | Internet loss, provider 500/429, stale OTA updates, slow NAS, duplicated webhooks | Retry/compensation without silent corruption |
-| Security tests | Cross-tenant IDOR/BOLA, staff privilege bypass, malicious upload, CSRF, XSS | No unauthorized disclosure or modification |
-| RADIUS protocol tests | Access-Request/Accept/Reject, Acct Start/Interim/Stop, CoA/Disconnect | Correct policy and reply values |
-| Hardware lab tests | Real MikroTik HotSpot and tested lock encoders | Commands and state corroborated on devices |
-| Backup/restore | Database, objects, edge policy/accounting | Documented RPO/RTO evidence |
-| Performance/load | Many rooms, simultaneous bookings, group allocations, voucher logins | Meets measured target budgets |
+| Test type              | Examples                                                                          | Required outcome                             |
+| ---------------------- | --------------------------------------------------------------------------------- | -------------------------------------------- |
+| Domain unit tests      | Pricing, tax rounding, room overlap, voucher expiry, entitlement resolution       | Deterministic and comprehensive edge cases   |
+| PostgreSQL integration | Reservation concurrent writes, financial journal constraints, RLS, tenant FKs     | Invariants hold under real transactions      |
+| Contract tests         | OpenAPI DTOs, event schemas, provider adapter interface, edge protocol            | Producers/consumers agree across versions    |
+| Vue component tests    | Role-based visibility, folio views, PWA sync indicators                           | Accessible and accurately stateful UI        |
+| Playwright E2E         | Reservation → check-in → folio → checkout; subscriptions; offline task sync       | Real-user flow works in supported browsers   |
+| Network fault tests    | Internet loss, provider 500/429, stale OTA updates, slow NAS, duplicated webhooks | Retry/compensation without silent corruption |
+| Security tests         | Cross-tenant IDOR/BOLA, staff privilege bypass, malicious upload, CSRF, XSS       | No unauthorized disclosure or modification   |
+| RADIUS protocol tests  | Access-Request/Accept/Reject, Acct Start/Interim/Stop, CoA/Disconnect             | Correct policy and reply values              |
+| Hardware lab tests     | Real MikroTik HotSpot and tested lock encoders                                    | Commands and state corroborated on devices   |
+| Backup/restore         | Database, objects, edge policy/accounting                                         | Documented RPO/RTO evidence                  |
+| Performance/load       | Many rooms, simultaneous bookings, group allocations, voucher logins              | Meets measured target budgets                |
 
 ### 17.2 Critical executable scenario matrix
 
-| ID | Scenario | Acceptance criterion |
-|---|---|---|
-| AC-001 | Two simultaneous bookings for last room | Exactly one succeeds; loser receives conflict/fresh quote; room not oversold |
-| AC-002 | Retry same reservation idempotency key after timeout | Exactly one reservation and inventory allocation |
-| AC-003 | Group block expires while quote is open | No stale capacity accepted; user prompted to refresh |
-| AC-004 | OTA modification arrives twice | One external reservation state change; duplicate ignored, audit retained |
-| AC-005 | Payment webhook arrives before user redirects | Correct verified payment, receipt and ledger exactly once |
-| AC-006 | Payment callback says success, provider verification fails | Payment remains unverified; no paid service granted |
-| AC-007 | Refund retries/partial refund | Exactly one settlement posting per provider refund reference; original journal preserved |
-| AC-008 | Night audit job retries after connection loss | No duplicated room-night revenue posting |
-| AC-009 | Cash drop corrected | Compensating/audited adjustment; historic record intact |
-| AC-010 | Tenant A passes Tenant B reservation ID | Denied; no data disclosed through API, websocket, file or export |
-| AC-011 | Role loses guest ID access | Denied online; old offline local copies are not provisioned by default |
-| AC-012 | Upgrade plan mid-month | Proration correct; entitlement changes only after accepted billing policy |
-| AC-013 | Add-on cancels at period-end | Feature stays until effective date and then restricts safely |
-| AC-014 | SMS same event retried | One intended notification/message charge based on dedupe policy |
-| AC-015 | Housekeeper changes task offline for 1 hour | Local state persists; successful server sync has audit and no duplicates |
-| AC-016 | Same task edited remotely while offline | Version conflict surfaced, safe merge or supervisor resolution |
-| AC-017 | Local DB schema upgrade with pending commands | No silent loss and no corrupted migrations |
-| AC-018 | Browser clears local storage | App rebootstrap succeeds; unsynced work risk clearly communicated |
-| AC-019 | Valid Wi-Fi voucher | RADIUS Accept carries correct tier, expiry/limits |
-| AC-020 | Expired/used-up voucher | RADIUS Reject / session termination according to verified policy |
-| AC-021 | Two devices across two NAS devices | Central concurrency policy tested; stale sessions are reconciled |
-| AC-022 | RADIUS Accounting Interim duplicated/out of order | Cumulative bytes not double-counted |
-| AC-023 | NAS missing Stop after reboot | Session becomes stale then reconciles under explicit policy |
-| AC-024 | Checkout with active Wi-Fi | New logins denied then Disconnect sent; ACK/NAK/pending visible |
-| AC-025 | CoA upgrade applied | Device speed change verified; fallback when unsupported |
-| AC-026 | Cloud down but local LAN/edge up | Provisioned voucher authenticates and local accounting persists |
-| AC-027 | WAN restored after two days | Events reconcile once, no old activation overrides revocation |
-| AC-028 | Lock card revoked in app, offline lock unreachable | UI shows unverified physical revocation, never false success |
-| AC-029 | Master key creation | Strong permission, MFA/approval, operator/device audit |
-| AC-030 | Subscription lapses while guests in house | Safety/continuity policy preserves essential access and records |
-| AC-031 | RADIUS shadow-validation enabled | Production authentication authority unchanged, no production CoA |
-| AC-032 | SaaS plan and hotel folio have same amount/reference | Separate merchant/ledger/accounting ownership maintained |
+| ID     | Scenario                                                   | Acceptance criterion                                                                     |
+| ------ | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| AC-001 | Two simultaneous bookings for last room                    | Exactly one succeeds; loser receives conflict/fresh quote; room not oversold             |
+| AC-002 | Retry same reservation idempotency key after timeout       | Exactly one reservation and inventory allocation                                         |
+| AC-003 | Group block expires while quote is open                    | No stale capacity accepted; user prompted to refresh                                     |
+| AC-004 | OTA modification arrives twice                             | One external reservation state change; duplicate ignored, audit retained                 |
+| AC-005 | Payment webhook arrives before user redirects              | Correct verified payment, receipt and ledger exactly once                                |
+| AC-006 | Payment callback says success, provider verification fails | Payment remains unverified; no paid service granted                                      |
+| AC-007 | Refund retries/partial refund                              | Exactly one settlement posting per provider refund reference; original journal preserved |
+| AC-008 | Night audit job retries after connection loss              | No duplicated room-night revenue posting                                                 |
+| AC-009 | Cash drop corrected                                        | Compensating/audited adjustment; historic record intact                                  |
+| AC-010 | Tenant A passes Tenant B reservation ID                    | Denied; no data disclosed through API, websocket, file or export                         |
+| AC-011 | Role loses guest ID access                                 | Denied online; old offline local copies are not provisioned by default                   |
+| AC-012 | Upgrade plan mid-month                                     | Proration correct; entitlement changes only after accepted billing policy                |
+| AC-013 | Add-on cancels at period-end                               | Feature stays until effective date and then restricts safely                             |
+| AC-014 | SMS same event retried                                     | One intended notification/message charge based on dedupe policy                          |
+| AC-015 | Housekeeper changes task offline for 1 hour                | Local state persists; successful server sync has audit and no duplicates                 |
+| AC-016 | Same task edited remotely while offline                    | Version conflict surfaced, safe merge or supervisor resolution                           |
+| AC-017 | Local DB schema upgrade with pending commands              | No silent loss and no corrupted migrations                                               |
+| AC-018 | Browser clears local storage                               | App rebootstrap succeeds; unsynced work risk clearly communicated                        |
+| AC-019 | Valid Wi-Fi voucher                                        | RADIUS Accept carries correct tier, expiry/limits                                        |
+| AC-020 | Expired/used-up voucher                                    | RADIUS Reject / session termination according to verified policy                         |
+| AC-021 | Two devices across two NAS devices                         | Central concurrency policy tested; stale sessions are reconciled                         |
+| AC-022 | RADIUS Accounting Interim duplicated/out of order          | Cumulative bytes not double-counted                                                      |
+| AC-023 | NAS missing Stop after reboot                              | Session becomes stale then reconciles under explicit policy                              |
+| AC-024 | Checkout with active Wi-Fi                                 | New logins denied then Disconnect sent; ACK/NAK/pending visible                          |
+| AC-025 | CoA upgrade applied                                        | Device speed change verified; fallback when unsupported                                  |
+| AC-026 | Cloud down but local LAN/edge up                           | Provisioned voucher authenticates and local accounting persists                          |
+| AC-027 | WAN restored after two days                                | Events reconcile once, no old activation overrides revocation                            |
+| AC-028 | Lock card revoked in app, offline lock unreachable         | UI shows unverified physical revocation, never false success                             |
+| AC-029 | Master key creation                                        | Strong permission, MFA/approval, operator/device audit                                   |
+| AC-030 | Subscription lapses while guests in house                  | Safety/continuity policy preserves essential access and records                          |
+| AC-031 | RADIUS shadow-validation enabled                           | Production authentication authority unchanged, no production CoA                         |
+| AC-032 | SaaS plan and hotel folio have same amount/reference       | Separate merchant/ledger/accounting ownership maintained                                 |
 
 ### 17.3 User acceptance test journeys
 
@@ -1730,7 +1738,7 @@ Use distinct status language: `online`, `offline locally cached`, `synchronizing
 - Any cross-tenant data leak; ability to bypass backend entitlements or privileged RBAC.
 - Any confirmed local inventory overselling invariant failure.
 - Any unbalanced journal, duplicated financial posting, or unverified successful payment state.
-- Any lost *acknowledged* offline command under the defined supported/storage conditions.
+- Any lost _acknowledged_ offline command under the defined supported/storage conditions.
 - Any misleading UI indicating physical key/Wi-Fi revocation success without proof.
 - Any production RADIUS shadow endpoint able to disrupt real sessions.
 - Any insecure exposure of ID media, card information, NAS shared secrets or provider tokens.
@@ -1779,17 +1787,17 @@ The phases below are **dependency-driven sequencing**, not delivery-time promise
 
 ### 18.1 Suggested delivery team and responsibilities
 
-| Role | Focus |
-|---|---|
-| Product owner / hospitality domain expert | Hotel workflows, prioritization, pilot acceptance |
-| Tech lead / solution architect | Domain boundaries, invariants, ADRs, cross-service contracts |
-| 2–3 backend Laravel engineers (initial suggestion) | Core PMS, finance, APIs, tenancy and events |
-| 1–2 Vue/TypeScript engineers | Staff PWA, offline integration, guest UI |
-| DevOps/SRE (shared initially) | Docker, CI, production infra, monitoring and incident processes |
-| QA automation engineer | E2E, concurrency, contract and regression testing |
-| Integration/network specialist (phase 3 onward) | FreeRADIUS, MikroTik, edge security, lock lab |
-| Finance/tax and privacy advisers (fractional) | Ledger/tax sign-off, NDPA/data processing review |
-| UX designer and hotel pilot operators | Kiosk usability, front desk speed, accessibility |
+| Role                                               | Focus                                                           |
+| -------------------------------------------------- | --------------------------------------------------------------- |
+| Product owner / hospitality domain expert          | Hotel workflows, prioritization, pilot acceptance               |
+| Tech lead / solution architect                     | Domain boundaries, invariants, ADRs, cross-service contracts    |
+| 2–3 backend Laravel engineers (initial suggestion) | Core PMS, finance, APIs, tenancy and events                     |
+| 1–2 Vue/TypeScript engineers                       | Staff PWA, offline integration, guest UI                        |
+| DevOps/SRE (shared initially)                      | Docker, CI, production infra, monitoring and incident processes |
+| QA automation engineer                             | E2E, concurrency, contract and regression testing               |
+| Integration/network specialist (phase 3 onward)    | FreeRADIUS, MikroTik, edge security, lock lab                   |
+| Finance/tax and privacy advisers (fractional)      | Ledger/tax sign-off, NDPA/data processing review                |
+| UX designer and hotel pilot operators              | Kiosk usability, front desk speed, accessibility                |
 
 Team sizing is illustrative. Avoid outsourcing mission-critical accounting and network security decisions without internal architectural ownership.
 
@@ -1818,28 +1826,28 @@ Channel mapping/adapters  --> inventory and reservation authority
 
 ### 19.1 Risk register
 
-| Risk | Impact | Probability (initial) | Mitigation / decision |
-|---|---|---|---|
-| Distributed microservice complexity too early | High | High | Modular Laravel core, outbox, extract selectively |
-| Wrong availability concurrency strategy | Critical | Medium | DB transaction/constraint design, concurrency tests |
-| OTA API or partner access unavailable | High | High | Partner-first route, manual import fallback, avoid guaranteed dates |
-| Browser local storage eviction/corruption | High | Medium | Only safe offline records, status UX, regular sync, rebootstrap |
-| WatermelonDB web maintenance/compatibility issue | Medium–High | Medium | Phase 0 Vue/Vite PoC and ADR exit criteria |
-| Wi-Fi auth dependence on WAN | High | High at some hotels | Hotel-local FreeRADIUS and resilient edge with UPS |
-| Quota/accounting overshoot or stale sessions | Medium | Medium | NAS enforcement first, short intervals, reconciliation, documented tolerance |
-| MikroTik default CoA port mismatch | Medium | Medium | Configure explicitly; hardware/lab verify 1700 vs 3799 |
-| Shared RADIUS secrets / exposed UDP ports | Critical | Medium | VLAN/VPN, peer allowlist, secret rotation, least privileges |
-| Offline RFID revocation impossible immediately | High | High for offline locks | Device capability matrix, honest status, emergency physical procedures |
-| Tenant isolation failure | Critical | Medium | RLS/defense in depth, scoped queries, automated IDOR tests |
-| Payment misallocation across merchant accounts | Critical | Medium | Separate guest/SaaS billing, merchant mapping, provider verification |
-| Tax assumptions become stale | High | Medium | Versioned tax engine, legal review, per-jurisdiction settings |
-| Guest identity data exposure | Critical | Medium | Minimal collection, encrypted media, audit, retention and DPA |
-| Subscription restriction disrupts in-house guests | High | Medium | Grace states and safe restricted mode |
-| Cost overruns from provider usage | Medium | Medium | Metering, fair-use limits, alerts, hard/soft caps |
-| Night audit and payment reconciliation errors | Critical | Medium | Ledger invariants and nightly reconciliation UAT |
-| Vendor-specific lock SDK quality/licensing | High | Medium | Signed vendor qualification and sandbox/real device PoC |
-| Low hotel willingness to pay | High | Medium | Pilot pricing, onboarding ROI, minimize per-user fees |
-| Support burden for onsite network issues | High | Medium | Managed edge support product, remote telemetry, scoped SLA |
+| Risk                                              | Impact      | Probability (initial)  | Mitigation / decision                                                        |
+| ------------------------------------------------- | ----------- | ---------------------- | ---------------------------------------------------------------------------- |
+| Distributed microservice complexity too early     | High        | High                   | Modular Laravel core, outbox, extract selectively                            |
+| Wrong availability concurrency strategy           | Critical    | Medium                 | DB transaction/constraint design, concurrency tests                          |
+| OTA API or partner access unavailable             | High        | High                   | Partner-first route, manual import fallback, avoid guaranteed dates          |
+| Browser local storage eviction/corruption         | High        | Medium                 | Only safe offline records, status UX, regular sync, rebootstrap              |
+| WatermelonDB web maintenance/compatibility issue  | Medium–High | Medium                 | Phase 0 Vue/Vite PoC and ADR exit criteria                                   |
+| Wi-Fi auth dependence on WAN                      | High        | High at some hotels    | Hotel-local FreeRADIUS and resilient edge with UPS                           |
+| Quota/accounting overshoot or stale sessions      | Medium      | Medium                 | NAS enforcement first, short intervals, reconciliation, documented tolerance |
+| MikroTik default CoA port mismatch                | Medium      | Medium                 | Configure explicitly; hardware/lab verify 1700 vs 3799                       |
+| Shared RADIUS secrets / exposed UDP ports         | Critical    | Medium                 | VLAN/VPN, peer allowlist, secret rotation, least privileges                  |
+| Offline RFID revocation impossible immediately    | High        | High for offline locks | Device capability matrix, honest status, emergency physical procedures       |
+| Tenant isolation failure                          | Critical    | Medium                 | RLS/defense in depth, scoped queries, automated IDOR tests                   |
+| Payment misallocation across merchant accounts    | Critical    | Medium                 | Separate guest/SaaS billing, merchant mapping, provider verification         |
+| Tax assumptions become stale                      | High        | Medium                 | Versioned tax engine, legal review, per-jurisdiction settings                |
+| Guest identity data exposure                      | Critical    | Medium                 | Minimal collection, encrypted media, audit, retention and DPA                |
+| Subscription restriction disrupts in-house guests | High        | Medium                 | Grace states and safe restricted mode                                        |
+| Cost overruns from provider usage                 | Medium      | Medium                 | Metering, fair-use limits, alerts, hard/soft caps                            |
+| Night audit and payment reconciliation errors     | Critical    | Medium                 | Ledger invariants and nightly reconciliation UAT                             |
+| Vendor-specific lock SDK quality/licensing        | High        | Medium                 | Signed vendor qualification and sandbox/real device PoC                      |
+| Low hotel willingness to pay                      | High        | Medium                 | Pilot pricing, onboarding ROI, minimize per-user fees                        |
+| Support burden for onsite network issues          | High        | Medium                 | Managed edge support product, remote telemetry, scoped SLA                   |
 
 ### 19.2 Recommendations ranked by importance
 
@@ -1858,17 +1866,17 @@ Channel mapping/adapters  --> inventory and reservation authority
 
 ### 19.3 Key trade-offs
 
-| Option | Benefits | Costs | Recommended now |
-|---|---|---|---|
-| Modular monolith | Simple transactions/deployment; clear team learning path | Requires deliberate module discipline | **Yes** |
-| All microservices | Independent deploy/scale | Distributed consistency, ops cost, debugging | **No**, except RADIUS/edge/integration isolation |
-| Shared Postgres | Simpler operations and analytics | Strong tenant controls needed | **Yes initially** |
-| DB-per-tenant | Isolation/custom policies | Many migrations and connection pools | Enterprise option later |
-| Browser PWA | Easy rollout/updates, offline task support | Storage and OS lifecycle limits | **Yes with limited authority** |
-| Native desktop/mobile agent | Reliable hardware integration | Distribution/updates/support | **Yes for local lock/RADIUS bridge only** |
-| Cloud-only RADIUS | Minimal onsite footprint | WAN dependency | Not for resilience-tier promise |
-| Local FreeRADIUS | Local auth and accounting | Installation/ops/hardware | Recommended managed add-on |
-| Build direct OTA connector | More long-term control | Access/certification risk | Use qualified partner first |
+| Option                      | Benefits                                                 | Costs                                        | Recommended now                                  |
+| --------------------------- | -------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------ |
+| Modular monolith            | Simple transactions/deployment; clear team learning path | Requires deliberate module discipline        | **Yes**                                          |
+| All microservices           | Independent deploy/scale                                 | Distributed consistency, ops cost, debugging | **No**, except RADIUS/edge/integration isolation |
+| Shared Postgres             | Simpler operations and analytics                         | Strong tenant controls needed                | **Yes initially**                                |
+| DB-per-tenant               | Isolation/custom policies                                | Many migrations and connection pools         | Enterprise option later                          |
+| Browser PWA                 | Easy rollout/updates, offline task support               | Storage and OS lifecycle limits              | **Yes with limited authority**                   |
+| Native desktop/mobile agent | Reliable hardware integration                            | Distribution/updates/support                 | **Yes for local lock/RADIUS bridge only**        |
+| Cloud-only RADIUS           | Minimal onsite footprint                                 | WAN dependency                               | Not for resilience-tier promise                  |
+| Local FreeRADIUS            | Local auth and accounting                                | Installation/ops/hardware                    | Recommended managed add-on                       |
+| Build direct OTA connector  | More long-term control                                   | Access/certification risk                    | Use qualified partner first                      |
 
 ---
 
@@ -1876,41 +1884,41 @@ Channel mapping/adapters  --> inventory and reservation authority
 
 ### 20.1 Decisions already agreed in principle
 
-| ADR | Status | Decision |
-|---|---|---|
-| ADR-001 | Agreed | Laravel 13 / Vue 3 + TypeScript as main application stack |
-| ADR-002 | Agreed | PostgreSQL and Redis run in Docker locally |
-| ADR-003 | Agreed | WatermelonDB + web LokiJS/IndexedDB selected for offline PWA, subject to compatibility spike |
-| ADR-004 | Recommended baseline | Modular monolith PMS; separate protocol-specific services and integration workers |
-| ADR-005 | Agreed product direction | Tiered base subscription, paid modules, consumption and implementation fees |
-| ADR-006 | Agreed product direction | FreeRADIUS guest Wi-Fi module with MikroTik as NAS and RADIUS accounting/CoA |
-| ADR-007 | Recommended baseline | Hotel-local RADIUS/edge for offline-resilient properties |
-| ADR-008 | Recommended baseline | Append-only financial journals, transactional inventory authority, outbox events |
+| ADR     | Status                   | Decision                                                                                     |
+| ------- | ------------------------ | -------------------------------------------------------------------------------------------- |
+| ADR-001 | Agreed                   | Laravel 13 / Vue 3 + TypeScript as main application stack                                    |
+| ADR-002 | Agreed                   | PostgreSQL and Redis run in Docker locally                                                   |
+| ADR-003 | Agreed                   | WatermelonDB + web LokiJS/IndexedDB selected for offline PWA, subject to compatibility spike |
+| ADR-004 | Recommended baseline     | Modular monolith PMS; separate protocol-specific services and integration workers            |
+| ADR-005 | Agreed product direction | Tiered base subscription, paid modules, consumption and implementation fees                  |
+| ADR-006 | Agreed product direction | FreeRADIUS guest Wi-Fi module with MikroTik as NAS and RADIUS accounting/CoA                 |
+| ADR-007 | Recommended baseline     | Hotel-local RADIUS/edge for offline-resilient properties                                     |
+| ADR-008 | Recommended baseline     | Append-only financial journals, transactional inventory authority, outbox events             |
 
 ### 20.2 Decisions to finalize before implementation / commercial launch
 
-| ID | Priority | Question | Decision owner |
-|---|---|---|---|
-| OD-01 | Critical | Does tenant represent legal hotel operator, billing company, or chain holding company in all deployment cases? | Product + legal + architect |
-| OD-02 | Critical | Who legally owns/receives guest payments? Per-hotel merchant accounts vs marketplace settlement? | Finance + legal + payments |
-| OD-03 | Critical | Which actual tax categories, levies, invoice requirements and exemptions apply by state/property? | Tax counsel + hotel operator |
-| OD-04 | Critical | WatermelonDB/Vue/browser test result, supported browsers/devices, and max offline data budget? | Frontend lead |
-| OD-05 | Critical | Which exact MikroTik RouterOS versions/HotSpot auth modes/NAS hardware will be certified? | Network lead |
-| OD-06 | Critical | Local edge hardware/OS, power/UPS and managed support ownership? | Network + operations |
-| OD-07 | High | What is device limit semantics: simultaneous sessions, registered devices, or both? | Product + network |
-| OD-08 | High | Are quotas daily, lifetime, rolling 24h, per stay or per purchase? Define reset and rounding. | Product + network |
-| OD-09 | High | What OTA connectivity partner, commercial contracts and certification path exist? | Partnerships |
-| OD-10 | High | What precise door lock/encoder models, SDK licensing and revocation promises can we support? | Hardware lead |
-| OD-11 | High | What are allowed offline actions for front desk and under which manager override? | Operations + security |
-| OD-12 | High | What is the trial/grace/restricted SaaS policy that protects current hotel guests? | Product + commercial |
-| OD-13 | High | Exact plans, room counts, Wi-Fi module billing, annual discounts and usage markups? | Commercial |
-| OD-14 | High | Data retention/deletion and cross-border processor/subprocessor arrangements? | Privacy/legal |
-| OD-15 | High | What accounting recognition rules, chart of accounts and night-audit policies are supported first? | Finance lead |
-| OD-16 | Medium | One Vue monorepo with staff/guest entrypoints or independent deployments? | Frontend lead |
-| OD-17 | Medium | Which reporting engine/warehouse trigger thresholds? | Architecture + analytics |
-| OD-18 | Medium | Actual incident support hours and product SLAs for each tier? | Commercial + SRE |
-| OD-19 | Medium | How will tenants migrate data from legacy PMS/cashbooks/Wi-Fi user systems? | Product + migration |
-| OD-20 | Medium | How will PMS and edge versions remain compatible across staged rollouts? | Architecture + operations |
+| ID    | Priority | Question                                                                                                       | Decision owner               |
+| ----- | -------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| OD-01 | Critical | Does tenant represent legal hotel operator, billing company, or chain holding company in all deployment cases? | Product + legal + architect  |
+| OD-02 | Critical | Who legally owns/receives guest payments? Per-hotel merchant accounts vs marketplace settlement?               | Finance + legal + payments   |
+| OD-03 | Critical | Which actual tax categories, levies, invoice requirements and exemptions apply by state/property?              | Tax counsel + hotel operator |
+| OD-04 | Critical | WatermelonDB/Vue/browser test result, supported browsers/devices, and max offline data budget?                 | Frontend lead                |
+| OD-05 | Critical | Which exact MikroTik RouterOS versions/HotSpot auth modes/NAS hardware will be certified?                      | Network lead                 |
+| OD-06 | Critical | Local edge hardware/OS, power/UPS and managed support ownership?                                               | Network + operations         |
+| OD-07 | High     | What is device limit semantics: simultaneous sessions, registered devices, or both?                            | Product + network            |
+| OD-08 | High     | Are quotas daily, lifetime, rolling 24h, per stay or per purchase? Define reset and rounding.                  | Product + network            |
+| OD-09 | High     | What OTA connectivity partner, commercial contracts and certification path exist?                              | Partnerships                 |
+| OD-10 | High     | What precise door lock/encoder models, SDK licensing and revocation promises can we support?                   | Hardware lead                |
+| OD-11 | High     | What are allowed offline actions for front desk and under which manager override?                              | Operations + security        |
+| OD-12 | High     | What is the trial/grace/restricted SaaS policy that protects current hotel guests?                             | Product + commercial         |
+| OD-13 | High     | Exact plans, room counts, Wi-Fi module billing, annual discounts and usage markups?                            | Commercial                   |
+| OD-14 | High     | Data retention/deletion and cross-border processor/subprocessor arrangements?                                  | Privacy/legal                |
+| OD-15 | High     | What accounting recognition rules, chart of accounts and night-audit policies are supported first?             | Finance lead                 |
+| OD-16 | Medium   | One Vue monorepo with staff/guest entrypoints or independent deployments?                                      | Frontend lead                |
+| OD-17 | Medium   | Which reporting engine/warehouse trigger thresholds?                                                           | Architecture + analytics     |
+| OD-18 | Medium   | Actual incident support hours and product SLAs for each tier?                                                  | Commercial + SRE             |
+| OD-19 | Medium   | How will tenants migrate data from legacy PMS/cashbooks/Wi-Fi user systems?                                    | Product + migration          |
+| OD-20 | Medium   | How will PMS and edge versions remain compatible across staged rollouts?                                       | Architecture + operations    |
 
 ### 20.3 ADR template
 
@@ -1922,30 +1930,30 @@ Each ADR should contain: `Status`, `Date`, `Context`, `Decision`, `Alternatives 
 
 ### 21.1 Proposed epic backlog
 
-| Epic | Core stories / deliverables | Depends on |
-|---|---|---|
-| E-001 Project scaffold | Laravel 13 app, Vue 3 strict TS, Docker PG/Redis, CI, lint, seed | None |
-| E-002 Tenant control plane | Tenant/property CRUD, memberships, billing account, scoped contexts | E-001 |
-| E-003 Identity | RBAC, policies, MFA, audit event pipeline | E-002 |
-| E-004 SaaS entitlements | Plans, add-ons, limits, resolver, UI entitlement endpoint | E-002/E-003 |
-| E-005 Inventory/rates | Room types, room inventory, seasonal pricing, quotes | E-002 |
-| E-006 Booking core | Holds, concurrent confirmation, cancellation, source mapping | E-005/E-003 |
-| E-007 Guest/stays | Profiles, docs metadata, check-in/out, room transfers | E-006 |
-| E-008 Financial kernel | Journal, folio, tax engine, receipts, adjustments | E-002/E-003 |
-| E-009 Payment kernel | Provider abstraction, webhook inbox, verification/reconciliation | E-008 |
-| E-010 Night audit | Business date, nightly postings, exceptions, period locks | E-007/E-008 |
-| E-011 Operations | Housekeeping tasks, maintenance, shifts, expenses | E-002/E-003 |
-| E-012 Offline PWA | WatermelonDB PoC, sync feed/outbox, conflict UI, local task support | E-001/E-011 |
-| E-013 Communications | Templates, jobs, opt-outs, metering and receipts | E-007/E-009 |
-| E-014 SaaS billing | Proration, invoice cycle, collections, grace/restriction | E-004/E-009 |
-| E-015 Wi-Fi policies | Plans, vouchers, stay events, purchases, session projections | E-004/E-007/E-009 |
-| E-016 RADIUS/edge | FreeRADIUS, NAS onboarding, accounting, CoA, offline sync | E-015 and lab |
-| E-017 Channel adapter | Provider mapping, inventory push/pull, discrepancy dashboard | E-006 and partner access |
-| E-018 Lock bridge | Agent auth, encoder/vendor adapter, credential lifecycle | E-007 and certified hardware |
-| E-019 POS + inventory | Orders, room charges, procurement, stock movements | E-008/E-007 |
-| E-020 Events/CRM/portal | Venue booking, guest portal, loyalty, corporate accounts | E-007/E-008 |
-| E-021 Reporting | Occupancy/ADR/RevPAR, finance, operational and Wi-Fi reports | Relevant event/read models |
-| E-022 Operations hardening | Monitoring, backup drills, incident runbooks, security reviews | All releases |
+| Epic                       | Core stories / deliverables                                         | Depends on                   |
+| -------------------------- | ------------------------------------------------------------------- | ---------------------------- |
+| E-001 Project scaffold     | Laravel 13 app, Vue 3 strict TS, Docker PG/Redis, CI, lint, seed    | None                         |
+| E-002 Tenant control plane | Tenant/property CRUD, memberships, billing account, scoped contexts | E-001                        |
+| E-003 Identity             | RBAC, policies, MFA, audit event pipeline                           | E-002                        |
+| E-004 SaaS entitlements    | Plans, add-ons, limits, resolver, UI entitlement endpoint           | E-002/E-003                  |
+| E-005 Inventory/rates      | Room types, room inventory, seasonal pricing, quotes                | E-002                        |
+| E-006 Booking core         | Holds, concurrent confirmation, cancellation, source mapping        | E-005/E-003                  |
+| E-007 Guest/stays          | Profiles, docs metadata, check-in/out, room transfers               | E-006                        |
+| E-008 Financial kernel     | Journal, folio, tax engine, receipts, adjustments                   | E-002/E-003                  |
+| E-009 Payment kernel       | Provider abstraction, webhook inbox, verification/reconciliation    | E-008                        |
+| E-010 Night audit          | Business date, nightly postings, exceptions, period locks           | E-007/E-008                  |
+| E-011 Operations           | Housekeeping tasks, maintenance, shifts, expenses                   | E-002/E-003                  |
+| E-012 Offline PWA          | WatermelonDB PoC, sync feed/outbox, conflict UI, local task support | E-001/E-011                  |
+| E-013 Communications       | Templates, jobs, opt-outs, metering and receipts                    | E-007/E-009                  |
+| E-014 SaaS billing         | Proration, invoice cycle, collections, grace/restriction            | E-004/E-009                  |
+| E-015 Wi-Fi policies       | Plans, vouchers, stay events, purchases, session projections        | E-004/E-007/E-009            |
+| E-016 RADIUS/edge          | FreeRADIUS, NAS onboarding, accounting, CoA, offline sync           | E-015 and lab                |
+| E-017 Channel adapter      | Provider mapping, inventory push/pull, discrepancy dashboard        | E-006 and partner access     |
+| E-018 Lock bridge          | Agent auth, encoder/vendor adapter, credential lifecycle            | E-007 and certified hardware |
+| E-019 POS + inventory      | Orders, room charges, procurement, stock movements                  | E-008/E-007                  |
+| E-020 Events/CRM/portal    | Venue booking, guest portal, loyalty, corporate accounts            | E-007/E-008                  |
+| E-021 Reporting            | Occupancy/ADR/RevPAR, finance, operational and Wi-Fi reports        | Relevant event/read models   |
+| E-022 Operations hardening | Monitoring, backup drills, incident runbooks, security reviews      | All releases                 |
 
 ### 21.2 Ticket template
 

@@ -244,38 +244,70 @@ function submitClaimDecision(): void {
                                 <td class="text-muted-foreground py-3 pr-4">
                                     <div class="space-y-0.5">
                                         <p class="text-foreground font-medium">
-                                            {{ tenant.subscription?.plan_name ?? '—' }}
+                                            {{
+                                                tenant.subscription
+                                                    ?.plan_name ?? '—'
+                                            }}
                                             <span
-                                                v-if="tenant.subscription?.plan_version"
+                                                v-if="
+                                                    tenant.subscription
+                                                        ?.plan_version
+                                                "
                                                 class="text-muted-foreground text-xs font-normal"
                                             >
-                                                v{{ tenant.subscription.plan_version }}
+                                                v{{
+                                                    tenant.subscription
+                                                        .plan_version
+                                                }}
                                             </span>
                                         </p>
                                         <p
-                                            v-if="tenant.subscription?.plan_price"
+                                            v-if="
+                                                tenant.subscription?.plan_price
+                                            "
                                             class="text-xs tabular-nums"
                                         >
                                             Pinned:
                                             {{
                                                 formatMinor(
-                                                    tenant.subscription.plan_price.amount_minor,
-                                                    tenant.subscription.plan_price.currency,
+                                                    tenant.subscription
+                                                        .plan_price
+                                                        .amount_minor,
+                                                    tenant.subscription
+                                                        .plan_price.currency,
                                                 )
-                                            }}/{{ tenant.subscription.plan_price.interval }}
+                                            }}/{{
+                                                tenant.subscription.plan_price
+                                                    .interval
+                                            }}
                                         </p>
                                         <div
-                                            v-if="tenant.subscription?.scheduled_plan_name"
+                                            v-if="
+                                                tenant.subscription
+                                                    ?.scheduled_plan_name
+                                            "
                                             class="flex flex-wrap items-center gap-1.5 pt-1 text-xs"
                                         >
                                             <Badge variant="secondary">
-                                                Scheduled: {{ tenant.subscription.scheduled_plan_name }} on
-                                                {{ tenant.subscription.scheduled_change_at }}
+                                                Scheduled:
+                                                {{
+                                                    tenant.subscription
+                                                        .scheduled_plan_name
+                                                }}
+                                                on
+                                                {{
+                                                    tenant.subscription
+                                                        .scheduled_change_at
+                                                }}
                                             </Badge>
                                             <button
                                                 type="button"
                                                 class="text-destructive hover:underline"
-                                                @click="cancelScheduledPlan(tenant.id)"
+                                                @click="
+                                                    cancelScheduledPlan(
+                                                        tenant.id,
+                                                    )
+                                                "
                                             >
                                                 Cancel
                                             </button>
@@ -288,7 +320,11 @@ function submitClaimDecision(): void {
                                         class="border-border/60 bg-card/95 hover:bg-muted/70 text-foreground inline-flex items-center rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors"
                                     >
                                         {{ tenant.branches_count }}
-                                        {{ tenant.branches_count === 1 ? 'branch' : 'branches' }}
+                                        {{
+                                            tenant.branches_count === 1
+                                                ? 'branch'
+                                                : 'branches'
+                                        }}
                                     </Link>
                                 </td>
                             </tr>
@@ -327,7 +363,11 @@ function submitClaimDecision(): void {
                             class="border-border/60 bg-card/95 hover:bg-muted/70 text-foreground inline-flex w-full items-center justify-center rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors"
                         >
                             Manage {{ tenant.branches_count }}
-                            {{ tenant.branches_count === 1 ? 'branch' : 'branches' }}
+                            {{
+                                tenant.branches_count === 1
+                                    ? 'branch'
+                                    : 'branches'
+                            }}
                         </Link>
                     </div>
                 </div>
@@ -397,7 +437,9 @@ function submitClaimDecision(): void {
                     <div class="space-y-0.5">
                         <p class="text-foreground font-medium tabular-nums">
                             {{ claim.invoice_number }} · {{ claim.branch }} ·
-                            {{ formatMinor(claim.amount_minor, claim.currency) }}
+                            {{
+                                formatMinor(claim.amount_minor, claim.currency)
+                            }}
                         </p>
                         <p class="text-muted-foreground text-xs">
                             Ref {{ claim.reference }} · paid
@@ -434,7 +476,12 @@ function submitClaimDecision(): void {
                     <DialogDescription v-if="claimTarget">
                         {{ claimTarget.invoice_number }} · Ref
                         {{ claimTarget.reference }} ·
-                        {{ formatMinor(claimTarget.amount_minor, claimTarget.currency) }}
+                        {{
+                            formatMinor(
+                                claimTarget.amount_minor,
+                                claimTarget.currency,
+                            )
+                        }}
                     </DialogDescription>
                 </DialogHeader>
                 <div class="grid gap-2">
@@ -446,10 +493,16 @@ function submitClaimDecision(): void {
                         Cancel
                     </Button>
                     <Button
-                        :variant="claimAction === 'reject' ? 'destructive' : 'default'"
+                        :variant="
+                            claimAction === 'reject' ? 'destructive' : 'default'
+                        "
                         @click="submitClaimDecision"
                     >
-                        {{ claimAction === 'confirm' ? 'Confirm payment' : 'Reject claim' }}
+                        {{
+                            claimAction === 'confirm'
+                                ? 'Confirm payment'
+                                : 'Reject claim'
+                        }}
                     </Button>
                 </DialogFooter>
             </DialogContent>

@@ -139,23 +139,7 @@ class ConciergeAnalyticsService
         }
 
         $firstBranch = $branches->first();
-        $period = $firstBranch instanceof Branch ? $this->period($firstBranch, $days, $startDate, $endDate) : null;
-
-        if ($period === null) {
-            return [
-                'period_days' => $days,
-                'branches' => $branches->count(),
-                'ai_handled' => 0,
-                'deflected_to_human' => 0,
-                'deflection_rate' => 0.0,
-                'revenue_impact' => [
-                    'period_days' => $days,
-                    'actions_applied' => 0,
-                    'revenue_minor' => 0,
-                ],
-                'sentiment_trend' => collect(),
-            ];
-        }
+        $period = $this->period($firstBranch, $days, $startDate, $endDate);
 
         $aiHandled = 0;
         $deflectedToHuman = 0;
@@ -204,6 +188,7 @@ class ConciergeAnalyticsService
     }
 
     /**
+     * @param  array{start: Carbon, end: Carbon, period_days: int}  $period
      * @return array{period_days: int, ai_handled: int, deflected_to_human: int, deflection_rate: float}
      */
     private function deflectionFor(Branch $branch, array $period): array
@@ -244,6 +229,10 @@ class ConciergeAnalyticsService
         ];
     }
 
+    /**
+     * @param  array{start: Carbon, end: Carbon, period_days: int}  $period
+     * @return array{period_days: int, actions_applied: int, revenue_minor: int}
+     */
     private function revenueImpactFor(Branch $branch, array $period): array
     {
         /** @var EloquentCollection<int, ConciergeAction> $applied */

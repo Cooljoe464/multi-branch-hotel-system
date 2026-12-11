@@ -31,7 +31,7 @@ class InviteSent extends Notification implements ShouldQueue
             ->greeting($invite->email)
             ->line('You have been invited to join a HospitalityOS property workspace.')
             ->line('Email: '.$invite->email)
-            ->line('Branch: '.($invite->branch?->name ?? 'The invited property'))
+            ->line('Branch: '.($invite->branch->name ?? 'The invited property'))
             ->line('Role: '.($invite->role ?? 'Front Desk'))
             ->action('Accept invite', url(route('register', ['invite' => $invite->token])))
             ->line('The invite expires '.($invite->expires_at?->toDateString() ?? 'soon').'.');

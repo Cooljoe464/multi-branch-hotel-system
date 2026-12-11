@@ -14,8 +14,6 @@ use Illuminate\Support\Facades\DB;
  */
 class CreditService
 {
-    public function __construct(private readonly BillingService $billing) {}
-
     public function issue(Tenant $tenant, string $entitlementKey, int $amountMinor, string $source, ?CarbonInterface $expiresAt = null, ?int $createdBy = null): Credit
     {
         return Credit::create([

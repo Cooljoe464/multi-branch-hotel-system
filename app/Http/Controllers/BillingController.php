@@ -177,8 +177,8 @@ class BillingController extends Controller
                     'name' => $addon->name,
                     'description' => $addon->description,
                     'amount_minor' => $price?->amount_minor,
-                    'currency' => $price?->currency ?? $branch->currency_code,
-                    'interval' => $price?->interval ?? $cycle,
+                    'currency' => $price->currency ?? $branch->currency_code,
+                    'interval' => $price->interval ?? $cycle,
                     'active' => in_array($addon->id, $active, true),
                 ];
             })
@@ -209,7 +209,7 @@ class BillingController extends Controller
                     ? $pricing->forPlanVersion($version, now(), $plan->currency, $cycle)
                     : null;
 
-                $amount = (int) ($price?->amount_minor
+                $amount = (int) ($price->amount_minor
                     ?? ($cycle === 'annual' ? $plan->annual_price_minor : $plan->monthly_price_minor)
                     ?? 0);
 
@@ -220,7 +220,7 @@ class BillingController extends Controller
                     'description' => $plan->description,
                     'highlights' => $plan->highlights ?? [],
                     'amount_minor' => $amount,
-                    'currency' => $price?->currency ?? $plan->currency,
+                    'currency' => $price->currency ?? $plan->currency,
                     'interval' => $cycle,
                     'current' => $subscription?->plan_id === $plan->id,
                     'upgrade' => $subscription !== null

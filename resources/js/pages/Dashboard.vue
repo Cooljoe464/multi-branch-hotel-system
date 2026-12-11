@@ -143,9 +143,7 @@ const roomRevenueSparkline = computed(() => {
 
 const latestOccupancyPoint = computed(
     () =>
-        props.kpi.occupancy_trend_30d[
-            props.kpi.occupancy_trend_30d.length - 1
-        ],
+        props.kpi.occupancy_trend_30d[props.kpi.occupancy_trend_30d.length - 1],
 );
 
 function computeHalfDelta(values: number[]):

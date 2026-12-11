@@ -27,8 +27,8 @@ defineProps<{
 }>();
 
 const page = usePage();
-const devBypassEnabled = computed(
-    () => Boolean((page.props as { devBypassEnabled?: boolean }).devBypassEnabled),
+const devBypassEnabled = computed(() =>
+    Boolean((page.props as { devBypassEnabled?: boolean }).devBypassEnabled),
 );
 
 const devAccounts = [
@@ -138,7 +138,9 @@ function quickLogin(email: string): void {
             v-if="devBypassEnabled"
             class="border-border/70 bg-muted/30 mt-4 rounded-lg border p-3"
         >
-            <p class="text-muted-foreground mb-2 text-xs font-medium uppercase tracking-wide">
+            <p
+                class="text-muted-foreground mb-2 text-xs font-medium tracking-wide uppercase"
+            >
                 Local Dev Quick Login (Security Bypass Active)
             </p>
             <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-3">

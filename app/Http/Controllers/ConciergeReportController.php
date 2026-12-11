@@ -18,8 +18,6 @@ class ConciergeReportController extends Controller
     /**
      * SaaS concierge ROI report: deflection rate, revenue impact and
      * sentiment trends for the resolved branch.
-     *
-     * @return array{branch_id: int, period_days: int, deflection: array{period_days: int, ai_handled: int, deflected_to_human: int, deflection_rate: float}, revenue_impact: array{period_days: int, actions_applied: int, revenue_minor: int}, sentiment_trend: array<int, array{date: string, avg_sentiment: float, guest_messages: int}>}
      */
     public function api(Request $request): JsonResponse
     {
@@ -86,7 +84,7 @@ class ConciergeReportController extends Controller
             return Branch::findOrFail((int) $branchId);
         }
 
-        $branch = $user->currentBranch ?? $user->defaultBranch;
+        $branch = $user->currentBranch ?? $user->defaultBranch();
 
         if (! $branch instanceof Branch) {
             abort(404, 'No branch context set.');

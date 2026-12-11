@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
  */
 class ApprovalService
 {
+    /** @param array<string, mixed> $payload */
     public function create(
         string $action,
         array $payload,

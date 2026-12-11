@@ -181,9 +181,11 @@ const deleteItem = (o: Outlet) => {
                                 type="button"
                                 @click="showModal = false"
                                 >Cancel</Button
-                            ><Button type="submit" :disabled="form.processing">{{
-                                editing ? 'Save' : 'Create'
-                            }}</Button>
+                            ><Button
+                                type="submit"
+                                :disabled="form.processing"
+                                >{{ editing ? 'Save' : 'Create' }}</Button
+                            >
                         </div></DialogFooter
                     >
                 </form>

@@ -36,7 +36,7 @@ class BranchWizardController extends Controller
         $user = Auth::user();
         abort_unless($user !== null, 401);
 
-        $existingTenantId = $user->currentBranch?->tenant_id ?? (int) ($data['tenant_id'] ?? 0) ?: null;
+        $existingTenantId = $user->currentBranch->tenant_id ?? (int) ($data['tenant_id'] ?? 0) ?: null;
 
         if ($existingTenantId !== null) {
             $entitlements = app(EntitlementService::class);
@@ -57,7 +57,7 @@ class BranchWizardController extends Controller
         }
 
         $branch = DB::transaction(function () use ($data, $user) {
-            $tenant = $user->currentBranch?->tenant
+            $tenant = $user->currentBranch->tenant
                 ?? (isset($data['tenant_id']) ? Tenant::query()->find($data['tenant_id']) : null);
 
             if ($tenant === null) {

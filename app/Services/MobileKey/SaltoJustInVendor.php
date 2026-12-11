@@ -21,7 +21,7 @@ class SaltoJustInVendor implements MobileKeyVendor
         $apiKey = config('services.mobile_key.salto.api_key', 'test-salto-key');
 
         $reservation = $key->reservation;
-        $doorId = $reservation?->room?->number ?? 'ROOM-0';
+        $doorId = $reservation?->room->number ?? 'ROOM-0';
 
         try {
             $response = Http::withHeaders([

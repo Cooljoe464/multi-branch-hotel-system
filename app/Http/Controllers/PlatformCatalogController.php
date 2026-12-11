@@ -3,12 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\Addon;
+use App\Models\AddonFeature;
+use App\Models\AddonPrice;
 use App\Models\ApprovalRequest;
 use App\Models\Feature;
 use App\Models\Module;
 use App\Models\Plan;
 use App\Models\PlanPrice;
 use App\Models\PlanVersion;
+use App\Models\PlanVersionFeature;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Services\Platform\ApprovalService;
@@ -107,7 +110,7 @@ class PlatformCatalogController extends Controller
                             'published_at' => $version->published_at?->toIso8601String(),
                             'subscribers_count' => (int) ($versionCounts[$version->id] ?? 0),
                             'features' => $version->features
-                                ->map(fn ($feature): array => [
+                                ->map(fn (PlanVersionFeature $feature): array => [
                                     'entitlement_key' => $feature->entitlement_key,
                                     'value_type' => $feature->value_type,
                                     'value' => $feature->value,
@@ -145,7 +148,7 @@ class PlatformCatalogController extends Controller
                     'module' => $addon->module?->key,
                     'is_active' => $addon->is_active,
                     'features' => $addon->features
-                        ->map(fn ($feature): array => [
+                        ->map(fn (AddonFeature $feature): array => [
                             'entitlement_key' => $feature->entitlement_key,
                             'value' => $feature->value,
                         ])
@@ -153,7 +156,7 @@ class PlatformCatalogController extends Controller
                         ->all(),
                     'prices' => $addon->prices
                         ->sortByDesc('effective_from')
-                        ->map(fn ($price): array => [
+                        ->map(fn (AddonPrice $price): array => [
                             'id' => $price->id,
                             'amount_minor' => $price->amount_minor,
                             'currency' => $price->currency,
@@ -180,7 +183,7 @@ class PlatformCatalogController extends Controller
                 ->values()
                 ->all(),
             'pendingApprovals' => ApprovalRequest::query()
-                ->with('requester:id,email,name')
+                ->with('requestedBy:id,email,name')
                 ->where('status', ApprovalRequest::STATUS_PENDING)
                 ->orderByDesc('id')
                 ->limit(50)
@@ -190,7 +193,7 @@ class PlatformCatalogController extends Controller
                     'action' => $approval->action,
                     'payload' => $approval->payload,
                     'requested_by' => $approval->requested_by,
-                    'requester_email' => $approval->requester?->email,
+                    'requester_email' => $approval->requestedBy?->email,
                     'created_at' => $approval->created_at?->toIso8601String(),
                 ])
                 ->values()

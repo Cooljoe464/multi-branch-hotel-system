@@ -167,9 +167,12 @@ const save = () => {
                             class="border-border hover:bg-accent/50 flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition-colors"
                         >
                             <Checkbox
-                                :model-value="selectedOutletIds.includes(outlet.id)"
+                                :model-value="
+                                    selectedOutletIds.includes(outlet.id)
+                                "
                                 @update:model-value="
-                                    (val) => toggleOutlet(outlet.id, Boolean(val))
+                                    (val) =>
+                                        toggleOutlet(outlet.id, Boolean(val))
                                 "
                             />
                             <div class="flex-1">
@@ -198,7 +201,11 @@ const save = () => {
                             >Cancel</Button
                         >
                         <Button @click="save" :disabled="outletForm.processing">
-                            {{ outletForm.processing ? 'Saving...' : 'Save Access' }}
+                            {{
+                                outletForm.processing
+                                    ? 'Saving...'
+                                    : 'Save Access'
+                            }}
                         </Button>
                     </div>
                 </div>

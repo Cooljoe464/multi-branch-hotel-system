@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\OperationalChecklistFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -39,6 +40,7 @@ use Illuminate\Support\Carbon;
 ])]
 class OperationalChecklist extends Model
 {
+    /** @use HasFactory<OperationalChecklistFactory> */
     use HasFactory;
 
     public const STATUS_PENDING = 'pending';

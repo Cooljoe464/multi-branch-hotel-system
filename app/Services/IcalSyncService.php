@@ -128,7 +128,7 @@ class IcalSyncService
     /**
      * Upcoming nights where site bookings plus imported blocks exceed the room type's units (double bookings).
      *
-     * @return Collection<int, array{room_type_id: int, date: string, total_rooms: int, sold: int, blocked: int}>
+     * @return Collection<int, array{room_type_id: int, date: non-falsy-string, total_rooms: int, sold: int, blocked: int}>
      */
     public function conflicts(): Collection
     {

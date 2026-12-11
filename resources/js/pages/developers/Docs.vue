@@ -246,9 +246,7 @@ async function copyText(id: string, text: string): Promise<void> {
                     v-for="method in ['ALL', 'GET', 'POST', 'PUT', 'DELETE']"
                     :key="method"
                     size="sm"
-                    :variant="
-                        selectedMethod === method ? 'default' : 'outline'
-                    "
+                    :variant="selectedMethod === method ? 'default' : 'outline'"
                     class="h-8 px-3 text-xs"
                     @click="selectedMethod = method"
                 >
@@ -341,7 +339,9 @@ async function copyText(id: string, text: string): Promise<void> {
                             </p>
                             <div class="overflow-x-auto">
                                 <table class="w-full text-left text-xs">
-                                    <thead class="text-muted-foreground border-b">
+                                    <thead
+                                        class="text-muted-foreground border-b"
+                                    >
                                         <tr>
                                             <th class="py-1.5 pr-3 font-medium">
                                                 Name
@@ -384,7 +384,9 @@ async function copyText(id: string, text: string): Promise<void> {
                                                     >no</span
                                                 >
                                             </td>
-                                            <td class="text-muted-foreground py-1.5">
+                                            <td
+                                                class="text-muted-foreground py-1.5"
+                                            >
                                                 {{
                                                     param.description ??
                                                     param.schema?.type ??

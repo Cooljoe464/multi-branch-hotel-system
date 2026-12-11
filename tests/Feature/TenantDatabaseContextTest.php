@@ -4,6 +4,7 @@ use App\Models\Branch;
 use App\Models\RegistrationCard;
 use App\Models\Reservation;
 use App\Models\Tenant;
+use App\Models\User;
 use App\Support\TenantDatabaseContext;
 use App\Support\TenantQueueContext;
 use Illuminate\Contracts\Queue\Job;
@@ -188,4 +189,45 @@ test('forced row security isolates tenant rows and rejects cross-tenant writes',
     $queueContext->rollback($secondJob);
 
     expect(DB::scalar("select current_setting('app.tenant_id', true)"))->toBe('');
+});
+
+test('the runtime role can only look users up by the login email context', function () {
+    if (DB::connection()->getDriverName() !== 'pgsql') {
+        $this->markTestSkipped('User login lookup policy is PostgreSQL-specific.');
+    }
+
+    $canCreateRoles = DB::selectOne(
+        'select rolsuper as allowed from pg_roles where rolname = current_user',
+    );
+
+    if (! in_array($canCreateRoles->allowed ?? false, [true, 1, '1', 't', 'true'], true)) {
+        $this->markTestSkipped('The test database role cannot create an isolated RLS probe role.');
+    }
+
+    $user = User::factory()->create(['email' => 'probe-login@example.com']);
+    $otherUser = User::factory()->create(['email' => 'probe-other@example.com']);
+
+    $roleName = 'hms_rls_'.bin2hex(random_bytes(6));
+
+    DB::statement("CREATE ROLE {$roleName} NOLOGIN NOBYPASSRLS");
+    DB::statement("GRANT SELECT ON users, branches, user_branch TO {$roleName}");
+    DB::statement("GRANT {$roleName} TO CURRENT_USER");
+    DB::statement("SET LOCAL ROLE {$roleName}");
+
+    DB::select('select set_config(?, ?, true)', ['app.login_email', '']);
+
+    expect(DB::table('users')->whereIn('id', [$user->id, $otherUser->id])->pluck('email')->all())
+        ->toBe([]);
+
+    DB::select('select set_config(?, ?, true)', ['app.login_email', 'probe-login@example.com']);
+
+    expect(DB::table('users')->whereIn('id', [$user->id, $otherUser->id])->pluck('email')->all())
+        ->toBe(['probe-login@example.com']);
+
+    DB::select('select set_config(?, ?, true)', ['app.login_email', 'nobody@example.com']);
+
+    expect(DB::table('users')->whereIn('id', [$user->id, $otherUser->id])->pluck('email')->all())
+        ->toBe([]);
+
+    DB::statement('RESET ROLE');
 });

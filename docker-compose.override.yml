@@ -30,9 +30,13 @@ services:
             REVERB_APP_KEY: local-reverb-key
             REVERB_APP_SECRET: local-reverb-secret
             REVERB_HOST: localhost
-            REVERB_PORT: '8080'
-            REVERB_SCHEME: http
-            APP_URL: http://localhost
+            REVERB_PORT: '443'
+            REVERB_SCHEME: https
+            APP_URL: https://localhost
+            INERTIA_SSR_ENABLED: 'true'
+            INERTIA_SSR_URL: http://ssr:13714
+            FILESYSTEM_DISK: local
+            MAIL_MAILER: log
             CONCIERGE_AI_PROVIDER: openai
             CONCIERGE_AI_OPENAI_BASE_URL: https://api.openai.com/v1
             CONCIERGE_AI_OPENAI_API_KEY: ''
@@ -43,6 +47,82 @@ services:
             CONCIERGE_AI_OPENROUTER_MODEL: openai/gpt-4o-mini
             CONCIERGE_AI_GOOGLE_API_KEY: ''
             CONCIERGE_AI_GOOGLE_MODEL: gemini-2.0-flash
+    queue:
+        environment:
+            DB_HOST: postgres
+            DB_PORT: '5432'
+            DB_DATABASE: hotel_system
+            DB_USERNAME: hotel_app
+            DB_PASSWORD: secret
+            DB_MIGRATION_USERNAME: hotel_migrator
+            DB_MIGRATION_PASSWORD: secret
+            SESSION_DRIVER: redis
+            CACHE_STORE: redis
+            QUEUE_CONNECTION: redis
+            BROADCAST_CONNECTION: reverb
+            FILESYSTEM_DISK: local
+            MAIL_MAILER: log
+            REDIS_CLIENT: phpredis
+            REDIS_HOST: valkey-cache
+            REDIS_PORT: '6379'
+            REDIS_PASSWORD: secret
+            REDIS_CACHE_HOST: valkey-cache
+            REDIS_CACHE_PORT: '6379'
+            REDIS_CACHE_PASSWORD: secret
+            REDIS_CACHE_DB: '0'
+            REDIS_QUEUE_HOST: valkey-queue
+            REDIS_QUEUE_PORT: '6379'
+            REDIS_QUEUE_PASSWORD: secret
+            REDIS_QUEUE_DB: '0'
+            REDIS_QUEUE_CONNECTION: queue
+            HORIZON_REDIS_CONNECTION: queue
+            REVERB_APP_ID: local
+            REVERB_APP_KEY: local-reverb-key
+            REVERB_APP_SECRET: local-reverb-secret
+            REVERB_HOST: localhost
+            REVERB_PORT: '443'
+            REVERB_SCHEME: https
+            APP_URL: https://localhost
+            APP_ENV: local
+            APP_DEBUG: 'true'
+    scheduler:
+        environment:
+            DB_HOST: postgres
+            DB_PORT: '5432'
+            DB_DATABASE: hotel_system
+            DB_USERNAME: hotel_app
+            DB_PASSWORD: secret
+            DB_MIGRATION_USERNAME: hotel_migrator
+            DB_MIGRATION_PASSWORD: secret
+            SESSION_DRIVER: redis
+            CACHE_STORE: redis
+            QUEUE_CONNECTION: redis
+            BROADCAST_CONNECTION: reverb
+            FILESYSTEM_DISK: local
+            MAIL_MAILER: log
+            REDIS_CLIENT: phpredis
+            REDIS_HOST: valkey-cache
+            REDIS_PORT: '6379'
+            REDIS_PASSWORD: secret
+            REDIS_CACHE_HOST: valkey-cache
+            REDIS_CACHE_PORT: '6379'
+            REDIS_CACHE_PASSWORD: secret
+            REDIS_CACHE_DB: '0'
+            REDIS_QUEUE_HOST: valkey-queue
+            REDIS_QUEUE_PORT: '6379'
+            REDIS_QUEUE_PASSWORD: secret
+            REDIS_QUEUE_DB: '0'
+            REDIS_QUEUE_CONNECTION: queue
+            HORIZON_REDIS_CONNECTION: queue
+            REVERB_APP_ID: local
+            REVERB_APP_KEY: local-reverb-key
+            REVERB_APP_SECRET: local-reverb-secret
+            REVERB_HOST: localhost
+            REVERB_PORT: '443'
+            REVERB_SCHEME: https
+            APP_URL: https://localhost
+            APP_ENV: local
+            APP_DEBUG: 'true'
     nginx:
         environment:
             SSL_DOMAIN: localhost
@@ -66,6 +146,8 @@ services:
               --appendonly yes
               --requirepass secret
     reverb:
+        ports:
+            - '8082:8080'
         entrypoint: []
         command:
             - php
@@ -75,8 +157,8 @@ services:
         environment:
             APP_KEY: base64:HMOVBJDlr6sYP0fMPaiFl4pvFwbdSZeP7d+piqOkxSw=
             APP_ENV: local
-            APP_DEBUG: true
-            APP_URL: http://localhost
+            APP_DEBUG: 'true'
+            APP_URL: https://localhost
             DB_CONNECTION: pgsql
             DB_HOST: postgres
             DB_PORT: '5432'
@@ -98,10 +180,12 @@ services:
             SESSION_DRIVER: redis
             CACHE_STORE: redis
             QUEUE_CONNECTION: redis
+            FILESYSTEM_DISK: local
+            MAIL_MAILER: log
             BROADCAST_CONNECTION: reverb
             REVERB_APP_ID: local
             REVERB_APP_KEY: local-reverb-key
             REVERB_APP_SECRET: local-reverb-secret
             REVERB_HOST: localhost
-            REVERB_PORT: '8080'
-            REVERB_SCHEME: http
+            REVERB_PORT: '443'
+            REVERB_SCHEME: https

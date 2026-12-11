@@ -32,7 +32,7 @@ class LockSdkProvider implements LockProvider
             'card_type' => $gateway->settings['card_type'] ?? 'mifare_1k',
             'valid_from' => $log->valid_from->format('Y-m-d H:i:s'),
             'valid_until' => $log->valid_until->format('Y-m-d H:i:s'),
-            'guest_name' => $log->reservation?->guest_name ?? 'Guest',
+            'guest_name' => $log->reservation->guest_name ?? 'Guest',
             'hotel_id' => $gateway->settings['hotel_id'] ?? '1',
             'sector' => (int) ($gateway->settings['card_sector'] ?? 4),
         ];

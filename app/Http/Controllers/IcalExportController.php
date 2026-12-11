@@ -32,7 +32,7 @@ class IcalExportController extends Controller
 
         $channel = $request->query('channel');
         $forFeedId = null;
-        if (is_string($channel) && ctype_digit($channel) && $channel !== '') {
+        if (is_string($channel) && ctype_digit($channel)) {
             $forFeedId = $room->icalFeeds()->whereKey((int) $channel)->value('id');
             $forFeedId = is_string($forFeedId) ? $forFeedId : null;
         }

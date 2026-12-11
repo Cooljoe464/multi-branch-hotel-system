@@ -42,27 +42,34 @@ export class HospitalityPaymentSdk {
         this.secretApiKey = config.secretApiKey;
     }
 
-    async createPaymentIntent(input: CreatePaymentIntentInput): Promise<PaymentIntentData> {
-        const response = await fetch(`${this.baseUrl}/public/v1/payments/intents`, {
-            method: 'POST',
-            headers: {
-                Accept: 'application/json',
-                'Content-Type': 'application/json',
-                'X-API-Key': this.secretApiKey,
-                'Idempotency-Key': input.idempotencyKey,
+    async createPaymentIntent(
+        input: CreatePaymentIntentInput,
+    ): Promise<PaymentIntentData> {
+        const response = await fetch(
+            `${this.baseUrl}/public/v1/payments/intents`,
+            {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-API-Key': this.secretApiKey,
+                    'Idempotency-Key': input.idempotencyKey,
+                },
+                body: JSON.stringify({
+                    hold_id: input.holdId,
+                    guest_name: input.guestName,
+                    guest_email: input.guestEmail,
+                    guest_phone: input.guestPhone ?? null,
+                    adults: input.adults,
+                    children: input.children ?? 0,
+                }),
             },
-            body: JSON.stringify({
-                hold_id: input.holdId,
-                guest_name: input.guestName,
-                guest_email: input.guestEmail,
-                guest_phone: input.guestPhone ?? null,
-                adults: input.adults,
-                children: input.children ?? 0,
-            }),
-        });
+        );
 
         if (!response.ok) {
-            throw new Error(`Failed to create payment intent (${response.status})`);
+            throw new Error(
+                `Failed to create payment intent (${response.status})`,
+            );
         }
 
         const payload = (await response.json()) as { data: PaymentIntentData };
@@ -71,16 +78,21 @@ export class HospitalityPaymentSdk {
     }
 
     async getPaymentIntentStatus(intentId: number): Promise<PaymentIntentData> {
-        const response = await fetch(`${this.baseUrl}/public/v1/payments/intents/${intentId}`, {
-            method: 'GET',
-            headers: {
-                Accept: 'application/json',
-                'X-API-Key': this.secretApiKey,
+        const response = await fetch(
+            `${this.baseUrl}/public/v1/payments/intents/${intentId}`,
+            {
+                method: 'GET',
+                headers: {
+                    Accept: 'application/json',
+                    'X-API-Key': this.secretApiKey,
+                },
             },
-        });
+        );
 
         if (!response.ok) {
-            throw new Error(`Failed to fetch payment intent status (${response.status})`);
+            throw new Error(
+                `Failed to fetch payment intent status (${response.status})`,
+            );
         }
 
         const payload = (await response.json()) as { data: PaymentIntentData };
@@ -99,7 +111,11 @@ export class HospitalityPaymentSdk {
         while (Date.now() - startedAt < timeoutMs) {
             const intent = await this.getPaymentIntentStatus(intentId);
 
-            if (intent.status === 'paid' || intent.status === 'failed' || intent.status === 'expired') {
+            if (
+                intent.status === 'paid' ||
+                intent.status === 'failed' ||
+                intent.status === 'expired'
+            ) {
                 return intent;
             }
 

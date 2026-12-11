@@ -279,7 +279,7 @@ class BillingService
 
         return [
             'plan_key' => (string) $plan->key,
-            'currency' => (string) ($targetPrice?->currency ?? $plan->currency),
+            'currency' => (string) ($targetPrice->currency ?? $plan->currency),
             'amount_minor' => $amount,
             'old_credit_minor' => $oldCredit,
             'new_charge_minor' => $newCharge,
@@ -352,7 +352,7 @@ class BillingService
             return null;
         }
 
-        return DB::transaction(function () use ($subscription, $suffix, $description, $amountMinor, $taxMinor, $periodEnd): ?BillingInvoice {
+        return DB::transaction(function () use ($subscription, $suffix, $description, $amountMinor, $taxMinor, $periodEnd): BillingInvoice {
             $lockedSubscription = Subscription::query()->whereKey($subscription->id)->lockForUpdate()->firstOrFail();
 
             $number = sprintf(
@@ -562,7 +562,7 @@ class BillingService
         $lines = [];
 
         foreach ($items as $item) {
-            $name = $item->addon?->name ?? 'Add-on';
+            $name = $item->addon->name ?? 'Add-on';
             $amount = $item->quantity * $item->price_minor;
             $existing = array_search($name, array_column($lines, 'name'), true);
 
@@ -675,8 +675,8 @@ class BillingService
         $version = $subscription->planVersion ?? ($plan !== null ? $pricing->latestPublishedVersion($plan) : null);
 
         if ($version !== null) {
-            $price = $pricing->forPlanVersion($version, now(), $plan?->currency ?? 'NGN', $cycle)
-                ?? $pricing->forPlanVersion($version, now(), $plan?->currency ?? 'NGN', 'monthly');
+            $price = $pricing->forPlanVersion($version, now(), $plan->currency ?? 'NGN', $cycle)
+                ?? $pricing->forPlanVersion($version, now(), $plan->currency ?? 'NGN', 'monthly');
 
             if ($price !== null) {
                 return [
@@ -693,12 +693,12 @@ class BillingService
             ? 'annual'
             : 'monthly';
         $fallbackAmount = $fallbackCycle === 'annual'
-            ? (int) ($plan?->annual_price_minor ?? 0)
-            : (int) ($plan?->monthly_price_minor ?? 0);
+            ? (int) ($plan->annual_price_minor ?? 0)
+            : (int) ($plan->monthly_price_minor ?? 0);
 
         return [
             'amount_minor' => $fallbackAmount,
-            'currency' => (string) ($plan?->currency ?? 'NGN'),
+            'currency' => (string) ($plan->currency ?? 'NGN'),
             'cycle' => $fallbackCycle,
             'plan_version_id' => $version?->id,
             'plan_price_id' => null,

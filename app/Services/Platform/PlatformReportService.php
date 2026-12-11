@@ -4,9 +4,10 @@ namespace App\Services\Platform;
 
 use App\Models\BillingInvoice;
 use App\Models\Subscription;
-use App\Models\TenantUsageDaily;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use stdClass;
 
 /**
  * Read-only commercial reporting for the platform console: recurring
@@ -72,7 +73,7 @@ class PlatformReportService
             ->with('plan:id,key,name')
             ->whereIn('status', Subscription::FULL_ACCESS_STATUSES)
             ->get()
-            ->groupBy(fn (Subscription $subscription): string => $subscription->plan?->name ?? 'Unassigned')
+            ->groupBy(fn (Subscription $subscription): string => $subscription->plan->name ?? 'Unassigned')
             ->map(fn ($group, string $plan): array => [
                 'plan' => $plan,
                 'active' => $group->count(),
@@ -93,10 +94,10 @@ class PlatformReportService
             ->with('plan:id,monthly_price_minor,currency')
             ->whereIn('status', Subscription::FULL_ACCESS_STATUSES)
             ->get()
-            ->groupBy(fn (Subscription $subscription): string => (string) ($subscription->plan?->currency ?? 'NGN'))
+            ->groupBy(fn (Subscription $subscription): string => (string) ($subscription->plan->currency ?? 'NGN'))
             ->map(fn ($group, string $currency): array => [
                 'currency' => $currency,
-                'amount_minor' => (int) $group->sum(fn (Subscription $subscription): int => (int) ($subscription->plan?->monthly_price_minor ?? 0)),
+                'amount_minor' => (int) $group->sum(fn (Subscription $subscription): int => (int) ($subscription->plan->monthly_price_minor ?? 0)),
             ])
             ->sortBy('currency')
             ->values()
@@ -134,13 +135,13 @@ class PlatformReportService
             return [];
         }
 
-        return TenantUsageDaily::query()
+        return DB::table('tenant_usage_daily')
             ->whereDate('usage_date', '>=', $now->copy()->subDays(29)->toDateString())
             ->selectRaw('metric, sum("count") as total')
             ->groupBy('metric')
             ->orderBy('metric')
             ->get()
-            ->map(fn ($row): array => [
+            ->map(fn (stdClass $row): array => [
                 'metric' => (string) $row->metric,
                 'total' => (int) $row->total,
             ])

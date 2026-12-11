@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\GeneratorFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -37,6 +38,7 @@ use Illuminate\Support\Carbon;
 ])]
 class Generator extends Model
 {
+    /** @use HasFactory<GeneratorFactory> */
     use HasFactory;
 
     protected function casts(): array

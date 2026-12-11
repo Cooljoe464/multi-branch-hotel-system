@@ -166,7 +166,9 @@ function remove(provider: Provider): void {
             >
                 <div class="mb-3 flex items-start justify-between gap-2">
                     <div>
-                        <div class="text-foreground flex items-center gap-2 font-semibold">
+                        <div
+                            class="text-foreground flex items-center gap-2 font-semibold"
+                        >
                             <Link2 class="text-muted-foreground size-4" />
                             {{ providerLabel(provider.provider) }}
                         </div>

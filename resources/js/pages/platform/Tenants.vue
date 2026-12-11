@@ -152,7 +152,9 @@ function requestDeletion(tenant: TenantRow): void {
                             <tr>
                                 <th class="py-2.5 pr-4 font-medium">Hotel</th>
                                 <th class="py-2.5 pr-4 font-medium">Status</th>
-                                <th class="py-2.5 pr-4 font-medium">Branches</th>
+                                <th class="py-2.5 pr-4 font-medium">
+                                    Branches
+                                </th>
                                 <th class="py-2.5 pr-4 font-medium">Plan</th>
                                 <th class="py-2.5 text-right font-medium">
                                     Actions
@@ -186,14 +188,20 @@ function requestDeletion(tenant: TenantRow): void {
                                         class="hover:text-primary underline-offset-4 hover:underline"
                                     >
                                         {{ tenant.branches_count }}
-                                        {{ tenant.branches_count === 1 ? 'branch' : 'branches' }}
+                                        {{
+                                            tenant.branches_count === 1
+                                                ? 'branch'
+                                                : 'branches'
+                                        }}
                                     </Link>
                                 </td>
                                 <td class="text-muted-foreground py-3 pr-4">
                                     {{ tenant.subscription?.plan_name ?? '—' }}
                                 </td>
                                 <td class="py-3 text-right">
-                                    <div class="flex flex-wrap justify-end gap-2">
+                                    <div
+                                        class="flex flex-wrap justify-end gap-2"
+                                    >
                                         <Link
                                             :href="`/platform/tenants/${tenant.id}`"
                                             class="border-border/60 bg-card/95 hover:bg-muted/70 text-foreground inline-flex items-center rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors"
@@ -274,7 +282,11 @@ function requestDeletion(tenant: TenantRow): void {
                                     Plan:
                                     {{ tenant.subscription?.plan_name ?? '—' }}
                                     · {{ tenant.branches_count }}
-                                    {{ tenant.branches_count === 1 ? 'branch' : 'branches' }}
+                                    {{
+                                        tenant.branches_count === 1
+                                            ? 'branch'
+                                            : 'branches'
+                                    }}
                                 </p>
                                 <Link
                                     :href="`/platform/tenants/${tenant.id}`"

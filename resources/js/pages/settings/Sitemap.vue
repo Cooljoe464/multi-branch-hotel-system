@@ -129,13 +129,17 @@ function submit(): void {
                     </p>
                 </div>
 
-                <div class="border-border divide-border divide-y rounded-lg border">
+                <div
+                    class="border-border divide-border divide-y rounded-lg border"
+                >
                     <div
                         v-for="entry in form.entries"
                         :key="entry.route"
                         class="flex flex-wrap items-center gap-3 p-3"
                     >
-                        <label class="flex min-w-48 flex-1 items-center gap-2 text-sm">
+                        <label
+                            class="flex min-w-48 flex-1 items-center gap-2 text-sm"
+                        >
                             <input v-model="entry.enabled" type="checkbox" />
                             {{ entry.label }}
                         </label>

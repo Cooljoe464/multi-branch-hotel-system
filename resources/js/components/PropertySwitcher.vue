@@ -17,8 +17,7 @@ import type { BranchContext } from '@/types/hms';
 const page = usePage();
 const branchContext = computed(
     () =>
-        (page.props.branchContext ??
-            page.props.branch) as BranchContext | null,
+        (page.props.branchContext ?? page.props.branch) as BranchContext | null,
 );
 const isLoading = ref(false);
 
@@ -43,7 +42,10 @@ async function switchBranch(branchId: number): Promise<void> {
         const { prepareForBranchSwitch } = await import('@/lib/offlineSync');
         await prepareForBranchSwitch(csrfToken);
     } catch (error) {
-        console.error('Failed to prepare offline data for branch switch:', error);
+        console.error(
+            'Failed to prepare offline data for branch switch:',
+            error,
+        );
         isLoading.value = false;
         toast.error('Could not clear offline data. Property was not switched.');
         return;

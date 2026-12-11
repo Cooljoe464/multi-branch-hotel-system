@@ -29,9 +29,7 @@ const showPropertySwitcher = computed(() => {
     }
 
     return (
-        hasRole('Property Owner') ||
-        hasRole('Branch GM') ||
-        branch.can_switch
+        hasRole('Property Owner') || hasRole('Branch GM') || branch.can_switch
     );
 });
 </script>

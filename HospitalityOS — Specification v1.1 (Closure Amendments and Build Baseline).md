@@ -1,6 +1,6 @@
 # HospitalityOS — Specification v1.1
 
-*Closure amendments and build baseline · Amends specification v1.0 · 26 October 2026 · Status: complete for build start*
+_Closure amendments and build baseline · Amends specification v1.0 · 26 October 2026 · Status: complete for build start_
 
 ## 1. Closure statement
 
@@ -8,34 +8,34 @@ This document closes specification v1.0. Together they form baseline v1.1. Where
 
 **Scope is unchanged and nothing is deferred.** Every module in v1.0 Phases 1–5, plus the public developer API (§4) and NRS e-invoicing (§3), is in scope for a six-month delivery window with 15 developers (§12).
 
-**What “complete” means here.** The spec is complete when (a) every requirement needed to start building has a decision, (b) every decision has acceptance criteria, and (c) anything that depends on a third party or a professional sign-off is a named gate with an owner and a date (§12.3), not an open question. “Complete” does not mean that external facts are verified: tax treatment, NRS procedures, vendor SDKs and retention periods carry gates and are marked *to confirm*.
+**What “complete” means here.** The spec is complete when (a) every requirement needed to start building has a decision, (b) every decision has acceptance criteria, and (c) anything that depends on a third party or a professional sign-off is a named gate with an owner and a date (§12.3), not an open question. “Complete” does not mean that external facts are verified: tax treatment, NRS procedures, vendor SDKs and retention periods carry gates and are marked _to confirm_.
 
-**Provenance legend.** *Owner* = decided by the product owner during review. *Default* = proposed by the spec author where no answer was given; changeable only by ADR.
+**Provenance legend.** _Owner_ = decided by the product owner during review. _Default_ = proposed by the spec author where no answer was given; changeable only by ADR.
 
 ## 2. Decision register — all 20 open decisions closed
 
-| ID | Resolution | Source |
-| --- | --- | --- |
-| OD-01 | A tenant is the contracting and billing legal entity. A group with several properties is one tenant with many properties. Separate legal entities under one brand are separate tenants, optionally linked by a portfolio for roll-up reports with explicit consent. | Default |
-| OD-02 | Each hotel is its own merchant of record. Paystack and Flutterwave are both supported and each hotel chooses its default. SaaS billing uses a separate platform-owned connection. No marketplace settlement and no platform custody of guest funds (§7). | Owner |
-| OD-03 | Replaced by §3 (Nigeria Tax Act 2025, Nigeria Tax Administration Act 2025, NRS e-invoicing). Tax adviser sign-off is gate G-1. | Owner + spec |
-| OD-04 | WatermelonDB is retained as a fixed constraint. Supported browsers: latest two major versions of Chrome and Edge, and Safari on the current and previous iOS major. Offline budget 50 MB per device plus a 20 MB encrypted ID-image queue. Initial values, tuned after the Month 1 proof of concept (§6.5). | Owner + default |
-| OD-05 | Any MikroTik is accepted if it passes the NAS Compatibility Test (§8.1). Supported RouterOS: 7 stable and 6.49 long-term. Mode: HotSpot with RADIUS (PAP/CHAP); MAC authentication optional. | Owner + default |
-| OD-06 | The hotel edge node is in scope as a managed add-on. Reference hardware and support split are in §8.2. | Default |
-| OD-07 | Device limit means simultaneous active sessions per voucher. A registered-device (MAC) cap is optional and off by default because of MAC randomization. | Default |
-| OD-08 | Quota types: per stay (default), per purchase, and daily (resets at property-local midnight). No rolling windows. Counters come from cumulative accounting including gigaword counters; displayed values round down to the MB. | Default |
-| OD-09 | OTA connectivity is partner-first through an accredited channel-manager partner chosen under gate G-4. Direct Booking.com connection is not available while new-provider onboarding is paused. Manual import is the fallback. | Default |
-| OD-10 | Five lock families are in scope (§9) with a qualification gate per family and a manual-record mode for anything not yet certified. | Owner |
-| OD-11 | Walk-in check-in with a provisional record is allowed offline, with the safeguards in §6. | Owner |
-| OD-12 | Trial 30 days. Past due 7 days. Grace 14 days. Restricted state blocks new reservations and premium modules but always allows checkout, folio access, exports, and never revokes keys or Wi-Fi for in-house guests. Cancelled tenants get a 90-day export window. All values configurable by agreement. | Default |
-| OD-13 | The v1.0 §4.2 catalog is the launch catalog, subject to pilot feedback. Hotels set their own room and rate prices; the platform bills only its own subscription, module and metered fees. Quarterly price review for USD-linked costs (hosting, SMS, WhatsApp). | Owner + default |
+| ID    | Resolution                                                                                                                                                                                                                                                                                                        | Source          |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| OD-01 | A tenant is the contracting and billing legal entity. A group with several properties is one tenant with many properties. Separate legal entities under one brand are separate tenants, optionally linked by a portfolio for roll-up reports with explicit consent.                                               | Default         |
+| OD-02 | Each hotel is its own merchant of record. Paystack and Flutterwave are both supported and each hotel chooses its default. SaaS billing uses a separate platform-owned connection. No marketplace settlement and no platform custody of guest funds (§7).                                                          | Owner           |
+| OD-03 | Replaced by §3 (Nigeria Tax Act 2025, Nigeria Tax Administration Act 2025, NRS e-invoicing). Tax adviser sign-off is gate G-1.                                                                                                                                                                                    | Owner + spec    |
+| OD-04 | WatermelonDB is retained as a fixed constraint. Supported browsers: latest two major versions of Chrome and Edge, and Safari on the current and previous iOS major. Offline budget 50 MB per device plus a 20 MB encrypted ID-image queue. Initial values, tuned after the Month 1 proof of concept (§6.5).       | Owner + default |
+| OD-05 | Any MikroTik is accepted if it passes the NAS Compatibility Test (§8.1). Supported RouterOS: 7 stable and 6.49 long-term. Mode: HotSpot with RADIUS (PAP/CHAP); MAC authentication optional.                                                                                                                      | Owner + default |
+| OD-06 | The hotel edge node is in scope as a managed add-on. Reference hardware and support split are in §8.2.                                                                                                                                                                                                            | Default         |
+| OD-07 | Device limit means simultaneous active sessions per voucher. A registered-device (MAC) cap is optional and off by default because of MAC randomization.                                                                                                                                                           | Default         |
+| OD-08 | Quota types: per stay (default), per purchase, and daily (resets at property-local midnight). No rolling windows. Counters come from cumulative accounting including gigaword counters; displayed values round down to the MB.                                                                                    | Default         |
+| OD-09 | OTA connectivity is partner-first through an accredited channel-manager partner chosen under gate G-4. Direct Booking.com connection is not available while new-provider onboarding is paused. Manual import is the fallback.                                                                                     | Default         |
+| OD-10 | Five lock families are in scope (§9) with a qualification gate per family and a manual-record mode for anything not yet certified.                                                                                                                                                                                | Owner           |
+| OD-11 | Walk-in check-in with a provisional record is allowed offline, with the safeguards in §6.                                                                                                                                                                                                                         | Owner           |
+| OD-12 | Trial 30 days. Past due 7 days. Grace 14 days. Restricted state blocks new reservations and premium modules but always allows checkout, folio access, exports, and never revokes keys or Wi-Fi for in-house guests. Cancelled tenants get a 90-day export window. All values configurable by agreement.           | Default         |
+| OD-13 | The v1.0 §4.2 catalog is the launch catalog, subject to pilot feedback. Hotels set their own room and rate prices; the platform bills only its own subscription, module and metered fees. Quarterly price review for USD-linked costs (hosting, SMS, WhatsApp).                                                   | Owner + default |
 | OD-14 | Retention periods are set by counsel (gate G-5); engineering delivers per-tenant, per-data-class retention settings with purge jobs. No data-residency mandate: hosting region is chosen for latency to Nigeria and cost. NDPA cross-border transfer basis and a subprocessor register are maintained regardless. | Owner + default |
-| OD-15 | Default chart-of-accounts template for Nigerian hospitality, hotel-editable. Room revenue is recognized per occupied night at night audit. Deposits are liabilities until the stay. Rounding rule in §3.2. CSV export first; accounting connectors after per-vendor verification (v1.0 §11.6). | Default |
-| OD-16 | One Vue monorepo with three entry points (staff PWA, guest and booking, super-admin), built and deployed independently, sharing one generated typed API client. | Default |
-| OD-17 | PostgreSQL read models first. Move to a warehouse when any trigger is hit: p95 report latency above 5 s on an 8-week window after indexing and materialization; a reporting table above 50 million rows; or a cross-tenant analytics requirement. | Default |
-| OD-18 | Support tiers: business hours (Mon–Sat, 08:00–18:00 WAT) for base plans; extended hours for mid plans; 24/7 Sev-1 on-call for the top plan and managed edge. First-response targets: Sev-1 1 h, Sev-2 4 h, Sev-3 one business day. Commercial team to ratify. | Default |
-| OD-19 | CSV import kit for rooms, rates, guests, future reservations and open folio balances. No historical ledger import by default. Legacy Wi-Fi moves through RADIUS shadow migration (v1.0 §10.9). Cutover at a night-audit boundary after a 7-day parallel run. | Default |
-| OD-20 | Edge protocol is versioned. The cloud supports the current and two previous edge-agent minor versions and refuses unknown future versions with a clear error. Rollout rings: canary properties, then 10%, then all, inside tenant maintenance windows. Version matrix runs in CI contract tests. | Default |
+| OD-15 | Default chart-of-accounts template for Nigerian hospitality, hotel-editable. Room revenue is recognized per occupied night at night audit. Deposits are liabilities until the stay. Rounding rule in §3.2. CSV export first; accounting connectors after per-vendor verification (v1.0 §11.6).                    | Default         |
+| OD-16 | One Vue monorepo with three entry points (staff PWA, guest and booking, super-admin), built and deployed independently, sharing one generated typed API client.                                                                                                                                                   | Default         |
+| OD-17 | PostgreSQL read models first. Move to a warehouse when any trigger is hit: p95 report latency above 5 s on an 8-week window after indexing and materialization; a reporting table above 50 million rows; or a cross-tenant analytics requirement.                                                                 | Default         |
+| OD-18 | Support tiers: business hours (Mon–Sat, 08:00–18:00 WAT) for base plans; extended hours for mid plans; 24/7 Sev-1 on-call for the top plan and managed edge. First-response targets: Sev-1 1 h, Sev-2 4 h, Sev-3 one business day. Commercial team to ratify.                                                     | Default         |
+| OD-19 | CSV import kit for rooms, rates, guests, future reservations and open folio balances. No historical ledger import by default. Legacy Wi-Fi moves through RADIUS shadow migration (v1.0 §10.9). Cutover at a night-audit boundary after a 7-day parallel run.                                                      | Default         |
+| OD-20 | Edge protocol is versioned. The cloud supports the current and two previous edge-agent minor versions and refuses unknown future versions with a clear error. Rollout rings: canary properties, then 10%, then all, inside tenant maintenance windows. Version matrix runs in CI contract tests.                  | Default         |
 
 ## 3. Tax and e-invoicing (replaces v1.0 §14.3)
 
@@ -45,30 +45,30 @@ Nigeria’s VAT rules changed on 1 January 2026. The VAT Act Cap V1 (2004) regim
 
 ### 3.2 Engine rules
 
-| ID | Rule |
-| --- | --- |
-| TR-1 | Output VAT is charged at the standard rate (currently 7.5%) on lodging, conferencing, food and beverage and other taxable supplies. The rate lives in the rule table. |
+| ID   | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TR-1 | Output VAT is charged at the standard rate (currently 7.5%) on lodging, conferencing, food and beverage and other taxable supplies. The rate lives in the rule table.                                                                                                                                                                                                                                                                                                 |
 | TR-2 | Each tenant has a VAT status: registered, exempt small business, or opted-in. Small-business status needs a turnover test and a fixed-assets test, and excludes professional-service providers. Thresholds are configuration (commonly reported as ₦100m turnover and ₦250m fixed assets, with some sources citing ₦50m). Status changes are effective-dated and store an evidence snapshot. Exempt tenants issue invoices without VAT and produce no VAT workpapers. |
-| TR-3 | Input VAT is recorded on supplier invoices for goods, services and fixed assets used for taxable supplies. Mixed-use costs carry an apportionment ratio. Credits apply only to supplies from 1 January 2026, are claimable within five years, and where e-invoicing applies require a validated supplier invoice (to confirm under G-1). |
-| TR-4 | State or local hospitality levies (for example Lagos’s 5% consumption tax) are optional property-level rules, off by default. The base is the bill excluding VAT, shown as a separate invoice line with its own ledger account and remittance report. Enabling one requires recorded adviser approval and a legal-basis note, because courts have held the federal VAT regime displaces such levies while some states continue to collect them. |
-| TR-5 | Service charge is a per-property setting, default taxable (inside the VAT base), shown as its own line, until the adviser rules otherwise. |
-| TR-6 | Rounding: tax is computed per invoice line, rounded half-up to the kobo; invoice totals are the sum of rounded lines. Fixtures are mandatory. |
-| TR-7 | Credit and debit notes reference the original invoice. Posted invoices are never edited. |
-| TR-8 | The engine produces a monthly VAT workpaper per property (output, input, net) and a data export for return preparation. It does not file returns. The due date is configuration (default 21st of the following month, to confirm). |
-| TR-9 | Penalty amounts and interest are not encoded. |
+| TR-3 | Input VAT is recorded on supplier invoices for goods, services and fixed assets used for taxable supplies. Mixed-use costs carry an apportionment ratio. Credits apply only to supplies from 1 January 2026, are claimable within five years, and where e-invoicing applies require a validated supplier invoice (to confirm under G-1).                                                                                                                              |
+| TR-4 | State or local hospitality levies (for example Lagos’s 5% consumption tax) are optional property-level rules, off by default. The base is the bill excluding VAT, shown as a separate invoice line with its own ledger account and remittance report. Enabling one requires recorded adviser approval and a legal-basis note, because courts have held the federal VAT regime displaces such levies while some states continue to collect them.                       |
+| TR-5 | Service charge is a per-property setting, default taxable (inside the VAT base), shown as its own line, until the adviser rules otherwise.                                                                                                                                                                                                                                                                                                                            |
+| TR-6 | Rounding: tax is computed per invoice line, rounded half-up to the kobo; invoice totals are the sum of rounded lines. Fixtures are mandatory.                                                                                                                                                                                                                                                                                                                         |
+| TR-7 | Credit and debit notes reference the original invoice. Posted invoices are never edited.                                                                                                                                                                                                                                                                                                                                                                              |
+| TR-8 | The engine produces a monthly VAT workpaper per property (output, input, net) and a data export for return preparation. It does not file returns. The due date is configuration (default 21st of the following month, to confirm).                                                                                                                                                                                                                                    |
+| TR-9 | Penalty amounts and interest are not encoded.                                                                                                                                                                                                                                                                                                                                                                                                                         |
 
 ### 3.3 E-invoicing through the NRS Merchant Buyer Solution (MBS)
 
-| ID | Requirement |
-| --- | --- |
+| ID   | Requirement                                                                                                                                                                                                                                                                                                                                                                                             |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | EI-1 | Define an `EInvoiceProvider` adapter: `capabilities()`, `submit(invoice, idempotencyKey)`, `status(reference)`, `issueCreditNote()`, `reconcile(since)`. NRS requires transmission through accredited System Integrators or Access Point Providers, so launch with one accredited partner. The platform does not seek its own accreditation in this window; the adapter keeps the provider replaceable. |
-| EI-2 | States: \`draft → ready → submitted → cleared |
-| EI-3 | Store the invoice reference number, digital stamp or QR data, provider response hash and clear timestamps. These records are immutable. |
-| EI-4 | Corporate bookings capture buyer name, address and TIN with format validation. An invalid TIN blocks B2B invoice issuance. |
-| EI-5 | Fiscal invoices are server-only. Offline checkout prints a provisional folio statement marked “Not a tax invoice”; the fiscal invoice is generated on sync. |
-| EI-6 | On provider outage: queue with exponential retry, alert at a defined age, hotels keep operating, and held B2B invoices escalate to the front-office manager. |
-| EI-7 | Provider diligence (gate G-2): proof of accreditation in the NRS directory, an NDPA data processing agreement, per-invoice pricing, SLA, sandbox, outage behavior and exit or export terms. |
-| EI-8 | Timeline: provider sandbox integrated by Month 4 and pilot-ready by Month 6. This matches NRS’s published schedule for taxpayers under ₦1bn (engagement January 2027, pilot April 2027, go-live July 2027, enforcement January 2028), to be rechecked against NRS notices. Hotels above ₦1bn are flagged for earlier activation. |
+| EI-2 | States: \`draft → ready → submitted → cleared                                                                                                                                                                                                                                                                                                                                                           |
+| EI-3 | Store the invoice reference number, digital stamp or QR data, provider response hash and clear timestamps. These records are immutable.                                                                                                                                                                                                                                                                 |
+| EI-4 | Corporate bookings capture buyer name, address and TIN with format validation. An invalid TIN blocks B2B invoice issuance.                                                                                                                                                                                                                                                                              |
+| EI-5 | Fiscal invoices are server-only. Offline checkout prints a provisional folio statement marked “Not a tax invoice”; the fiscal invoice is generated on sync.                                                                                                                                                                                                                                             |
+| EI-6 | On provider outage: queue with exponential retry, alert at a defined age, hotels keep operating, and held B2B invoices escalate to the front-office manager.                                                                                                                                                                                                                                            |
+| EI-7 | Provider diligence (gate G-2): proof of accreditation in the NRS directory, an NDPA data processing agreement, per-invoice pricing, SLA, sandbox, outage behavior and exit or export terms.                                                                                                                                                                                                             |
+| EI-8 | Timeline: provider sandbox integrated by Month 4 and pilot-ready by Month 6. This matches NRS’s published schedule for taxpayers under ₦1bn (engagement January 2027, pilot April 2027, go-live July 2027, enforcement January 2028), to be rechecked against NRS notices. Hotels above ₦1bn are flagged for earlier activation.                                                                        |
 
 ### 3.4 The platform’s own invoices
 
@@ -89,14 +89,14 @@ Hotels build their own booking frontends against this platform’s backend, so a
 
 Flow: quote → hold → payment → confirm.
 
-| Endpoint | Purpose |
-| --- | --- |
-| `GET /properties/{id}`, `GET /room-types` | Property and room content |
-| `GET /availability`, `POST /quotes` | Availability and priced quotes with full price and tax breakdown |
-| `POST /holds` | Temporary inventory hold |
-| `POST /payments/intents` | Hosted gateway checkout using the hotel’s connection (§7) |
-| `POST /reservations` | Confirm after verified payment or per hotel policy |
-| `GET /reservations/{ref}`, `POST /reservations/{ref}/cancel` | Token-authorised lookup and policy-checked cancellation |
+| Endpoint                                                     | Purpose                                                          |
+| ------------------------------------------------------------ | ---------------------------------------------------------------- |
+| `GET /properties/{id}`, `GET /room-types`                    | Property and room content                                        |
+| `GET /availability`, `POST /quotes`                          | Availability and priced quotes with full price and tax breakdown |
+| `POST /holds`                                                | Temporary inventory hold                                         |
+| `POST /payments/intents`                                     | Hosted gateway checkout using the hotel’s connection (§7)        |
+| `POST /reservations`                                         | Confirm after verified payment or per hotel policy               |
+| `GET /reservations/{ref}`, `POST /reservations/{ref}/cancel` | Token-authorised lookup and policy-checked cancellation          |
 
 Rules:
 
@@ -147,13 +147,13 @@ Row-level security is mandatory from day one on every tenant-owned table. The ap
 
 ### 6.1 Allowed offline
 
-| Action | Condition |
-| --- | --- |
-| Provisional walk-in check-in | Arrival today, into a room the device cache shows vacant and clean |
-| Provisional check-out | Prints a non-fiscal folio statement |
-| Pending charges | Recorded as pending, never posted |
-| Cash receipts | Recorded as provisional with an offline receipt number |
-| Room status, housekeeping, maintenance, guest notes | Normal offline task rules |
+| Action                                              | Condition                                                          |
+| --------------------------------------------------- | ------------------------------------------------------------------ |
+| Provisional walk-in check-in                        | Arrival today, into a room the device cache shows vacant and clean |
+| Provisional check-out                               | Prints a non-fiscal folio statement                                |
+| Pending charges                                     | Recorded as pending, never posted                                  |
+| Cash receipts                                       | Recorded as provisional with an offline receipt number             |
+| Room status, housekeeping, maintenance, guest notes | Normal offline task rules                                          |
 
 ### 6.2 Never offline
 
@@ -199,12 +199,12 @@ An automated suite runs against any MikroTik before activation: Access-Request a
 
 ## 9. Door locks (ADR-015)
 
-| Family | Integration path |
-| --- | --- |
-| TTLock / TTHotel Systems | Cloud API adapter |
-| Douwin | Local encoder bridge |
-| Datacomm Express / ProUSB / Lord | Local encoder bridge |
-| ZKTeco | SDK or network adapter |
+| Family                                           | Integration path                               |
+| ------------------------------------------------ | ---------------------------------------------- |
+| TTLock / TTHotel Systems                         | Cloud API adapter                              |
+| Douwin                                           | Local encoder bridge                           |
+| Datacomm Express / ProUSB / Lord                 | Local encoder bridge                           |
+| ZKTeco                                           | SDK or network adapter                         |
 | Hyphen Solutions (Alpha, Golden Edge, HS series) | Local encoder bridge, qualified model by model |
 
 All five families are in scope. A family ships when its qualification passes: written SDK or protocol documentation and licensing, a demo unit tested end to end, documented revocation and offline behavior, and the card technology identified. Delivery order is TTLock, Douwin, Datacomm, ZKTeco, Hyphen, each behind its own entitlement (`locks.provider.<name>`). Any model not yet certified at a hotel runs in **manual-record mode**: staff encode cards in the vendor’s software and the platform records stay, room, validity window and operator, labelled “recorded by staff, not hardware-verified”. Master and emergency keys are never stored in the platform.
@@ -220,32 +220,32 @@ All five families are in scope. A family ships when its qualification passes: wr
 
 ## 11. Added acceptance criteria (extends v1.0 §17.2)
 
-| ID | Scenario | Acceptance criterion |
-| --- | --- | --- |
-| AC-033 | Pooled connection and queue worker serve tenants A then B | No tenant A rows visible to tenant B |
-| AC-034 | Overbook allowance with front-desk-only source | Front desk can exceed physical capacity within allowance; public API and OTA get a conflict at physical capacity |
-| AC-035 | Arrivals exceed physical rooms | Stay flagged for relocation; relocation record and compensation item created |
-| AC-036 | Room move at 01:30 across business-date rollover | One charge per stay-night, on the room at rollover |
-| AC-037 | Split folio, two same-type lines | No uniqueness collision; no duplicate posting on retry |
-| AC-038 | Two offline devices assign the same room | Second becomes `conflict`; no double occupancy confirmed |
-| AC-039 | Provisional check-in then checkout offline | Never shown as paid, verified or fiscal; statement says “Not a tax invoice” |
-| AC-040 | Offline manager override token reused or expired | Rejected |
-| AC-041 | Logout, tenant switch or remote revoke | Local data purged; unsynced work reported |
-| AC-042 | Feature de-entitled while command queued offline | Rejected on sync with visible reason |
-| AC-043 | Valid webhook signature for connection A with merchant reference of connection B | Rejected and alerted |
-| AC-044 | E-invoice provider outage | B2B invoices held, B2C reporting retried, no duplicate reference |
-| AC-045 | Credit note issued | References original; original unchanged |
-| AC-046 | Mixed taxable and exempt cost | Input VAT apportioned by ratio |
-| AC-047 | Tenant VAT status changed with effective date | Earlier invoices unchanged |
-| AC-048 | Hold-exhaustion attack on public API | Per-key, IP and session caps hold; legitimate bookings still succeed |
-| AC-049 | Publishable key used from non-allowlisted origin | CORS denied |
-| AC-050 | Webhook replay with stale timestamp; secret rotation | Stale rejected; both secrets valid during overlap |
-| AC-051 | Webhook URL resolving to private address | Rejected, including after DNS re-resolution |
-| AC-052 | Lock in manual-record mode | Never labelled hardware-verified |
-| AC-053 | MikroTik without working CoA | Classified Compatible; re-authentication fallback works |
-| AC-054 | OTA reservation without phone number | No SMS attempted; platform messaging used |
-| AC-055 | Edge agent two versions behind, then three | Accepted, then refused with clear error |
-| AC-056 | Subscription restricted with guests in house | Checkout, folio access, keys and Wi-Fi continue |
+| ID     | Scenario                                                                         | Acceptance criterion                                                                                             |
+| ------ | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| AC-033 | Pooled connection and queue worker serve tenants A then B                        | No tenant A rows visible to tenant B                                                                             |
+| AC-034 | Overbook allowance with front-desk-only source                                   | Front desk can exceed physical capacity within allowance; public API and OTA get a conflict at physical capacity |
+| AC-035 | Arrivals exceed physical rooms                                                   | Stay flagged for relocation; relocation record and compensation item created                                     |
+| AC-036 | Room move at 01:30 across business-date rollover                                 | One charge per stay-night, on the room at rollover                                                               |
+| AC-037 | Split folio, two same-type lines                                                 | No uniqueness collision; no duplicate posting on retry                                                           |
+| AC-038 | Two offline devices assign the same room                                         | Second becomes `conflict`; no double occupancy confirmed                                                         |
+| AC-039 | Provisional check-in then checkout offline                                       | Never shown as paid, verified or fiscal; statement says “Not a tax invoice”                                      |
+| AC-040 | Offline manager override token reused or expired                                 | Rejected                                                                                                         |
+| AC-041 | Logout, tenant switch or remote revoke                                           | Local data purged; unsynced work reported                                                                        |
+| AC-042 | Feature de-entitled while command queued offline                                 | Rejected on sync with visible reason                                                                             |
+| AC-043 | Valid webhook signature for connection A with merchant reference of connection B | Rejected and alerted                                                                                             |
+| AC-044 | E-invoice provider outage                                                        | B2B invoices held, B2C reporting retried, no duplicate reference                                                 |
+| AC-045 | Credit note issued                                                               | References original; original unchanged                                                                          |
+| AC-046 | Mixed taxable and exempt cost                                                    | Input VAT apportioned by ratio                                                                                   |
+| AC-047 | Tenant VAT status changed with effective date                                    | Earlier invoices unchanged                                                                                       |
+| AC-048 | Hold-exhaustion attack on public API                                             | Per-key, IP and session caps hold; legitimate bookings still succeed                                             |
+| AC-049 | Publishable key used from non-allowlisted origin                                 | CORS denied                                                                                                      |
+| AC-050 | Webhook replay with stale timestamp; secret rotation                             | Stale rejected; both secrets valid during overlap                                                                |
+| AC-051 | Webhook URL resolving to private address                                         | Rejected, including after DNS re-resolution                                                                      |
+| AC-052 | Lock in manual-record mode                                                       | Never labelled hardware-verified                                                                                 |
+| AC-053 | MikroTik without working CoA                                                     | Classified Compatible; re-authentication fallback works                                                          |
+| AC-054 | OTA reservation without phone number                                             | No SMS attempted; platform messaging used                                                                        |
+| AC-055 | Edge agent two versions behind, then three                                       | Accepted, then refused with clear error                                                                          |
+| AC-056 | Subscription restricted with guests in house                                     | Checkout, folio access, keys and Wi-Fi continue                                                                  |
 
 ## 12. Delivery plan: all scope in six months
 
@@ -253,43 +253,43 @@ Assumption: start 2 November 2026; Month 1 is November 2026 and Month 6 is April
 
 ### 12.1 Streams
 
-| Stream | Devs M1–M3 | Devs M4–M6 | Scope |
-| --- | --- | --- | --- |
-| S1 Core PMS and finance | 4 | 3 | Inventory, reservations, stays, folios, ledger, night audit, tax engine, reporting |
-| S2 Platform and API | 3 | 2 | Tenancy and RLS, IAM and MFA, entitlements, SaaS billing, public developer API |
-| S3 Front office and PWA | 3 | 3 | Staff app, offline sync, housekeeping, maintenance, operations, guest portal |
-| S4 Network and edge | 2 | 2 | RADIUS, edge agent, CoA, compatibility suite, shadow migration |
-| S5 Integrations | 2 | 2 | Gateways, e-invoicing, messaging, OTA partner, locks, accounting export |
-| S6 Revenue modules | 1 | 3 | POS, stock, events, CRM and loyalty, corporate credit, SSO, analytics |
+| Stream                  | Devs M1–M3 | Devs M4–M6 | Scope                                                                              |
+| ----------------------- | ---------- | ---------- | ---------------------------------------------------------------------------------- |
+| S1 Core PMS and finance | 4          | 3          | Inventory, reservations, stays, folios, ledger, night audit, tax engine, reporting |
+| S2 Platform and API     | 3          | 2          | Tenancy and RLS, IAM and MFA, entitlements, SaaS billing, public developer API     |
+| S3 Front office and PWA | 3          | 3          | Staff app, offline sync, housekeeping, maintenance, operations, guest portal       |
+| S4 Network and edge     | 2          | 2          | RADIUS, edge agent, CoA, compatibility suite, shadow migration                     |
+| S5 Integrations         | 2          | 2          | Gateways, e-invoicing, messaging, OTA partner, locks, accounting export            |
+| S6 Revenue modules      | 1          | 3          | POS, stock, events, CRM and loyalty, corporate credit, SSO, analytics              |
 
 The 15 developers exclude QA automation, DevOps and SRE, UX, a product owner, the tax adviser and the security tester. Those roles are required in addition.
 
 ### 12.2 Timeline
 
-| Month | Milestones |
-| --- | --- |
-| M1 Nov | Spikes and ADRs; tenancy and RLS; entitlement skeleton; inventory model; CI; MikroTik lab; vendor SDK requests; e-invoice partner and OTA partner selection; tax adviser engaged |
-| M2 Dec | Reservations, stays, folio ledger, tax engine v1, both gateways in sandbox, staff portal shell, public API design freeze, cloud RADIUS authentication |
-| M3 Jan | Night audit, payment reconciliation, check-in and checkout, housekeeping, offline sync platform, public API alpha, Wi-Fi vouchers and accounting. **Gate: core flow end to end in staging** |
+| Month  | Milestones                                                                                                                                                                                                      |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M1 Nov | Spikes and ADRs; tenancy and RLS; entitlement skeleton; inventory model; CI; MikroTik lab; vendor SDK requests; e-invoice partner and OTA partner selection; tax adviser engaged                                |
+| M2 Dec | Reservations, stays, folio ledger, tax engine v1, both gateways in sandbox, staff portal shell, public API design freeze, cloud RADIUS authentication                                                           |
+| M3 Jan | Night audit, payment reconciliation, check-in and checkout, housekeeping, offline sync platform, public API alpha, Wi-Fi vouchers and accounting. **Gate: core flow end to end in staging**                     |
 | M4 Feb | Offline provisional check-in, SaaS billing and dunning, public API beta with sandbox and docs, CoA and edge alpha, TTLock and Douwin adapters, messaging, e-invoice sandbox integrated, POS and stock under way |
-| M5 Mar | Edge release candidate, remaining lock adapters, OTA partner sync, events, CRM, accounting export, multi-property reporting, SSO, security review, load tests |
-| M6 Apr | Hardening, penetration test, restore drill, pilot journeys A–D, pilot go-live, NRS pilot readiness, scope freeze |
+| M5 Mar | Edge release candidate, remaining lock adapters, OTA partner sync, events, CRM, accounting export, multi-property reporting, SSO, security review, load tests                                                   |
+| M6 Apr | Hardening, penetration test, restore drill, pilot journeys A–D, pilot go-live, NRS pilot readiness, scope freeze                                                                                                |
 
 Release rule: every module ships behind its entitlement and is switched on for a hotel only when its gate passes. The v1.0 §17.4 release-blocking defects apply to every module.
 
 ### 12.3 External gates
 
-| ID | Gate | Owner | Needed by |
-| --- | --- | --- | --- |
-| G-1 | Tax adviser sign-off on §3 rules and the platform company’s own VAT status | Finance lead | End of M2 |
-| G-2 | E-invoice partner contract, accreditation proof and sandbox | Product owner | End of M2 |
-| G-3 | Written SDK or protocol documentation and demo unit for each lock family; per-family go or no-go | Hardware lead | Requested M1; decided M3 |
-| G-4 | OTA channel partner selected and contracted | Partnerships | End of M2 |
-| G-5 | NDPA retention schedule, data processing agreements, subprocessor register, and any Wi-Fi traffic-data retention duties | Legal | End of M2 |
-| G-6 | Gateway merchant onboarding validated with pilot hotels | Payments lead | End of M2 |
-| G-7 | Pilot hotels signed, with turnover band and installed network and lock hardware recorded | Product owner | End of M1 |
-| G-8 | External penetration tester booked | Security lead | Booked M4; tested M5–M6 |
-| G-9 | Edge hardware and UPS procured | Network lead | End of M3 |
+| ID  | Gate                                                                                                                    | Owner         | Needed by                |
+| --- | ----------------------------------------------------------------------------------------------------------------------- | ------------- | ------------------------ |
+| G-1 | Tax adviser sign-off on §3 rules and the platform company’s own VAT status                                              | Finance lead  | End of M2                |
+| G-2 | E-invoice partner contract, accreditation proof and sandbox                                                             | Product owner | End of M2                |
+| G-3 | Written SDK or protocol documentation and demo unit for each lock family; per-family go or no-go                        | Hardware lead | Requested M1; decided M3 |
+| G-4 | OTA channel partner selected and contracted                                                                             | Partnerships  | End of M2                |
+| G-5 | NDPA retention schedule, data processing agreements, subprocessor register, and any Wi-Fi traffic-data retention duties | Legal         | End of M2                |
+| G-6 | Gateway merchant onboarding validated with pilot hotels                                                                 | Payments lead | End of M2                |
+| G-7 | Pilot hotels signed, with turnover band and installed network and lock hardware recorded                                | Product owner | End of M1                |
+| G-8 | External penetration tester booked                                                                                      | Security lead | Booked M4; tested M5–M6  |
+| G-9 | Edge hardware and UPS procured                                                                                          | Network lead  | End of M3                |
 
 ### 12.4 Early-warning triggers and slip order
 
@@ -297,22 +297,22 @@ This schedule has no float. Triggers: the core gate not passed by end of Month 3
 
 ## 13. Changes to v1.0
 
-| v1.0 section | Change |
-| --- | --- |
-| §4.2 pricing | Unchanged; add the quarterly USD-cost review (OD-13) |
-| §9 offline | Extended by §6 |
-| §10.8 edge | Confirmed in scope; reference hardware in §8.2 |
-| §11.2 payments | Replaced by §7 |
-| §11.3 OTA, §11.5 messaging | Partner-first; no phone-number assumption |
-| §11.4 locks | Replaced by §9 |
-| §12 APIs | New §12.7 = this document’s §4 |
-| §13.4 availability | Allowance and one maintenance rule (§5) |
-| §14.3 tax | Replaced by §3 |
-| §15.2 compose | PostgreSQL 18, Valkey, pinned tags (§10) |
-| §17.2 acceptance | Add AC-033 to AC-056 |
-| §18 phases | Replaced by §12 |
-| §20 decisions | All OD-01 to OD-20 closed (§2); new ADR-009 to ADR-016 |
-| Final architecture recommendation | Unchanged |
+| v1.0 section                      | Change                                                 |
+| --------------------------------- | ------------------------------------------------------ |
+| §4.2 pricing                      | Unchanged; add the quarterly USD-cost review (OD-13)   |
+| §9 offline                        | Extended by §6                                         |
+| §10.8 edge                        | Confirmed in scope; reference hardware in §8.2         |
+| §11.2 payments                    | Replaced by §7                                         |
+| §11.3 OTA, §11.5 messaging        | Partner-first; no phone-number assumption              |
+| §11.4 locks                       | Replaced by §9                                         |
+| §12 APIs                          | New §12.7 = this document’s §4                         |
+| §13.4 availability                | Allowance and one maintenance rule (§5)                |
+| §14.3 tax                         | Replaced by §3                                         |
+| §15.2 compose                     | PostgreSQL 18, Valkey, pinned tags (§10)               |
+| §17.2 acceptance                  | Add AC-033 to AC-056                                   |
+| §18 phases                        | Replaced by §12                                        |
+| §20 decisions                     | All OD-01 to OD-20 closed (§2); new ADR-009 to ADR-016 |
+| Final architecture recommendation | Unchanged                                              |
 
 New ADRs: ADR-009 availability model; ADR-010 payment connections; ADR-011 e-invoice provider adapter; ADR-012 offline provisional check-in; ADR-013 public API surface; ADR-014 tenant isolation; ADR-015 lock vendor qualification; ADR-016 stack versions.
 
@@ -324,13 +324,13 @@ New ADRs: ADR-009 availability model; ADR-010 payment connections; ADR-011 e-inv
 
 **Completion statement.** Baseline v1.1 is complete for build start: all 20 open decisions are closed, every amendment has acceptance criteria, all scope is scheduled, and every external dependency is a named gate (G-1 to G-9). Gates control when a feature may be declared done, not when building starts.
 
-| Role | Name | Date | Signature |
-| --- | --- | --- | --- |
-| Product owner |  |  |  |
-| Tech lead and architect |  |  |  |
-| Finance and tax adviser |  |  |  |
-| Security lead |  |  |  |
-| Legal and privacy |  |  |  |
+| Role                    | Name | Date | Signature |
+| ----------------------- | ---- | ---- | --------- |
+| Product owner           |      |      |           |
+| Tech lead and architect |      |      |           |
+| Finance and tax adviser |      |      |           |
+| Security lead           |      |      |           |
+| Legal and privacy       |      |      |           |
 
 ## 15. Roles, features and module entitlements (extends v1.0 §2.2, §3 and §7.3)
 
@@ -350,65 +350,65 @@ This section lists every role, the features each role holds, and the paid module
 
 ### 15.2 Entitlement catalog
 
-Legend: **I** = included in the plan; **A** = paid add-on; **C** = by contract; **-** = needs a higher plan. Plan composition follows the illustrative tiers in v1.0 §4.2 and is a commercial decision to ratify. Keys marked *(new)* are added by v1.1.
+Legend: **I** = included in the plan; **A** = paid add-on; **C** = by contract; **-** = needs a higher plan. Plan composition follows the illustrative tiers in v1.0 §4.2 and is a commercial decision to ratify. Keys marked _(new)_ are added by v1.1.
 
 **Core and operations**
 
-| Key | Covers | Starter | Growth | Pro | Enterprise |
-| --- | --- | --- | --- | --- | --- |
-| `pms.reservations` | Rooms, rates, availability, reservations, check-in and check-out | I | I | I | I |
-| `pms.group_booking` | Room blocks, rooming lists | - | I | I | I |
-| `rates.promotions` | Promotions, seasonal and length-of-stay rules, blackout dates | - | I | I | I |
-| `finance.folios` | Folios, receipts, payments, ledger, night audit, tax engine | I | I | I | I |
-| `einvoice.mbs` *(new)* | NRS e-invoicing through the accredited partner | I | I | I | I |
-| `finance.advanced_reports` | Tax and revenue analytics, scheduled exports | - | - | I | I |
-| `finance.corporate_credit` *(new)* | Corporate credit ledger, statements, collections | - | - | I | I |
-| `finance.accounting_export` *(new)* | General ledger export and accounting connectors | - | - | I | I |
-| `corporate.contracts` *(new)* | Corporate accounts, negotiated rates, consolidated folios | - | - | I | I |
-| `operations.housekeeping_advanced` | Inspections, assignment rules, performance views (basic housekeeping needs no key) | - | I | I | I |
-| `operations.maintenance` *(new)* | Work orders, SLAs, assets, vendor costs | - | I | I | I |
-| `operations.utilities` *(new)* | Generator, diesel and meter tracking | - | I | I | I |
-| `operations.expenses` | Expense categories, approvals, attachments | - | I | I | I |
-| `offline.workflows` *(new)* | Offline task queue and provisional check-in (§6) | - | I | I | I |
-| `security.incidents` *(new)* | Incident log | - | I | I | I |
-| `reporting.portfolio` | Multi-property consolidated reporting | - | - | A | I |
-| `inventory.procurement` | Stock, purchase orders, receiving, wastage | - | - | I | I |
-| `iam.sso` *(new)* | Enterprise SSO and SCIM | - | - | - | C |
+| Key                                 | Covers                                                                             | Starter | Growth | Pro | Enterprise |
+| ----------------------------------- | ---------------------------------------------------------------------------------- | ------- | ------ | --- | ---------- |
+| `pms.reservations`                  | Rooms, rates, availability, reservations, check-in and check-out                   | I       | I      | I   | I          |
+| `pms.group_booking`                 | Room blocks, rooming lists                                                         | -       | I      | I   | I          |
+| `rates.promotions`                  | Promotions, seasonal and length-of-stay rules, blackout dates                      | -       | I      | I   | I          |
+| `finance.folios`                    | Folios, receipts, payments, ledger, night audit, tax engine                        | I       | I      | I   | I          |
+| `einvoice.mbs` _(new)_              | NRS e-invoicing through the accredited partner                                     | I       | I      | I   | I          |
+| `finance.advanced_reports`          | Tax and revenue analytics, scheduled exports                                       | -       | -      | I   | I          |
+| `finance.corporate_credit` _(new)_  | Corporate credit ledger, statements, collections                                   | -       | -      | I   | I          |
+| `finance.accounting_export` _(new)_ | General ledger export and accounting connectors                                    | -       | -      | I   | I          |
+| `corporate.contracts` _(new)_       | Corporate accounts, negotiated rates, consolidated folios                          | -       | -      | I   | I          |
+| `operations.housekeeping_advanced`  | Inspections, assignment rules, performance views (basic housekeeping needs no key) | -       | I      | I   | I          |
+| `operations.maintenance` _(new)_    | Work orders, SLAs, assets, vendor costs                                            | -       | I      | I   | I          |
+| `operations.utilities` _(new)_      | Generator, diesel and meter tracking                                               | -       | I      | I   | I          |
+| `operations.expenses`               | Expense categories, approvals, attachments                                         | -       | I      | I   | I          |
+| `offline.workflows` _(new)_         | Offline task queue and provisional check-in (§6)                                   | -       | I      | I   | I          |
+| `security.incidents` _(new)_        | Incident log                                                                       | -       | I      | I   | I          |
+| `reporting.portfolio`               | Multi-property consolidated reporting                                              | -       | -      | A   | I          |
+| `inventory.procurement`             | Stock, purchase orders, receiving, wastage                                         | -       | -      | I   | I          |
+| `iam.sso` _(new)_                   | Enterprise SSO and SCIM                                                            | -       | -      | -   | C          |
 
 **Add-on modules**
 
-| Key | Covers | Starter | Growth | Pro | Enterprise |
-| --- | --- | --- | --- | --- | --- |
-| `pos.sales` | Restaurant and bar sales, tenders, room charges | A | A | A | C |
-| `events.bookings` | Event spaces, quotes, deposits, event folios | A | A | A | C |
-| `channels.sync` | Channel inventory and reservation sync through the partner | A | A | A | C |
-| `channels.provider.booking_com` | Booking.com via the channel partner | A | A | A | C |
-| `locks.issue` | Credential issue, duplicate, extension, revocation request | A | A | A | C |
-| `locks.offline_encoder` | Local encoder bridge | A | A | A | C |
-| `locks.cloud_vendor` | Cloud lock adapters | A | A | A | C |
-| `locks.provider.<family>` *(new)* | One key per certified lock family: ttlock, douwin, datacomm, zkteco, hyphen (§9) | A | A | A | C |
-| `wifi.vouchers` | Voucher issue and management | A | A | A | C |
-| `wifi.radius` | Cloud RADIUS and accounting | A | A | A | C |
-| `wifi.coa` | Disconnect and policy change | A | A | A | C |
-| `wifi.analytics` | Usage and session analytics | A | A | A | C |
-| `wifi.tier_upsell` | Guests buy faster or longer Wi-Fi | A | A | A | C |
-| `wifi.local_edge` | Hotel edge node and outage survival, quoted separately | - | A | A | C |
-| `crm.loyalty` | Guest CRM, loyalty, targeted promotions | A | A | I | I |
-| `guest.portal` | Guest self-service and online check-in | - | A | I | I |
-| `api.public` *(new)* | Public developer API, keys, webhooks, sandbox | - | A | I | I |
+| Key                               | Covers                                                                           | Starter | Growth | Pro | Enterprise |
+| --------------------------------- | -------------------------------------------------------------------------------- | ------- | ------ | --- | ---------- |
+| `pos.sales`                       | Restaurant and bar sales, tenders, room charges                                  | A       | A      | A   | C          |
+| `events.bookings`                 | Event spaces, quotes, deposits, event folios                                     | A       | A      | A   | C          |
+| `channels.sync`                   | Channel inventory and reservation sync through the partner                       | A       | A      | A   | C          |
+| `channels.provider.booking_com`   | Booking.com via the channel partner                                              | A       | A      | A   | C          |
+| `locks.issue`                     | Credential issue, duplicate, extension, revocation request                       | A       | A      | A   | C          |
+| `locks.offline_encoder`           | Local encoder bridge                                                             | A       | A      | A   | C          |
+| `locks.cloud_vendor`              | Cloud lock adapters                                                              | A       | A      | A   | C          |
+| `locks.provider.<family>` _(new)_ | One key per certified lock family: ttlock, douwin, datacomm, zkteco, hyphen (§9) | A       | A      | A   | C          |
+| `wifi.vouchers`                   | Voucher issue and management                                                     | A       | A      | A   | C          |
+| `wifi.radius`                     | Cloud RADIUS and accounting                                                      | A       | A      | A   | C          |
+| `wifi.coa`                        | Disconnect and policy change                                                     | A       | A      | A   | C          |
+| `wifi.analytics`                  | Usage and session analytics                                                      | A       | A      | A   | C          |
+| `wifi.tier_upsell`                | Guests buy faster or longer Wi-Fi                                                | A       | A      | A   | C          |
+| `wifi.local_edge`                 | Hotel edge node and outage survival, quoted separately                           | -       | A      | A   | C          |
+| `crm.loyalty`                     | Guest CRM, loyalty, targeted promotions                                          | A       | A      | I   | I          |
+| `guest.portal`                    | Guest self-service and online check-in                                           | -       | A      | I   | I          |
+| `api.public` _(new)_              | Public developer API, keys, webhooks, sandbox                                    | -       | A      | I   | I          |
 
 **Limits** (values live in `plan_versions`, never in code)
 
-| Key | Scope and rule |
-| --- | --- |
-| `limits.rooms.max` | Tenant. Illustrative guideline: 15, 50 and 100 rooms for Starter, Growth and Pro. Soft limit per §15.1 rule 9 |
-| `limits.properties.max` | Tenant. One property on Starter to Pro; negotiated on Enterprise |
-| `limits.wifi.nas.max` | Registered NAS devices per property |
-| `limits.wifi.concurrent_sessions.max` | Simultaneous active sessions per property |
-| `limits.channels.connections.max` | Channel connections per property |
-| `limits.api.daily_calls` | Public API calls per day per tenant |
-| `limits.api.keys.max` *(new)* | Active API keys per property |
-| `limits.webhooks.endpoints.max` *(new)* | Webhook endpoints per property |
+| Key                                     | Scope and rule                                                                                                |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `limits.rooms.max`                      | Tenant. Illustrative guideline: 15, 50 and 100 rooms for Starter, Growth and Pro. Soft limit per §15.1 rule 9 |
+| `limits.properties.max`                 | Tenant. One property on Starter to Pro; negotiated on Enterprise                                              |
+| `limits.wifi.nas.max`                   | Registered NAS devices per property                                                                           |
+| `limits.wifi.concurrent_sessions.max`   | Simultaneous active sessions per property                                                                     |
+| `limits.channels.connections.max`       | Channel connections per property                                                                              |
+| `limits.api.daily_calls`                | Public API calls per day per tenant                                                                           |
+| `limits.api.keys.max` _(new)_           | Active API keys per property                                                                                  |
+| `limits.webhooks.endpoints.max` _(new)_ | Webhook endpoints per property                                                                                |
 
 **Metered usage** (idempotent `recordUsage` events): `usage.sms`, `usage.whatsapp`, `usage.einvoice.invoices`, `usage.api.calls`, and managed-edge support hours where sold.
 
@@ -578,33 +578,33 @@ Each role lists its scope, features, guardrails and the modules it needs. Permis
 
 ### 15.4 Acceptance criteria (AC-057 to AC-081)
 
-| ID | Scenario | Acceptance criterion |
-| --- | --- | --- |
-| AC-057 | Feature called without its entitlement | API returns 403 `entitlement_required` with the missing key; UI hides the control; a direct call still fails |
-| AC-058 | Module bought, user lacks the permission | Feature stays unavailable to that user |
-| AC-059 | User holds the permission, tenant lacks the module | Denied and logged |
-| AC-060 | Entitlement resolution order | Restricted tenant beats add-on; safety policy beats commercial override (matrix test) |
-| AC-061 | Add-on cancelled mid-period | Access ends at the effective date; data kept; export allowed |
-| AC-062 | Downgrade below current usage (rooms, NAS, API keys) | Warning and grace period; no data deleted; no booking or check-in blocked |
-| AC-063 | Role at property A acts on property B | Denied; tenant and property switching is authorised server-side |
-| AC-064 | Receptionist opens a guest ID | Masked by default; full view needs `guest.identity.read_full`; every view audited |
-| AC-065 | User approves own refund, rate override, expense or export | Blocked |
-| AC-066 | Refund above threshold | Needs manager approval; requester and approver recorded |
-| AC-067 | Housekeeper API responses | Contain no folio, ID or contact fields |
-| AC-068 | POS room charge without an active stay, then a retried valid charge | First rejected; retry never double-posts or double-decrements stock |
-| AC-069 | Cashier closes shift with a discrepancy | Needs manager approval |
-| AC-070 | Security role attempts to issue or revoke a key | Denied; lock events shown only where the provider exposes them |
-| AC-071 | Network technician access | No guest finance; NAS secrets never returned after save |
-| AC-072 | Support access | Needs case, tenant consent, scope and expiry; expires automatically; visible to the tenant owner |
-| AC-073 | Platform entitlement override | Needs reason, expiry and a second approver; appears in the tenant audit trail |
-| AC-074 | Guest portal with a wrong token or code | Reveals nothing; no booking enumeration |
-| AC-075 | Corporate client login | Sees only its own company’s bookings and statements |
-| AC-076 | Developer keys | Bound to one property; a publishable key cannot call secret endpoints |
-| AC-077 | Wi-Fi module absent or ended | Voucher actions hidden and return 403; in-house guests’ existing vouchers continue until expiry |
-| AC-078 | Guest opted out of messaging | No SMS or WhatsApp sent; usage events idempotent; cost visible |
-| AC-079 | Starter tenant issues e-invoices | Allowed; usage metered, never gated |
-| AC-080 | Custom role creation | Cannot exceed the creator’s permissions |
-| AC-081 | Permission or entitlement change | Effective within 60 seconds (cache invalidation); revoked tokens fail on the next request |
+| ID     | Scenario                                                            | Acceptance criterion                                                                                         |
+| ------ | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| AC-057 | Feature called without its entitlement                              | API returns 403 `entitlement_required` with the missing key; UI hides the control; a direct call still fails |
+| AC-058 | Module bought, user lacks the permission                            | Feature stays unavailable to that user                                                                       |
+| AC-059 | User holds the permission, tenant lacks the module                  | Denied and logged                                                                                            |
+| AC-060 | Entitlement resolution order                                        | Restricted tenant beats add-on; safety policy beats commercial override (matrix test)                        |
+| AC-061 | Add-on cancelled mid-period                                         | Access ends at the effective date; data kept; export allowed                                                 |
+| AC-062 | Downgrade below current usage (rooms, NAS, API keys)                | Warning and grace period; no data deleted; no booking or check-in blocked                                    |
+| AC-063 | Role at property A acts on property B                               | Denied; tenant and property switching is authorised server-side                                              |
+| AC-064 | Receptionist opens a guest ID                                       | Masked by default; full view needs `guest.identity.read_full`; every view audited                            |
+| AC-065 | User approves own refund, rate override, expense or export          | Blocked                                                                                                      |
+| AC-066 | Refund above threshold                                              | Needs manager approval; requester and approver recorded                                                      |
+| AC-067 | Housekeeper API responses                                           | Contain no folio, ID or contact fields                                                                       |
+| AC-068 | POS room charge without an active stay, then a retried valid charge | First rejected; retry never double-posts or double-decrements stock                                          |
+| AC-069 | Cashier closes shift with a discrepancy                             | Needs manager approval                                                                                       |
+| AC-070 | Security role attempts to issue or revoke a key                     | Denied; lock events shown only where the provider exposes them                                               |
+| AC-071 | Network technician access                                           | No guest finance; NAS secrets never returned after save                                                      |
+| AC-072 | Support access                                                      | Needs case, tenant consent, scope and expiry; expires automatically; visible to the tenant owner             |
+| AC-073 | Platform entitlement override                                       | Needs reason, expiry and a second approver; appears in the tenant audit trail                                |
+| AC-074 | Guest portal with a wrong token or code                             | Reveals nothing; no booking enumeration                                                                      |
+| AC-075 | Corporate client login                                              | Sees only its own company’s bookings and statements                                                          |
+| AC-076 | Developer keys                                                      | Bound to one property; a publishable key cannot call secret endpoints                                        |
+| AC-077 | Wi-Fi module absent or ended                                        | Voucher actions hidden and return 403; in-house guests’ existing vouchers continue until expiry              |
+| AC-078 | Guest opted out of messaging                                        | No SMS or WhatsApp sent; usage events idempotent; cost visible                                               |
+| AC-079 | Starter tenant issues e-invoices                                    | Allowed; usage metered, never gated                                                                          |
+| AC-080 | Custom role creation                                                | Cannot exceed the creator’s permissions                                                                      |
+| AC-081 | Permission or entitlement change                                    | Effective within 60 seconds (cache invalidation); revoked tokens fail on the next request                    |
 
 ### 15.5 Dependencies and open items
 

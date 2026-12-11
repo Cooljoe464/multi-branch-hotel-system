@@ -201,7 +201,9 @@ const statusColors: Record<
                                     v-if="app.status === 'scheduled'"
                                     size="sm"
                                     variant="outline"
-                                    :disabled="completeAppointmentForm.processing"
+                                    :disabled="
+                                        completeAppointmentForm.processing
+                                    "
                                     @click="completeAppointment(app.id)"
                                 >
                                     Complete

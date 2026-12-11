@@ -3,10 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\Addon;
+use App\Models\AddonPrice;
 use App\Models\ApprovalRequest;
 use App\Models\BillingInvoice;
+use App\Models\Branch;
 use App\Models\Plan;
 use App\Models\Subscription;
+use App\Models\SubscriptionItem;
 use App\Models\Tenant;
 use App\Services\EntitlementService;
 use App\Services\Platform\PlatformAuditLogger;
@@ -50,7 +53,7 @@ class PlatformTenantController extends Controller
                 'cancelled_at' => $tenant->cancelled_at?->toIso8601String(),
                 'deletion_requested_at' => $tenant->deletion_requested_at?->toIso8601String(),
                 'branches_count' => $tenant->branches->count(),
-                'branches' => $tenant->branches->map(fn ($branch): array => [
+                'branches' => $tenant->branches->map(fn (Branch $branch): array => [
                     'id' => $branch->id,
                     'name' => $branch->name,
                     'code' => $branch->code,
@@ -90,14 +93,14 @@ class PlatformTenantController extends Controller
             'subscriptions',
         ]);
 
-        $branches = $tenant->branches->map(function ($branch): array {
+        $branches = $tenant->branches->map(function (Branch $branch): array {
             $subscription = $branch->subscription;
             $addons = [];
 
             if ($subscription !== null && $subscription->items !== null) {
                 $addons = $subscription->items
-                    ->filter(fn ($item): bool => $item->item_type === 'addon' && $item->addon_id !== null && $item->price_minor > 0)
-                    ->map(fn ($item): array => [
+                    ->filter(fn (SubscriptionItem $item): bool => $item->item_type === 'addon' && $item->addon_id !== null && $item->price_minor > 0)
+                    ->map(fn (SubscriptionItem $item): array => [
                         'id' => $item->addon?->id,
                         'name' => $item->addon?->name,
                         'price_minor' => $item->price_minor,
@@ -162,7 +165,7 @@ class PlatformTenantController extends Controller
                 ->map(fn (Addon $addon): array => [
                     'id' => $addon->id,
                     'name' => $addon->name,
-                    'prices' => $addon->prices->map(fn ($price): array => [
+                    'prices' => $addon->prices->map(fn (AddonPrice $price): array => [
                         'interval' => $price->interval,
                         'amount_minor' => $price->amount_minor,
                         'currency' => $price->currency,

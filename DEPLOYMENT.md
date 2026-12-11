@@ -463,10 +463,10 @@ docker run --rm -v hms-storage_data:/data -v /opt/hms/backups:/backup alpine \
 | `DB_CONNECTION`         | `pgsql`                | Database driver                                              |
 | `DB_HOST`               | `postgres`             | Docker service name                                          |
 | `DB_DATABASE`           | `hotel_system`         | Database name                                                |
-| `DB_USERNAME`           | `hotel_app`            | PostgreSQL runtime role (least-privilege app user)          |
-| `DB_PASSWORD`           | `secret`               | PostgreSQL runtime password                                 |
-| `DB_MIGRATION_USERNAME` | `hotel_migrator`       | PostgreSQL migration owner role                             |
-| `DB_MIGRATION_PASSWORD` | `secret`               | PostgreSQL migration owner password                        |
+| `DB_USERNAME`           | `hotel_app`            | PostgreSQL runtime role (least-privilege app user)           |
+| `DB_PASSWORD`           | `secret`               | PostgreSQL runtime password                                  |
+| `DB_MIGRATION_USERNAME` | `hotel_migrator`       | PostgreSQL migration owner role                              |
+| `DB_MIGRATION_PASSWORD` | `secret`               | PostgreSQL migration owner password                          |
 | `SESSION_DRIVER`        | `redis`                | Session storage                                              |
 | `CACHE_STORE`           | `redis`                | Cache storage                                                |
 | `QUEUE_CONNECTION`      | `redis`                | Queue driver                                                 |

@@ -106,12 +106,16 @@ function onPeriodChange(event: Event): void {
                 >
                     ← Back to {{ tenant.name }}
                 </Link>
-                <h1 class="text-foreground mt-1 text-2xl font-bold tracking-tight">
+                <h1
+                    class="text-foreground mt-1 text-2xl font-bold tracking-tight"
+                >
                     Consolidated statement
                 </h1>
                 <p class="text-muted-foreground mt-0.5 text-sm">
                     {{ period.label }} · every branch's invoices, rolled up
-                    {{ tenant.billing_email ? `· ${tenant.billing_email}` : '' }}
+                    {{
+                        tenant.billing_email ? `· ${tenant.billing_email}` : ''
+                    }}
                 </p>
             </div>
             <label class="flex items-center gap-2 text-sm">
@@ -146,40 +150,70 @@ function onPeriodChange(event: Event): void {
                     {{ totals.invoice_count }}
                 </p>
                 <p class="text-muted-foreground mt-1 text-xs tabular-nums">
-                    Subtotal {{ formatMinor(totals.subtotal_minor, totalCurrency) }}
-                    · Tax {{ formatMinor(totals.tax_minor, totalCurrency) }}
+                    Subtotal
+                    {{ formatMinor(totals.subtotal_minor, totalCurrency) }} ·
+                    Tax {{ formatMinor(totals.tax_minor, totalCurrency) }}
                 </p>
             </ChartCard>
         </div>
 
-        <section v-for="branch in branches" :key="branch.id ?? 'legacy'" class="space-y-4">
+        <section
+            v-for="branch in branches"
+            :key="branch.id ?? 'legacy'"
+            class="space-y-4"
+        >
             <ChartCard
                 :title="branch.name"
                 :subtitle="`${branch.code ?? ''}${branch.plan_name ? ` · ${branch.plan_name}` : ''}`"
             >
                 <template #header-action>
-                    <span class="text-foreground text-sm font-semibold tabular-nums">
-                        {{ formatMinor(branch.total_minor, branchCurrency(branch)) }}
+                    <span
+                        class="text-foreground text-sm font-semibold tabular-nums"
+                    >
+                        {{
+                            formatMinor(
+                                branch.total_minor,
+                                branchCurrency(branch),
+                            )
+                        }}
                     </span>
                 </template>
 
-                <div v-if="branch.invoices.length === 0" class="text-muted-foreground py-2 text-sm">
+                <div
+                    v-if="branch.invoices.length === 0"
+                    class="text-muted-foreground py-2 text-sm"
+                >
                     No invoices for {{ period.label }}.
                 </div>
 
                 <div v-else class="space-y-5">
                     <div v-for="invoice in branch.invoices" :key="invoice.id">
                         <div class="flex flex-wrap items-center gap-2 text-sm">
-                            <span class="font-medium tabular-nums">{{ invoice.number }}</span>
-                            <Badge variant="outline">{{ invoice.status }}</Badge>
-                            <span class="text-muted-foreground text-xs tabular-nums">
-                                {{ invoice.period_start }} → {{ invoice.period_end }}
+                            <span class="font-medium tabular-nums">{{
+                                invoice.number
+                            }}</span>
+                            <Badge variant="outline">{{
+                                invoice.status
+                            }}</Badge>
+                            <span
+                                class="text-muted-foreground text-xs tabular-nums"
+                            >
+                                {{ invoice.period_start }} →
+                                {{ invoice.period_end }}
                             </span>
                             <span class="ml-auto font-medium tabular-nums">
-                                {{ formatMinor(invoice.total_minor, invoice.currency) }}
+                                {{
+                                    formatMinor(
+                                        invoice.total_minor,
+                                        invoice.currency,
+                                    )
+                                }}
                             </span>
                         </div>
-                        <ul v-if="invoice.lines.length > 0" class="text-muted-foreground mt-1.5 space-y-0.5 text-sm">
+                        <ul
+                            v-if="invoice.lines.length > 0"
+                            class="text-muted-foreground mt-1.5 space-y-0.5 text-sm"
+                        >
                             <li
                                 v-for="(line, index) in invoice.lines"
                                 :key="index"
@@ -187,9 +221,16 @@ function onPeriodChange(event: Event): void {
                             >
                                 <span>
                                     {{ line.description }}
-                                    <span class="text-xs">× {{ line.quantity }}</span>
+                                    <span class="text-xs"
+                                        >× {{ line.quantity }}</span
+                                    >
                                 </span>
-                                <span>{{ formatMinor(line.amount_minor, invoice.currency) }}</span>
+                                <span>{{
+                                    formatMinor(
+                                        line.amount_minor,
+                                        invoice.currency,
+                                    )
+                                }}</span>
                             </li>
                         </ul>
                     </div>
@@ -198,7 +239,8 @@ function onPeriodChange(event: Event): void {
         </section>
 
         <p class="text-muted-foreground text-xs">
-            Read-only roll-up. Each branch keeps its own invoices; this statement only aggregates them for the hotel.
+            Read-only roll-up. Each branch keeps its own invoices; this
+            statement only aggregates them for the hotel.
         </p>
     </div>
 </template>

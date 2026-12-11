@@ -283,15 +283,12 @@ const openSplitModal = (transaction: Transaction) => {
 
 const submitSplit = () => {
     if (!selectedTransaction.value) return;
-    splitForm.post(
-        `/transactions/${selectedTransaction.value.id}/split`,
-        {
-            onSuccess: () => {
-                showSplitModal.value = false;
-                selectedTransaction.value = null;
-            },
+    splitForm.post(`/transactions/${selectedTransaction.value.id}/split`, {
+        onSuccess: () => {
+            showSplitModal.value = false;
+            selectedTransaction.value = null;
         },
-    );
+    });
 };
 
 const submitDispute = () => {
@@ -916,9 +913,7 @@ const printBill = () => {
                             @click="showChargeModal = false"
                             >Cancel</Button
                         >
-                        <Button
-                            type="submit"
-                            :disabled="chargeForm.processing"
+                        <Button type="submit" :disabled="chargeForm.processing"
                             >Post Charge</Button
                         >
                     </DialogFooter>
@@ -975,9 +970,7 @@ const printBill = () => {
                             @click="showPaymentModal = false"
                             >Cancel</Button
                         >
-                        <Button
-                            type="submit"
-                            :disabled="paymentForm.processing"
+                        <Button type="submit" :disabled="paymentForm.processing"
                             >Record Payment</Button
                         >
                     </DialogFooter>
@@ -1012,9 +1005,7 @@ const printBill = () => {
                             @click="showDisputeModal = false"
                             >Cancel</Button
                         >
-                        <Button
-                            type="submit"
-                            :disabled="disputeForm.processing"
+                        <Button type="submit" :disabled="disputeForm.processing"
                             >Submit Dispute</Button
                         >
                     </DialogFooter>
@@ -1057,9 +1048,7 @@ const printBill = () => {
                             @click="showCreateChildModal = false"
                             >Cancel</Button
                         >
-                        <Button
-                            type="submit"
-                            :disabled="childForm.processing"
+                        <Button type="submit" :disabled="childForm.processing"
                             >Create</Button
                         >
                     </DialogFooter>
@@ -1157,9 +1146,7 @@ const printBill = () => {
                             @click="showWindowModal = false"
                             >Cancel</Button
                         >
-                        <Button
-                            type="submit"
-                            :disabled="windowForm.processing"
+                        <Button type="submit" :disabled="windowForm.processing"
                             >Create</Button
                         >
                     </DialogFooter>
@@ -1211,9 +1198,7 @@ const printBill = () => {
                             @click="showSplitModal = false"
                             >Cancel</Button
                         >
-                        <Button
-                            type="submit"
-                            :disabled="splitForm.processing"
+                        <Button type="submit" :disabled="splitForm.processing"
                             >Split</Button
                         >
                     </DialogFooter>

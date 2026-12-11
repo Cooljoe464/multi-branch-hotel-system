@@ -21,7 +21,7 @@ class AssaAbloyMobileAccessVendor implements MobileKeyVendor
         $apiKey = config('services.mobile_key.assa_abloy.api_key', 'test-assa-key');
 
         $reservation = $key->reservation;
-        $roomNumber = $reservation?->room?->number ?? '000';
+        $roomNumber = $reservation?->room->number ?? '000';
 
         try {
             $response = Http::withHeaders([
@@ -32,7 +32,7 @@ class AssaAbloyMobileAccessVendor implements MobileKeyVendor
                 'room_number' => $roomNumber,
                 'valid_from' => $key->valid_from->toIso8601String(),
                 'valid_to' => $key->valid_to->toIso8601String(),
-                'reservation_ref' => $reservation?->confirmation_number ?? 'RES-'.$key->reservation_id,
+                'reservation_ref' => $reservation->confirmation_number ?? 'RES-'.$key->reservation_id,
             ]);
 
             if ($response->successful()) {
@@ -57,7 +57,7 @@ class AssaAbloyMobileAccessVendor implements MobileKeyVendor
                 'Content-Type' => 'application/json',
             ])->timeout(15)->post("{$endpoint}/keys/revoke", [
                 'device_id' => $key->device_id,
-                'reservation_ref' => $key->reservation?->confirmation_number ?? 'RES-'.$key->reservation_id,
+                'reservation_ref' => $key->reservation->confirmation_number ?? 'RES-'.$key->reservation_id,
             ]);
 
             if (! $response->successful()) {

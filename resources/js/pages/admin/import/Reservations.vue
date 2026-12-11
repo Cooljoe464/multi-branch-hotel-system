@@ -146,7 +146,10 @@ const submit = () => {
                         >
                             Cancel
                         </Link>
-                        <Button type="submit" :disabled="!file || importForm.processing">
+                        <Button
+                            type="submit"
+                            :disabled="!file || importForm.processing"
+                        >
                             <CheckCircle2
                                 v-if="!importForm.processing"
                                 class="mr-2 h-4 w-4"

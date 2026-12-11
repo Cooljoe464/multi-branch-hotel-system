@@ -76,7 +76,7 @@ This document provides a comprehensive overview of all features, modules, and in
 ## 10. Door Lock Integration
 
 - **Unified Lock Provider Service:** Supports multiple lock hardware vendors (Assa Abloy, Salto, Dormakaba, and Duowin).
-- **Duowin Integration:** REST API client with a local Node.js serial port bridge (`duowin-bridge/server.js`) for physical card encoder programming.
+- **Duowin Integration:** REST API client with a local Node.js serial port bridge (`../lock-bridge`) for physical card encoder programming.
 
 ## 11. Hotspot (In-Hotel Guest Wi-Fi)
 

@@ -7,6 +7,7 @@ use App\Models\DoorLockGateway;
 use App\Models\Reservation;
 use App\Models\Room;
 use App\Services\DoorLock\AssaAbloyProvider;
+use App\Services\DoorLock\BtLockProvider;
 use App\Services\DoorLock\DormakabaProvider;
 use App\Services\DoorLock\DuowinProvider;
 use App\Services\DoorLock\SaltoProvider;
@@ -235,6 +236,21 @@ it('AC-052 keeps manual-record lock issuance out of hardware-verified state', fu
     expect($log->status)->toBe('success')
         ->and($log->hardware_verified)->toBeFalse()
         ->and($log->payload['mode'] ?? null)->toBe('manual_record');
+});
+
+it('records a manual BtLock revoke as revoked', function () {
+    $gateway = lockGatewayFor('btlock', $this->branch);
+    $gateway->update([
+        'settings' => array_merge($gateway->settings ?? [], [
+            'manual_mode' => true,
+        ]),
+    ]);
+    $log = lockLogFor($gateway, $this->reservation, $this->room, [
+        'action' => 'revoke_key', 'status' => 'success', 'credential_id' => 'BTL-1',
+    ]);
+
+    expect((new BtLockProvider)->revokeKey($gateway, $log))->toBeTrue()
+        ->and($log->fresh()->status)->toBe('revoked');
 });
 
 it('AC-052 sends TTLock gateway operations using the documented form contract', function () {

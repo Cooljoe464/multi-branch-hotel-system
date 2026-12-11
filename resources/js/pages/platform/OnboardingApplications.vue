@@ -262,7 +262,9 @@ function reject(application: OnboardingApplicationRow): void {
                         <div class="grid grid-cols-2 gap-2 text-xs">
                             <div>
                                 <p class="text-muted-foreground">Submitted</p>
-                                <p class="text-foreground font-medium tabular-nums">
+                                <p
+                                    class="text-foreground font-medium tabular-nums"
+                                >
                                     {{
                                         application.submitted_at
                                             ? new Date(

@@ -69,6 +69,8 @@ class WebhookDispatcher
      * Dispatch a signed synthetic diagnostic event (for example
      * `payment.test`) to the branch's webhook consumers so tenants can
      * verify their endpoint, signing secret and delivery pipeline.
+     *
+     * @param  array<string, mixed>  $payload
      */
     public function dispatchTest(string $event, array $payload, int $branchId): WebhookDelivery
     {
@@ -82,6 +84,7 @@ class WebhookDispatcher
         return $this->deliverTo($consumer, $event, $payload, $branchId);
     }
 
+    /** @param array<string, mixed> $payload */
     private function deliverTo(ApiConsumer $consumer, string $event, array $payload, int $branchId): WebhookDelivery
     {
         $body = array_merge($payload, [

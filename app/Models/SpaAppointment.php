@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\SpaAppointmentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -51,6 +52,7 @@ use Illuminate\Support\Carbon;
 ])]
 class SpaAppointment extends Model
 {
+    /** @use HasFactory<SpaAppointmentFactory> */
     use HasFactory;
 
     public const STATUS_SCHEDULED = 'scheduled';

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\LaundryBatchFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -41,6 +42,7 @@ use Illuminate\Support\Carbon;
 ])]
 class LaundryBatch extends Model
 {
+    /** @use HasFactory<LaundryBatchFactory> */
     use HasFactory;
 
     public const STATUS_SENT = 'sent';

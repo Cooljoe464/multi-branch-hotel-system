@@ -1,11 +1,6 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import {
-    ArrowLeftRight,
-    ChevronRight,
-    Globe,
-    X,
-} from '@lucide/vue';
+import { ArrowLeftRight, ChevronRight, Globe, X } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';

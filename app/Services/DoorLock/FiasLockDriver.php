@@ -38,7 +38,7 @@ class FiasLockDriver implements LockProvider
         }
 
         $room = $log->room;
-        $guestName = $log->reservation?->guest_name ?? 'Guest';
+        $guestName = $log->reservation->guest_name ?? 'Guest';
         $resId = (string) ($log->reservation_id ?? $log->id);
 
         $fields = [

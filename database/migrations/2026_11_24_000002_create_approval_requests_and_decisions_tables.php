@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('approval_requests', function (Blueprint $table): void {
             $table->id();
-            $table->string('action')->required();
+            $table->string('action');
             $table->json('payload');
             $table->string('status')->default('pending');
             $table->foreignId('requested_by')->constrained('users')->cascadeOnDelete();

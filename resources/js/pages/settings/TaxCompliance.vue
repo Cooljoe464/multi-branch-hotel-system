@@ -311,7 +311,10 @@ const runTest = async () => {
 
             <div class="flex justify-end gap-3 border-t pt-6">
                 <Button :disabled="saveForm.processing" @click="save">
-                    <Loader2 v-if="saveForm.processing" class="mr-2 h-4 w-4 animate-spin" />
+                    <Loader2
+                        v-if="saveForm.processing"
+                        class="mr-2 h-4 w-4 animate-spin"
+                    />
                     Save Settings
                 </Button>
             </div>

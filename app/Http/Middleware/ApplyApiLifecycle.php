@@ -33,7 +33,7 @@ class ApplyApiLifecycle
 
         $response->headers->set('Deprecation', 'true');
 
-        if (isset($policy['sunset_at']) && $policy['sunset_at'] !== null) {
+        if (isset($policy['sunset_at'])) {
             $response->headers->set('Sunset', $policy['sunset_at']);
         }
 

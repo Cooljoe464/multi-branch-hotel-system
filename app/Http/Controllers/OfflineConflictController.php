@@ -14,8 +14,6 @@ class OfflineConflictController extends Controller
 {
     /**
      * Pending offline room conflicts for the active property, newest first.
-     *
-     * @return array<string, mixed>
      */
     public function index(Request $request): JsonResponse
     {

@@ -90,7 +90,7 @@ class UsageMeterService
             ->where('tenant_id', $tenantId)
             ->where('metric', $metric)
             ->where('usage_date', 'like', $month.'%')
-            ->sum('count') ?? 0;
+            ->sum('count');
     }
 
     /**

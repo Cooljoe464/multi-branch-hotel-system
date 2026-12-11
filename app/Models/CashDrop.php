@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\CashDropFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -31,6 +32,7 @@ use Illuminate\Support\Carbon;
 ])]
 class CashDrop extends Model
 {
+    /** @use HasFactory<CashDropFactory> */
     use HasFactory;
 
     protected function casts(): array

@@ -110,19 +110,17 @@ const formatMoney = (cents: number, currencyCode?: string) =>
     formatCurrency(cents, resolveSymbol(currencyCode));
 
 const submit = () => {
-    form
-        .transform((data) => ({
-            ...data,
-            current_quantity: parseFloat(data.current_quantity) || 0,
-            reorder_point: parseFloat(data.reorder_point) || 0,
-            cost_per_unit: parseInt(data.cost_per_unit) || 0,
-        }))
-        .post('/inventory', {
-            onSuccess: () => {
-                showModal.value = false;
-                form.reset();
-            },
-        });
+    form.transform((data) => ({
+        ...data,
+        current_quantity: parseFloat(data.current_quantity) || 0,
+        reorder_point: parseFloat(data.reorder_point) || 0,
+        cost_per_unit: parseInt(data.cost_per_unit) || 0,
+    })).post('/inventory', {
+        onSuccess: () => {
+            showModal.value = false;
+            form.reset();
+        },
+    });
 };
 
 const openRestock = (item: InventoryItem) => {
@@ -147,7 +145,8 @@ const submitRestock = () => {
 };
 
 const deleteItem = (item: InventoryItem) => {
-    if (confirm(`Delete ${item.name}?`)) deleteForm.delete(`/inventory/${item.id}`);
+    if (confirm(`Delete ${item.name}?`))
+        deleteForm.delete(`/inventory/${item.id}`);
 };
 const goToPage = (page: number) =>
     router.get('/inventory', { page }, { preserveState: true, replace: true });
@@ -378,9 +377,7 @@ const goToPage = (page: number) =>
                                 type="button"
                                 @click="showModal = false"
                                 >Cancel</Button
-                            ><Button
-                                type="submit"
-                                :disabled="form.processing"
+                            ><Button type="submit" :disabled="form.processing"
                                 >Create</Button
                             >
                         </div></DialogFooter

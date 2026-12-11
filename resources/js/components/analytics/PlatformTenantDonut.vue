@@ -40,7 +40,8 @@ const statusItems = computed(() => {
         const color =
             key === 'trial'
                 ? brandPrimary.value
-                : (preset?.color ?? fallbackColors[idx % fallbackColors.length]);
+                : (preset?.color ??
+                  fallbackColors[idx % fallbackColors.length]);
         const dotClass = preset?.dotClass ?? 'bg-indigo-500';
 
         return {

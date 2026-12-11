@@ -237,7 +237,9 @@ function revokeInvite(invite: InviteRow): void {
                             </div>
                             <div>
                                 <p class="text-muted-foreground">Expires</p>
-                                <p class="text-foreground font-medium tabular-nums">
+                                <p
+                                    class="text-foreground font-medium tabular-nums"
+                                >
                                     {{
                                         invite.expires_at
                                             ? new Date(

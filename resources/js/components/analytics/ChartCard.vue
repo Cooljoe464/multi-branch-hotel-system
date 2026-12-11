@@ -15,7 +15,7 @@ const props = defineProps<{
     <Card
         :class="
             cn(
-                'border-border/60 bg-card/95 animate-in fade-in slide-in-from-bottom-2 flex flex-col gap-3 py-5 shadow-xs backdrop-blur-md transition-all duration-300 fill-mode-both hover:shadow-md',
+                'border-border/60 bg-card/95 animate-in fade-in slide-in-from-bottom-2 fill-mode-both flex flex-col gap-3 py-5 shadow-xs backdrop-blur-md transition-all duration-300 hover:shadow-md',
                 props.class,
             )
         "

@@ -207,5 +207,5 @@ vendor/bin/phpstan analyse
 vendor/bin/pint --dirty --format agent
 
 # Duowin Bridge (optional)
-cd duowin-bridge && npm install && npm start
+cd lock-bridge && npm install && npm start
 ```

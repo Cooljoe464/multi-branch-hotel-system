@@ -94,7 +94,7 @@ class Invite extends Model
         }
 
         $this->status = self::STATUS_ACCEPTED;
-        $this->accepted_at = now();
+        $this->accepted_at = Carbon::instance(now());
         $this->save();
     }
 }

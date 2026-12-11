@@ -27,7 +27,9 @@ const showBanner = computed(() => {
     >
         <ShieldAlert class="h-4 w-4" />
         <AlertTitle>Two-Factor Authentication (2FA) Required</AlertTitle>
-        <AlertDescription class="flex flex-wrap items-center justify-between gap-2">
+        <AlertDescription
+            class="flex flex-wrap items-center justify-between gap-2"
+        >
             <span>
                 {{ props.action }} require a confirmed 2FA authenticator or
                 passkey. Submitting without 2FA will redirect you to Security

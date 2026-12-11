@@ -338,7 +338,10 @@ function submitClaim(): void {
                 </p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-                <Badge v-if="subscription" :variant="statusVariant(subscription.status)">
+                <Badge
+                    v-if="subscription"
+                    :variant="statusVariant(subscription.status)"
+                >
                     {{ subscription.status.replace('_', ' ') }}
                 </Badge>
                 <span
@@ -393,14 +396,25 @@ function submitClaim(): void {
                                         subscription.currency,
                                     )
                                 }}
-                                <span class="text-muted-foreground text-xs font-normal">
-                                    / {{ subscription.interval === 'annual' ? 'year' : 'month' }}
+                                <span
+                                    class="text-muted-foreground text-xs font-normal"
+                                >
+                                    /
+                                    {{
+                                        subscription.interval === 'annual'
+                                            ? 'year'
+                                            : 'month'
+                                    }}
                                 </span>
                             </span>
                         </div>
                         <div class="flex justify-between">
                             <span class="text-muted-foreground">
-                                {{ subscription.status === 'trialing' ? 'Trial ends' : 'Renews' }}
+                                {{
+                                    subscription.status === 'trialing'
+                                        ? 'Trial ends'
+                                        : 'Renews'
+                                }}
                             </span>
                             <span class="text-foreground">
                                 {{
@@ -417,8 +431,11 @@ function submitClaim(): void {
                             class="border-border/60 bg-muted/40 rounded-md border p-2 text-xs"
                         >
                             Switching to
-                            <strong>{{ subscription.scheduled_plan.name }}</strong>
-                            on {{ formatDate(subscription.scheduled_change_at) }}.
+                            <strong>{{
+                                subscription.scheduled_plan.name
+                            }}</strong>
+                            on
+                            {{ formatDate(subscription.scheduled_change_at) }}.
                             <button
                                 v-if="canManage"
                                 class="text-primary ml-1 underline"
@@ -444,13 +461,17 @@ function submitClaim(): void {
                             class="space-y-1"
                         >
                             <div class="flex justify-between">
-                                <span class="text-muted-foreground">{{ limit.label }}</span>
+                                <span class="text-muted-foreground">{{
+                                    limit.label
+                                }}</span>
                                 <span class="text-foreground tabular-nums">
                                     {{ limit.used }} /
                                     {{ limit.limit ?? '∞' }}
                                 </span>
                             </div>
-                            <div class="bg-muted h-1.5 overflow-hidden rounded-full">
+                            <div
+                                class="bg-muted h-1.5 overflow-hidden rounded-full"
+                            >
                                 <div
                                     class="bg-primary h-full"
                                     :style="{
@@ -458,7 +479,9 @@ function submitClaim(): void {
                                             limit.limit && limit.limit > 0
                                                 ? Math.min(
                                                       100,
-                                                      (limit.used / limit.limit) * 100,
+                                                      (limit.used /
+                                                          limit.limit) *
+                                                          100,
                                                   ) + '%'
                                                 : '0%',
                                     }"
@@ -492,8 +515,18 @@ function submitClaim(): void {
                                     {{ addon.name }}
                                 </p>
                                 <p class="text-muted-foreground text-xs">
-                                    {{ formatMinor(addon.amount_minor, addon.currency) }}
-                                    / {{ addon.interval === 'annual' ? 'year' : 'month' }}
+                                    {{
+                                        formatMinor(
+                                            addon.amount_minor,
+                                            addon.currency,
+                                        )
+                                    }}
+                                    /
+                                    {{
+                                        addon.interval === 'annual'
+                                            ? 'year'
+                                            : 'month'
+                                    }}
                                 </p>
                             </div>
                             <Button
@@ -530,11 +563,16 @@ function submitClaim(): void {
                             }"
                         >
                             <div>
-                                <div class="flex items-center justify-between gap-2">
+                                <div
+                                    class="flex items-center justify-between gap-2"
+                                >
                                     <p class="text-foreground font-medium">
                                         {{ addon.name }}
                                     </p>
-                                    <Badge v-if="addon.active" variant="secondary">
+                                    <Badge
+                                        v-if="addon.active"
+                                        variant="secondary"
+                                    >
                                         Active
                                     </Badge>
                                 </div>
@@ -545,19 +583,37 @@ function submitClaim(): void {
                                     {{ addon.description }}
                                 </p>
                             </div>
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="text-foreground text-sm font-semibold">
+                            <div
+                                class="flex items-center justify-between gap-2"
+                            >
+                                <span
+                                    class="text-foreground text-sm font-semibold"
+                                >
                                     {{
                                         addon.amount_minor === null
                                             ? 'Unavailable'
-                                            : formatMinor(addon.amount_minor, addon.currency)
+                                            : formatMinor(
+                                                  addon.amount_minor,
+                                                  addon.currency,
+                                              )
                                     }}
-                                    <span class="text-muted-foreground text-xs font-normal">
-                                        / {{ addon.interval === 'annual' ? 'year' : 'month' }}
+                                    <span
+                                        class="text-muted-foreground text-xs font-normal"
+                                    >
+                                        /
+                                        {{
+                                            addon.interval === 'annual'
+                                                ? 'year'
+                                                : 'month'
+                                        }}
                                     </span>
                                 </span>
                                 <Button
-                                    v-if="canManage && !addon.active && addon.amount_minor !== null"
+                                    v-if="
+                                        canManage &&
+                                        !addon.active &&
+                                        addon.amount_minor !== null
+                                    "
                                     size="sm"
                                     @click="addonToAdd = addon"
                                 >
@@ -587,13 +643,27 @@ function submitClaim(): void {
                             <div>
                                 <p class="text-foreground text-sm font-medium">
                                     {{ plan.name }}
-                                    <Badge v-if="plan.current" variant="secondary" class="ml-2">
+                                    <Badge
+                                        v-if="plan.current"
+                                        variant="secondary"
+                                        class="ml-2"
+                                    >
                                         Current
                                     </Badge>
                                 </p>
                                 <p class="text-muted-foreground text-xs">
-                                    {{ formatMinor(plan.amount_minor, plan.currency) }}
-                                    / {{ plan.interval === 'annual' ? 'year' : 'month' }}
+                                    {{
+                                        formatMinor(
+                                            plan.amount_minor,
+                                            plan.currency,
+                                        )
+                                    }}
+                                    /
+                                    {{
+                                        plan.interval === 'annual'
+                                            ? 'year'
+                                            : 'month'
+                                    }}
                                 </p>
                             </div>
                             <Button
@@ -657,12 +727,18 @@ function submitClaim(): void {
                             :key="invoice.id"
                             class="border-border/60 rounded-lg border p-3"
                         >
-                            <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div
+                                class="flex flex-wrap items-center justify-between gap-3"
+                            >
                                 <div>
-                                    <p class="text-foreground text-sm font-medium">
+                                    <p
+                                        class="text-foreground text-sm font-medium"
+                                    >
                                         {{ invoice.number }}
                                         <Badge
-                                            :variant="invoiceVariant(invoice.status)"
+                                            :variant="
+                                                invoiceVariant(invoice.status)
+                                            "
                                             class="ml-2 capitalize"
                                         >
                                             {{ invoice.status }}
@@ -670,16 +746,27 @@ function submitClaim(): void {
                                     </p>
                                     <p class="text-muted-foreground text-xs">
                                         {{ formatDate(invoice.period_start) }} –
-                                        {{ formatDate(invoice.period_end) }} · due
+                                        {{ formatDate(invoice.period_end) }} ·
+                                        due
                                         {{ formatDate(invoice.due_at) }}
                                     </p>
                                 </div>
                                 <div class="flex items-center gap-3">
-                                    <span class="text-foreground text-sm font-semibold tabular-nums">
-                                        {{ formatMinor(invoice.total_minor, invoice.currency) }}
+                                    <span
+                                        class="text-foreground text-sm font-semibold tabular-nums"
+                                    >
+                                        {{
+                                            formatMinor(
+                                                invoice.total_minor,
+                                                invoice.currency,
+                                            )
+                                        }}
                                     </span>
                                     <Button
-                                        v-if="canManage && invoice.status === 'issued'"
+                                        v-if="
+                                            canManage &&
+                                            invoice.status === 'issued'
+                                        "
                                         size="sm"
                                         @click="openPayment(invoice)"
                                     >
@@ -689,16 +776,20 @@ function submitClaim(): void {
                             </div>
 
                             <p
-                                v-if="invoice.pending_intent || invoice.pending_claim"
+                                v-if="
+                                    invoice.pending_intent ||
+                                    invoice.pending_claim
+                                "
                                 class="text-muted-foreground mt-2 text-xs"
                             >
                                 <template v-if="invoice.pending_intent">
                                     Checkout started with
-                                    {{ invoice.pending_intent.provider }} — awaiting
-                                    confirmation.
+                                    {{ invoice.pending_intent.provider }} —
+                                    awaiting confirmation.
                                 </template>
                                 <template v-else-if="invoice.pending_claim">
-                                    Transfer claim {{ invoice.pending_claim.reference }}
+                                    Transfer claim
+                                    {{ invoice.pending_claim.reference }}
                                     awaiting confirmation.
                                 </template>
                             </p>
@@ -718,14 +809,32 @@ function submitClaim(): void {
                                         <span class="text-muted-foreground">
                                             {{ line.description }}
                                         </span>
-                                        <span class="text-foreground tabular-nums">
-                                            {{ formatMinor(line.amount_minor, invoice.currency) }}
+                                        <span
+                                            class="text-foreground tabular-nums"
+                                        >
+                                            {{
+                                                formatMinor(
+                                                    line.amount_minor,
+                                                    invoice.currency,
+                                                )
+                                            }}
                                         </span>
                                     </li>
-                                    <li class="border-border/60 flex justify-between gap-3 border-t pt-1">
-                                        <span class="text-muted-foreground">VAT</span>
-                                        <span class="text-foreground tabular-nums">
-                                            {{ formatMinor(invoice.tax_minor, invoice.currency) }}
+                                    <li
+                                        class="border-border/60 flex justify-between gap-3 border-t pt-1"
+                                    >
+                                        <span class="text-muted-foreground"
+                                            >VAT</span
+                                        >
+                                        <span
+                                            class="text-foreground tabular-nums"
+                                        >
+                                            {{
+                                                formatMinor(
+                                                    invoice.tax_minor,
+                                                    invoice.currency,
+                                                )
+                                            }}
                                         </span>
                                     </li>
                                 </ul>
@@ -741,35 +850,51 @@ function submitClaim(): void {
                     <CardDescription>
                         Read-only roll-up across your properties. Total
                         outstanding:
-                        {{ formatMinor(hotel.outstanding_minor, hotel.currency) }}
+                        {{
+                            formatMinor(hotel.outstanding_minor, hotel.currency)
+                        }}
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
                     <table class="w-full text-left text-sm">
-                        <thead class="text-muted-foreground border-b text-xs uppercase">
+                        <thead
+                            class="text-muted-foreground border-b text-xs uppercase"
+                        >
                             <tr>
                                 <th class="py-2 pr-4 font-medium">Property</th>
                                 <th class="py-2 pr-4 font-medium">Plan</th>
                                 <th class="py-2 pr-4 font-medium">Status</th>
-                                <th class="py-2 text-right font-medium">Outstanding</th>
+                                <th class="py-2 text-right font-medium">
+                                    Outstanding
+                                </th>
                             </tr>
                         </thead>
                         <tbody class="divide-border/60 divide-y">
                             <tr v-for="item in hotel.branches" :key="item.id">
                                 <td class="py-2 pr-4">
                                     {{ item.name }}
-                                    <span v-if="item.current" class="text-muted-foreground text-xs">
+                                    <span
+                                        v-if="item.current"
+                                        class="text-muted-foreground text-xs"
+                                    >
                                         (current)
                                     </span>
                                 </td>
                                 <td class="text-muted-foreground py-2 pr-4">
                                     {{ item.plan ?? '—' }}
                                 </td>
-                                <td class="text-muted-foreground py-2 pr-4 capitalize">
+                                <td
+                                    class="text-muted-foreground py-2 pr-4 capitalize"
+                                >
                                     {{ item.status ?? '—' }}
                                 </td>
                                 <td class="py-2 text-right tabular-nums">
-                                    {{ formatMinor(item.outstanding_minor, item.currency) }}
+                                    {{
+                                        formatMinor(
+                                            item.outstanding_minor,
+                                            item.currency,
+                                        )
+                                    }}
                                 </td>
                             </tr>
                         </tbody>
@@ -835,15 +960,19 @@ function submitClaim(): void {
                 <DialogHeader>
                     <DialogTitle>Change to {{ planTarget?.name }}</DialogTitle>
                     <DialogDescription>
-                        Switch now for a prorated charge (or credit) for the rest
-                        of this period, or wait until your next billing date.
+                        Switch now for a prorated charge (or credit) for the
+                        rest of this period, or wait until your next billing
+                        date.
                     </DialogDescription>
                 </DialogHeader>
                 <p class="text-muted-foreground text-sm">
                     New price:
                     {{
                         planTarget
-                            ? formatMinor(planTarget.amount_minor, planTarget.currency)
+                            ? formatMinor(
+                                  planTarget.amount_minor,
+                                  planTarget.currency,
+                              )
                             : ''
                     }}
                     / {{ planTarget?.interval === 'annual' ? 'year' : 'month' }}
@@ -852,7 +981,10 @@ function submitClaim(): void {
                     <Button variant="outline" @click="planTarget = null">
                         Cancel
                     </Button>
-                    <Button variant="secondary" @click="submitPlan('end_of_cycle')">
+                    <Button
+                        variant="secondary"
+                        @click="submitPlan('end_of_cycle')"
+                    >
                         At next renewal
                     </Button>
                     <Button @click="submitPlan('immediate')">Switch now</Button>
@@ -892,7 +1024,9 @@ function submitClaim(): void {
                                 :key="provider"
                                 size="sm"
                                 :variant="
-                                    checkoutProvider === provider ? 'default' : 'outline'
+                                    checkoutProvider === provider
+                                        ? 'default'
+                                        : 'outline'
                                 "
                                 class="capitalize"
                                 @click="checkoutProvider = provider"

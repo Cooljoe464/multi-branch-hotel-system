@@ -72,7 +72,9 @@ const props = defineProps<{
                         <AppLogoIcon class="size-6 fill-current" />
                     </div>
                     <div>
-                        <h1 class="text-foreground text-xl font-bold tracking-tight sm:text-2xl">
+                        <h1
+                            class="text-foreground text-xl font-bold tracking-tight sm:text-2xl"
+                        >
                             {{ props.branch.name }}
                         </h1>
                         <p class="text-muted-foreground mt-1 text-xs">
@@ -95,7 +97,7 @@ const props = defineProps<{
                             {{ props.roomType.code }}
                             <span
                                 v-if="!props.available"
-                                class="text-amber-600 dark:text-amber-400 ml-2 text-xs font-medium"
+                                class="ml-2 text-xs font-medium text-amber-600 dark:text-amber-400"
                             >
                                 Sold out tonight
                             </span>
@@ -128,11 +130,18 @@ const props = defineProps<{
                     <CardHeader>
                         <CardTitle>Details</CardTitle>
                     </CardHeader>
-                    <CardContent class="text-muted-foreground space-y-2 text-sm">
+                    <CardContent
+                        class="text-muted-foreground space-y-2 text-sm"
+                    >
                         <div class="flex justify-between gap-2">
                             <dt>Nightly rate</dt>
                             <dd class="text-foreground font-semibold">
-                                {{ formatCurrencyWithCode(props.effective_rate, props.branch.currency_code) }}
+                                {{
+                                    formatCurrencyWithCode(
+                                        props.effective_rate,
+                                        props.branch.currency_code,
+                                    )
+                                }}
                             </dd>
                         </div>
                         <div class="flex justify-between gap-2">
@@ -143,7 +152,12 @@ const props = defineProps<{
                         </div>
                         <div class="flex justify-between gap-2">
                             <dt>Adults</dt>
-                            <dd>{{ props.roomType.max_adults ?? props.roomType.max_occupancy }}</dd>
+                            <dd>
+                                {{
+                                    props.roomType.max_adults ??
+                                    props.roomType.max_occupancy
+                                }}
+                            </dd>
                         </div>
                         <div class="flex justify-between gap-2">
                             <dt>Children</dt>
@@ -155,15 +169,28 @@ const props = defineProps<{
                         </div>
                         <div class="flex justify-between gap-2">
                             <dt>Beds</dt>
-                            <dd>{{ props.roomType.bed_count }} {{ props.roomType.bed_type }}</dd>
+                            <dd>
+                                {{ props.roomType.bed_count }}
+                                {{ props.roomType.bed_type }}
+                            </dd>
                         </div>
-                        <div v-if="props.roomType.size_sqm" class="flex justify-between gap-2">
+                        <div
+                            v-if="props.roomType.size_sqm"
+                            class="flex justify-between gap-2"
+                        >
                             <dt>Size</dt>
                             <dd>{{ props.roomType.size_sqm }} m²</dd>
                         </div>
-                        <div v-if="props.roomType.view_type" class="flex justify-between gap-2">
+                        <div
+                            v-if="props.roomType.view_type"
+                            class="flex justify-between gap-2"
+                        >
                             <dt>View</dt>
-                            <dd>{{ props.roomType.view_type.replace(/_/g, ' ') }}</dd>
+                            <dd>
+                                {{
+                                    props.roomType.view_type.replace(/_/g, ' ')
+                                }}
+                            </dd>
                         </div>
                     </CardContent>
                 </Card>
@@ -174,7 +201,12 @@ const props = defineProps<{
                         <CardTitle>Amenities</CardTitle>
                     </CardHeader>
                     <CardContent class="space-y-4">
-                        <div v-if="props.roomType.amenities && props.roomType.amenities.length">
+                        <div
+                            v-if="
+                                props.roomType.amenities &&
+                                props.roomType.amenities.length
+                            "
+                        >
                             <div class="flex flex-wrap gap-1">
                                 <Badge
                                     v-for="amenity in props.roomType.amenities"
@@ -189,7 +221,10 @@ const props = defineProps<{
                             No amenities configured.
                         </p>
                         <p class="text-muted-foreground text-sm">
-                            {{ props.roomType.description || 'A room at ' + props.branch.name + '.' }}
+                            {{
+                                props.roomType.description ||
+                                'A room at ' + props.branch.name + '.'
+                            }}
                         </p>
                         <Button as-child>
                             <Link

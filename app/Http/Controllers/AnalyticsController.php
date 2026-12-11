@@ -111,8 +111,6 @@ class AnalyticsController extends Controller
 
     /**
      * Portfolio roll-up page props for the blended analytics screen.
-     *
-     * @return array<string, mixed>
      */
     public function portfolioIndex(Request $request): Response
     {

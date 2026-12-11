@@ -1,7 +1,10 @@
 import { Database, Model } from '@nozbe/watermelondb';
 import LokiJSAdapter from '@nozbe/watermelondb/adapters/lokijs';
 import { appSchema, tableSchema } from '@nozbe/watermelondb/Schema';
-import { addColumns, schemaMigrations } from '@nozbe/watermelondb/Schema/migrations';
+import {
+    addColumns,
+    schemaMigrations,
+} from '@nozbe/watermelondb/Schema/migrations';
 
 export const offlineDatabaseName = 'hospitality-os-offline-v2';
 const databaseName = offlineDatabaseName;
@@ -68,14 +71,20 @@ export function getOfflineDatabase(): Promise<Database> {
             useWebWorker: false,
             useIncrementalIndexedDB: true,
             onQuotaExceededError: () => {
-                window.dispatchEvent(new Event('hospitality:offline-storage-full'));
+                window.dispatchEvent(
+                    new Event('hospitality:offline-storage-full'),
+                );
             },
             onSetUpError: () => {
-                window.dispatchEvent(new Event('hospitality:offline-storage-error'));
+                window.dispatchEvent(
+                    new Event('hospitality:offline-storage-error'),
+                );
             },
             extraIncrementalIDBOptions: {
                 onversionchange: () => {
-                    window.dispatchEvent(new Event('hospitality:offline-database-reset'));
+                    window.dispatchEvent(
+                        new Event('hospitality:offline-database-reset'),
+                    );
                 },
             },
         });
@@ -95,7 +104,10 @@ export function resetOfflineDatabaseConnection(): void {
     databasePromise = undefined;
 }
 
-export function offlineColumn<T extends string | number>(record: Model, column: string): T {
+export function offlineColumn<T extends string | number>(
+    record: Model,
+    column: string,
+): T {
     return record._getRaw(column) as T;
 }
 

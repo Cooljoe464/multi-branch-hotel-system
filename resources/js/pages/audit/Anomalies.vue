@@ -291,9 +291,7 @@ const statusClass = (status: string) =>
                     </div>
                 </div>
                 <DialogFooter
-                    ><Button
-                        :disabled="ruleForm.processing"
-                        @click="saveTune"
+                    ><Button :disabled="ruleForm.processing" @click="saveTune"
                         >Save Override</Button
                     ></DialogFooter
                 >

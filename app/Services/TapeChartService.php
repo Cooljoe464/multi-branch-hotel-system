@@ -186,7 +186,7 @@ class TapeChartService
     {
         $quote = $this->quote($reservation, $toRoom);
 
-        $expected = isset($options['expected_total_minor']) && $options['expected_total_minor'] !== null
+        $expected = isset($options['expected_total_minor'])
             ? (int) $options['expected_total_minor']
             : (int) ($reservation->rate_snapshot['total_minor'] ?? 0);
 

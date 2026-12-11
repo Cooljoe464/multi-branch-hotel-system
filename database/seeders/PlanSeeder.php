@@ -66,7 +66,9 @@ class PlanSeeder extends Seeder
      */
     public function run(): void
     {
-        $marketingByKey = collect(config('marketing.plans', []))->keyBy('key');
+        /** @var list<array<string, mixed>> $configuredPlans */
+        $configuredPlans = config('marketing.plans', []);
+        $marketingByKey = collect($configuredPlans)->keyBy('key');
 
         foreach (self::CATALOG as $key => $definition) {
             /** @var array<string, mixed>|null $marketing */

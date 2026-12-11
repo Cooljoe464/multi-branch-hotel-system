@@ -61,18 +61,16 @@ const formatMoney = (cents: number, currencyCode?: string) =>
     formatCurrency(cents, resolveSymbol(currencyCode));
 
 const submit = () => {
-    form
-        .transform((data) => ({
-            ...data,
-            credit_limit: parseInt(data.credit_limit) || 0,
-            payment_terms_days: parseInt(data.payment_terms_days) || 30,
-        }))
-        .post('/city-ledger', {
-            onSuccess: () => {
-                showModal.value = false;
-                form.reset();
-            },
-        });
+    form.transform((data) => ({
+        ...data,
+        credit_limit: parseInt(data.credit_limit) || 0,
+        payment_terms_days: parseInt(data.payment_terms_days) || 30,
+    })).post('/city-ledger', {
+        onSuccess: () => {
+            showModal.value = false;
+            form.reset();
+        },
+    });
 };
 const goToPage = (page: number) =>
     router.get(
@@ -234,9 +232,7 @@ const goToPage = (page: number) =>
                                 type="button"
                                 @click="showModal = false"
                                 >Cancel</Button
-                            ><Button
-                                type="submit"
-                                :disabled="form.processing"
+                            ><Button type="submit" :disabled="form.processing"
                                 >Create</Button
                             >
                         </div></DialogFooter

@@ -122,7 +122,10 @@ watch(resolvedAppearance, () => {
 </script>
 
 <template>
-    <ChartCard title="Revenue Trend" subtitle="Daily room, net, and tax revenue">
+    <ChartCard
+        title="Revenue Trend"
+        subtitle="Daily room, net, and tax revenue"
+    >
         <VueApexCharts
             :key="chartKey"
             type="area"

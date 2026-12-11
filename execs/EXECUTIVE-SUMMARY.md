@@ -2,13 +2,13 @@
 
 **Multi-tenant, multi-branch hotel operations SaaS**
 
-| | |
-|---|---|
-| **Product** | HospitalityOS (Herd Multi-Branch Hotel System) |
-| **Category** | Hotel Property Management System (PMS) + hospitality operations + SaaS control plane |
-| **Primary market** | Nigeria, with multi-jurisdiction design (tax, currency, timezone, locale) |
-| **Document date** | 10 December 2026 |
-| **Basis** | Repository state: code, migrations, tests, `spec.md`, `docs/`, `platform-rundown.md` |
+|                    |                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------ |
+| **Product**        | HospitalityOS (Herd Multi-Branch Hotel System)                                       |
+| **Category**       | Hotel Property Management System (PMS) + hospitality operations + SaaS control plane |
+| **Primary market** | Nigeria, with multi-jurisdiction design (tax, currency, timezone, locale)            |
+| **Document date**  | 10 December 2026                                                                     |
+| **Basis**          | Repository state: code, migrations, tests, `spec.md`, `docs/`, `platform-rundown.md` |
 
 ---
 
@@ -28,13 +28,13 @@ The commercial premise is that a hotel buys a **base plan**, then attaches modul
 
 ## 2. Who it is for
 
-| Segment | Size | What they buy |
-|---|---|---|
-| Independent guesthouses | 5–25 rooms | Starter plan, core PMS, receipts |
-| Growing hotels | 26–75 rooms | Growth/Professional, POS, expenses, reconciliation |
-| Larger hotels and boutique resorts | 76–250 rooms | Professional, advanced reporting, integrations |
-| Groups and management companies | Multiple properties | Enterprise, consolidated reporting, corporate credit |
-| Event venues | With or without rooms | Events add-on, BEO, function spaces |
+| Segment                            | Size                  | What they buy                                        |
+| ---------------------------------- | --------------------- | ---------------------------------------------------- |
+| Independent guesthouses            | 5–25 rooms            | Starter plan, core PMS, receipts                     |
+| Growing hotels                     | 26–75 rooms           | Growth/Professional, POS, expenses, reconciliation   |
+| Larger hotels and boutique resorts | 76–250 rooms          | Professional, advanced reporting, integrations       |
+| Groups and management companies    | Multiple properties   | Enterprise, consolidated reporting, corporate credit |
+| Event venues                       | With or without rooms | Events add-on, BEO, function spaces                  |
 
 Primary personas are platform administrators, tenant/property owners, branch GMs, front desk, housekeeping, kitchen and laundry staff, cashiers, auditors, and — outside the staff boundary — guests using the booking engine, guest portal, and Wi-Fi portal.
 
@@ -189,19 +189,19 @@ A recent concrete example of the isolation model working: platform payment inten
 
 ## 7. Security, privacy and audit
 
-| Control | Implementation |
-|---|---|
-| Authentication | Laravel Fortify; session auth with HttpOnly cookies, CSRF protection |
-| MFA | TOTP two-factor with recovery codes, enforced for privileged roles |
-| Passkeys | WebAuthn passkey model and routes (hardware qualification pending) |
-| Authorization | Spatie permissions + Laravel policies + branch scope + entitlements |
-| Tenant isolation | Forced PostgreSQL RLS + application scoping + dedicated cross-tenant tests |
-| Audit | Business-level audit log, platform audit events, activity log, door-lock and support-access audit |
-| Secret handling | Per-branch secrets, encrypted provider credentials, environment-managed keys |
-| Privacy | GDPR/NDPA tooling: DSAR requests, export, anonymization, retention policies, consent records |
-| Platform support access | Time-bound, reason-logged, customer-approved support sessions |
-| Webhooks | HMAC/signature verification, throttling, idempotent processing |
-| Financial integrity | Append-only ledger, approvals for voids/refunds/overrides, night-audit anomaly rules |
+| Control                 | Implementation                                                                                    |
+| ----------------------- | ------------------------------------------------------------------------------------------------- |
+| Authentication          | Laravel Fortify; session auth with HttpOnly cookies, CSRF protection                              |
+| MFA                     | TOTP two-factor with recovery codes, enforced for privileged roles                                |
+| Passkeys                | WebAuthn passkey model and routes (hardware qualification pending)                                |
+| Authorization           | Spatie permissions + Laravel policies + branch scope + entitlements                               |
+| Tenant isolation        | Forced PostgreSQL RLS + application scoping + dedicated cross-tenant tests                        |
+| Audit                   | Business-level audit log, platform audit events, activity log, door-lock and support-access audit |
+| Secret handling         | Per-branch secrets, encrypted provider credentials, environment-managed keys                      |
+| Privacy                 | GDPR/NDPA tooling: DSAR requests, export, anonymization, retention policies, consent records      |
+| Platform support access | Time-bound, reason-logged, customer-approved support sessions                                     |
+| Webhooks                | HMAC/signature verification, throttling, idempotent processing                                    |
+| Financial integrity     | Append-only ledger, approvals for voids/refunds/overrides, night-audit anomaly rules              |
 
 Two boundaries are treated as non-negotiable:
 
@@ -214,19 +214,19 @@ Two boundaries are treated as non-negotiable:
 
 **Modular monolith, deliberately.** Domain boundaries are enforced in code; only external I/O, RADIUS, and hardware bridges run as separate processes. This avoids premature distributed-transaction complexity while keeping extraction options open.
 
-| Layer | Technology |
-|---|---|
-| Backend | Laravel 13, PHP 8.3+ (project runs 8.4), PHPStan/Larastan level 10, Pint |
-| Frontend | Vue 3.5, TypeScript, Inertia v3, Vite, Tailwind CSS v4, reka-ui/shadcn-vue |
-| State / offline | Pinia; WatermelonDB with LokiJS/IndexedDB for offline-safe commands |
-| Database | PostgreSQL 17, forced RLS, transactional inventory authority |
-| Cache / queue | Redis/Valkey, Laravel Horizon |
-| Realtime | Laravel Reverb + Echo (KDS, tablet orders, room status, menus) |
-| Auth | Sanctum (API), Fortify (web), SSO/SCIM for enterprise |
-| Documents | Snappy/wkhtmltopdf PDFs, Maatwebsite Excel, S3-compatible object storage |
-| Observability | Sentry, health endpoints, Horizon metrics, structured logs |
-| Testing | Pest 5, Playwright browser journeys, PHPStan, Pint, load group |
-| Delivery | Docker Compose locally, CI pipeline, Laravel Cloud/container deployment path |
+| Layer           | Technology                                                                   |
+| --------------- | ---------------------------------------------------------------------------- |
+| Backend         | Laravel 13, PHP 8.3+ (project runs 8.4), PHPStan/Larastan level 10, Pint     |
+| Frontend        | Vue 3.5, TypeScript, Inertia v3, Vite, Tailwind CSS v4, reka-ui/shadcn-vue   |
+| State / offline | Pinia; WatermelonDB with LokiJS/IndexedDB for offline-safe commands          |
+| Database        | PostgreSQL 17, forced RLS, transactional inventory authority                 |
+| Cache / queue   | Redis/Valkey, Laravel Horizon                                                |
+| Realtime        | Laravel Reverb + Echo (KDS, tablet orders, room status, menus)               |
+| Auth            | Sanctum (API), Fortify (web), SSO/SCIM for enterprise                        |
+| Documents       | Snappy/wkhtmltopdf PDFs, Maatwebsite Excel, S3-compatible object storage     |
+| Observability   | Sentry, health endpoints, Horizon metrics, structured logs                   |
+| Testing         | Pest 5, Playwright browser journeys, PHPStan, Pint, load group               |
+| Delivery        | Docker Compose locally, CI pipeline, Laravel Cloud/container deployment path |
 
 **Scale of the codebase:** roughly 190 Eloquent models, ~200 HTTP controllers, 200+ Vue pages, and 300+ PHP test files. The domain is large but consistently organised: controllers orchestrate, services hold business rules, models carry scopes and relationships.
 
@@ -258,17 +258,17 @@ Core PMS, front desk, folios and ledger, night audit, tax engine, housekeeping, 
 
 ### Delivered but externally gated
 
-| Capability | Gate |
-|---|---|
-| OTA/channel integrations | Partner access not selected; only log/failing drivers today |
-| Live NRS/FIRS e-invoicing | No provider sandbox credential |
-| Flutterwave settlement | Sandbox-tested; merchant onboarding external |
-| WhatsApp concierge go-live | Meta app credentials |
-| TTLock / physical locks | Hardware lab qualification |
-| Passkeys | FIDO2 hardware verification |
-| Live RADIUS/CoA/accounting | Real FreeRADIUS/NAS lab |
-| Physical POS hardware | Card readers, printers, cash drawers |
-| DPIA and retention sign-off | Legal/privacy review |
+| Capability                  | Gate                                                        |
+| --------------------------- | ----------------------------------------------------------- |
+| OTA/channel integrations    | Partner access not selected; only log/failing drivers today |
+| Live NRS/FIRS e-invoicing   | No provider sandbox credential                              |
+| Flutterwave settlement      | Sandbox-tested; merchant onboarding external                |
+| WhatsApp concierge go-live  | Meta app credentials                                        |
+| TTLock / physical locks     | Hardware lab qualification                                  |
+| Passkeys                    | FIDO2 hardware verification                                 |
+| Live RADIUS/CoA/accounting  | Real FreeRADIUS/NAS lab                                     |
+| Physical POS hardware       | Card readers, printers, cash drawers                        |
+| DPIA and retention sign-off | Legal/privacy review                                        |
 
 ### Verification status
 
@@ -285,18 +285,18 @@ A **fresh full-suite run is the outstanding verification step** for this billing
 
 ## 11. Risks and mitigations
 
-| Risk | Impact | Mitigation already in place |
-|---|---|---|
-| Tenant data leakage | Critical | Forced RLS, coverage test, cross-tenant security suites, scoped tokens |
-| Overbooking from concurrency | Critical | Transactional inventory authority, row locks, race tests, load group |
-| Payment misallocation | Critical | Separate guest/platform ledgers, provider verification, reconciliation |
-| Webhook forgery or replay | High | Signature verification, throttling, idempotent settlement |
-| "Paid" claim without money | High | Claims are reviewed and reconciled, never auto-accepted |
-| Billing lockout of live hotels | High | Grace states, safety-aware restriction, permissive entitlement default |
-| Annual pricing drift | Medium | Derived pricing and a single configurable discount basis |
-| OTA/partner dependency | High | Partner-first strategy, manual reconciliation, no premature public claims |
-| Offline data loss | High | Offline-safe command set, conflict states, visible pending status |
-| Hardware promises outrunning reality | High | Explicit lab-gated status, honest "requested/applied/verified" states |
+| Risk                                 | Impact   | Mitigation already in place                                               |
+| ------------------------------------ | -------- | ------------------------------------------------------------------------- |
+| Tenant data leakage                  | Critical | Forced RLS, coverage test, cross-tenant security suites, scoped tokens    |
+| Overbooking from concurrency         | Critical | Transactional inventory authority, row locks, race tests, load group      |
+| Payment misallocation                | Critical | Separate guest/platform ledgers, provider verification, reconciliation    |
+| Webhook forgery or replay            | High     | Signature verification, throttling, idempotent settlement                 |
+| "Paid" claim without money           | High     | Claims are reviewed and reconciled, never auto-accepted                   |
+| Billing lockout of live hotels       | High     | Grace states, safety-aware restriction, permissive entitlement default    |
+| Annual pricing drift                 | Medium   | Derived pricing and a single configurable discount basis                  |
+| OTA/partner dependency               | High     | Partner-first strategy, manual reconciliation, no premature public claims |
+| Offline data loss                    | High     | Offline-safe command set, conflict states, visible pending status         |
+| Hardware promises outrunning reality | High     | Explicit lab-gated status, honest "requested/applied/verified" states     |
 
 ---
 

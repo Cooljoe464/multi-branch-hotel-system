@@ -71,6 +71,12 @@ jobs:
       - name: Build frontend assets
         run: npm run build
 
+      - name: Check (oxlint + oxfmt)
+        run: npm run check
+
+      - name: Types (vue-tsc)
+        run: npm run types:check
+
       - name: Lint (Pint)
         run: composer lint:check
 

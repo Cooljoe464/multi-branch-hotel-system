@@ -130,7 +130,7 @@ class OnboardingApplicationController extends Controller
 
             if (! $file instanceof UploadedFile) {
                 if ($document['required']) {
-                    return back()->withErrors(['documents' => 'The '.$document['label'].' document is required before submission.'])->status(422);
+                    return back()->withErrors(['documents' => 'The '.$document['label'].' document is required before submission.'])->setStatusCode(422);
                 }
 
                 continue;

@@ -42,14 +42,17 @@ const form = useForm({
 });
 
 const submit = () => {
-    form.post(`/guest/checkin/${props.reservation.confirmation_number}/submit`, {
-        preserveScroll: true,
-        onSuccess: () => {
-            form.reset('eta');
-            form.reset('vehicle');
-            form.reset('signature');
+    form.post(
+        `/guest/checkin/${props.reservation.confirmation_number}/submit`,
+        {
+            preserveScroll: true,
+            onSuccess: () => {
+                form.reset('eta');
+                form.reset('vehicle');
+                form.reset('signature');
+            },
         },
-    });
+    );
 };
 
 const goBack = () => {
@@ -60,7 +63,9 @@ const goBack = () => {
 <template>
     <Head :title="t('portal.title')" />
 
-    <div class="bg-background flex min-h-screen items-center justify-center px-4">
+    <div
+        class="bg-background flex min-h-screen items-center justify-center px-4"
+    >
         <div class="w-full max-w-md">
             <div class="mb-4 flex items-center justify-between">
                 <Button
@@ -76,14 +81,17 @@ const goBack = () => {
 
             <div class="border-border bg-card rounded-lg border p-8 shadow-sm">
                 <div class="mb-8 text-center">
-                    <div class="bg-primary/10 mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full">
+                    <div
+                        class="bg-primary/10 mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full"
+                    >
                         <span class="text-3xl">🏨</span>
                     </div>
                     <h1 class="text-foreground text-2xl font-bold">
                         {{ t('portal.checkin_title') }}
                     </h1>
                     <p class="text-muted-foreground mt-1 text-sm">
-                        {{ props.reservation.check_in_date }} → {{ props.reservation.check_out_date }} · Room
+                        {{ props.reservation.check_in_date }} →
+                        {{ props.reservation.check_out_date }} · Room
                         {{ props.room?.number ?? '—' }}
                     </p>
                 </div>
@@ -100,7 +108,9 @@ const goBack = () => {
                     </div>
 
                     <div>
-                        <Label for="vehicle">{{ t('portal.checkin_vehicle') }}</Label>
+                        <Label for="vehicle">{{
+                            t('portal.checkin_vehicle')
+                        }}</Label>
                         <Input
                             id="vehicle"
                             v-model="form.vehicle"
@@ -110,7 +120,9 @@ const goBack = () => {
                     </div>
 
                     <div>
-                        <Label for="signature">{{ t('portal.checkin_signature') }}</Label>
+                        <Label for="signature">{{
+                            t('portal.checkin_signature')
+                        }}</Label>
                         <textarea
                             id="signature"
                             v-model="form.signature"
@@ -119,8 +131,16 @@ const goBack = () => {
                         />
                     </div>
 
-                    <Button type="submit" class="w-full" :disabled="form.processing">
-                        {{ form.processing ? 'Submitting…' : t('portal.checkin_submit') }}
+                    <Button
+                        type="submit"
+                        class="w-full"
+                        :disabled="form.processing"
+                    >
+                        {{
+                            form.processing
+                                ? 'Submitting…'
+                                : t('portal.checkin_submit')
+                        }}
                     </Button>
                 </form>
             </div>
